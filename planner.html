@@ -1575,6 +1575,8 @@ function weekTasks(ws) {
   return S.tasks.list.filter(t => isGamsat(t) && !t.skipped && (t.date ? t.date >= ws && t.date <= we : (t.imp === ws || (t.due && t.due >= ws && t.due <= we) || (t.done && t.doneAt && ymd(new Date(t.doneAt)) >= ws && ymd(new Date(t.doneAt)) <= we))));
 }
 function mixRowOf(t, rows) {
+  if (t.mtype === '-') return null;
+  if (t.mtype) { const r = rows.find(x => x.name.toLowerCase() === t.mtype.toLowerCase()); if (r) return r; }
   const sec = secOf(t); const rs = rows.filter(r => r.sec === sec);
   return rs.find(r => r.match === 'math' && /math/i.test(t.title + ' ' + (t.ctx || ''))) || rs.find(r => r.match !== 'math' && r.match === t.cat) || null;
 }
@@ -1582,17 +1584,17 @@ function mixTally(ws, mix) {
   const out = new Map(mix.rows.map(r => [r, { plan: 0, done: 0, n: 0 }])); const other = { S1: { plan: 0, done: 0 }, S2: { plan: 0, done: 0 }, S3: { plan: 0, done: 0 } };
   const miss = [];
   for (const t of weekTasks(ws)) {
-    const sec = secOf(t); const m = fullEst(t);
-    if (['planning', 'admin'].includes(t.cat) || sec === 'All') continue;
-    if (!other[sec] || !m) { if (!t.done) miss.push({ t, why: !other[sec] ? 'no section' : 'no time estimate' }); continue; }
+    const sec = secOf(t); const m = fullEst(t); if (t.mtype === '-') continue;
     const r = mixRowOf(t, mix.rows);
+    if (!r && (['planning', 'admin'].includes(t.cat) || sec === 'All')) continue;
+    if (!m || (!r && !other[sec])) { if (!t.done) miss.push({ t, why: !m ? 'no time estimate' : 'no type' }); continue; }
     const o = r ? out.get(r) : other[sec]; o.plan += m; if (t.done) o.done += m; if (r) o.n++;
   }
   return { out, other, miss };
 }
 function mixCard(ws) {
   const mix = mixFor(ws); const head = `<div class="chead"><h3>Task mix</h3><span class="lab">${ws === mondayOf(today()) ? 'this week' : 'week of ' + fmtShort(ws)}</span></div>`;
-  if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Paste your scaffold calculator's results to see if you've planned enough of each type of task.</p><div class="row"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button></div></section>`;
+  if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Enter your calculator's hours for each type of task, then give each task a type. This shows if you've planned enough of each.</p><div class="row"><button class="btn sm pri" data-act="meOpen" data-ws="${ws}">Enter targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste them</button></div></section>`;
   const { out, other, miss } = mixTally(ws, mix);
   const row = r => { const x = out.get(r); const gap = r.min - x.plan;
     return `<div class="field" style="gap:3px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span class="small">${secPill(r.sec)} ${esc(r.name)}</span><span class="small" style="white-space:nowrap;font-variant-numeric:tabular-nums">${fmtMin(x.plan)} <span class="muted">/ ${fmtMin(r.min)}</span></span></div><div class="bar"><i style="width:${r.min ? Math.min(100, x.plan / r.min * 100) : 0}%;background:var(--${r.sec.toLowerCase()})"></i></div>${gap > 15 ? `<span class="small over">plan ${fmtMin(gap)} more</span>` : ''}</div>`; };
@@ -1601,13 +1603,42 @@ function mixCard(ws) {
   return `<section class="card flat">${head}
     ${mix.rows.map(row).join('')}
     ${['S1', 'S2', 'S3'].filter(k => other[k].plan).map(k => `<p class="small muted">${secPill(k)} ${fmtMin(other[k].plan)} on other ${k} work (not one of the calculator's types)</p>`).join('')}
-    ${miss.length ? `<div class="field" style="gap:4px"><span class="small over"><b>${miss.length} task${miss.length > 1 ? 's' : ''} not counted.</b> Tap to fix:</span><ul class="small" style="margin:0;padding-left:18px">${miss.slice(0, 8).map(x => `<li><button class="link" data-act="edit" data-id="${x.t.id}">${esc(x.t.title)}</button> <span class="muted">· ${x.why}</span></li>`).join('')}</ul>${miss.length > 8 ? `<span class="small muted">+ ${miss.length - 8} more</span>` : ''}</div>` : ''}
-    ${dt ? `<p class="small"><b>Today:</b> ${['S1', 'S2', 'S3'].filter(s => dt[s]).map(s => `${s} ${fmtMin(dt[s])}`).join(' · ')}</p>` : ''}
+    ${miss.length ? `<div class="field" style="gap:4px"><span class="small over"><b>${miss.length} task${miss.length > 1 ? 's' : ''} not counted:</b></span>${miss.slice(0, 10).map(x => `<div class="row small" style="justify-content:space-between;gap:6px"><button class="link" data-act="edit" data-id="${x.t.id}" style="text-align:left">${esc(x.t.title)}</button>${x.why === 'no type' ? typeSel(x.t, mix) : `<span class="muted">${x.why} · tap to add</span>`}</div>`).join('')}${miss.length > 10 ? `<span class="small muted">+ ${miss.length - 10} more</span>` : ''}</div>` : ''}
+    <details class="small"><summary class="muted" style="cursor:pointer">Check every task's type (${weekTasks(ws).filter(t => !t.done).length})</summary>
+      ${weekTasks(ws).filter(t => !t.done).map(t => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:4px"><span style="min-width:0">${secPill(secOf(t))} ${esc(t.title)} <span class="muted">${fmtMin(fullEst(t))}</span></span>${typeSel(t, mix)}</div>`).join('') || '<p class="muted">No tasks this week yet.</p>'}</details>
+    ${(() => { const dr = DAYN.map((d, i) => [d, i]).filter(([d]) => mix.days[d]); if (!dr.length) return '';
+      const dayPlan = (i, k) => S.tasks.list.filter(t => isGamsat(t) && !t.skipped && t.mtype !== '-' && t.date === addDays(ws, i) && ((mixRowOf(t, mix.rows) || {}).sec || secOf(t)) === k).reduce((m, t) => m + fullEst(t), 0);
+      return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const tg = mix.days[d][k] || 0, pl = dayPlan(i, k); return `<td style="white-space:nowrap"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><span class="small muted">Planned / target for each day. Red = more than 15 min short.</span>`; })()}
     <details class="small"><summary class="muted" style="cursor:pointer">How this counts · change</summary>
       <p class="muted">Each line adds up the time estimates of this week's tasks of that type and section.</p>
       ${mix.rows.map((r, i) => `<label class="row" style="justify-content:space-between;gap:8px"><span>${r.sec} ${esc(r.name)}</span><select class="in" style="padding:2px 22px 2px 6px;font-size:12px;width:auto" data-ch="mixMatch" data-ws="${ws}" data-i="${i}">${opt.map(([k, n]) => `<option value="${k}" ${r.match === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}
-      <div class="row"><button class="link" data-act="mixOpen" data-ws="${ws}">Paste new results</button><button class="link" data-act="mixClear" data-ws="${ws}">Clear</button></div></details></section>`;
+      <div class="row"><button class="link" data-act="mixOpen" data-ws="${ws}">Paste new results</button><button class="link" data-act="mixClear" data-ws="${ws}">Clear</button></div></details>
+    <div class="row"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Edit targets</button></div></section>`;
 }
+/* the type a task counts towards: its own pick, else a guess from its list and section */
+function typeSel(t, mix, extra = '') {
+  const g = mix ? mixRowOf({ ...t, mtype: '' }, mix.rows) : null;
+  const names = [...new Set([...(mix ? mix.rows : []).map(r => r.name), ...(t.mtype && t.mtype !== '-' ? [t.mtype] : [])])];
+  return `<select class="in" style="width:auto;max-width:100%;padding:3px 24px 3px 8px;font-size:13px" data-ch="tf" data-f="mtype" data-id="${t.id}" ${extra} aria-label="Counts towards"><option value="" ${!t.mtype ? 'selected' : ''}>${g ? 'Auto: ' + esc(g.name) : 'Pick a type…'}</option>${names.map(n => `<option value="${esc(n)}" ${t.mtype && t.mtype.toLowerCase() === n.toLowerCase() ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="-" ${t.mtype === '-' ? 'selected' : ''}>Don't count</option></select>`;
+}
+const MIX_DEFAULT = [['S1', 'Practice questions'], ['S2', 'Essays'], ['S2', 'Essay plans'], ['S3', 'Content review'], ['S3', 'Maths']];
+let MIXE = null;
+function mixEdit(ws) {
+  ws = ws || mixWeek(); const g = S.core.settings.gamsat; const cur = mixFor(ws);
+  if (!MIXE || MIXE.ws !== ws) { const prev = Object.keys(g.mix || {}).filter(k => k < ws).sort().pop();
+    const src = cur ? cur.rows : prev ? g.mix[prev].rows : MIX_DEFAULT.map(([sec, name]) => ({ sec, name, min: 0 }));
+    MIXE = { ws, rows: src.map(r => ({ sec: r.sec, name: r.name, min: cur ? r.min : 0, match: r.match })), days: JSON.parse(JSON.stringify((cur && cur.days) || {})) }; }
+  openSheet(sheetHead('Task targets') + `
+    <p class="small muted">Type the hours for each type of task from your calculator's results.</p>
+    <div class="field"><span class="lab">Week starting (Monday)</span><input type="date" class="in" id="me-ws" value="${ws}" data-ch="meWs"></div>
+    ${MIXE.rows.map((r, i) => `<div class="row" style="flex-wrap:nowrap;gap:6px"><select class="in" id="me-sec-${i}" style="flex:0 0 62px;width:62px;padding:4px 20px 4px 8px">${['S1', 'S2', 'S3'].map(k => `<option ${r.sec === k ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="in" id="me-name-${i}" value="${esc(r.name)}" placeholder="Type, e.g. Drills" style="flex:1 1 auto;min-width:90px;width:auto"><span id="me-hm-${i}">${hmIn(r.min ? r.min / 60 : '', 'meNoop', '', r.name)}</span><button class="icon-btn" data-act="meDel" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}
+    <button class="link" style="align-self:flex-start" data-act="meAdd">+ Add a type</button>
+    <div class="field"><span class="lab">Each day (optional)</span><span class="small muted">Type times like 1h 30m or 45m. Fill S1/S2/S3 yourself, or just the day's total and it splits it the way your calculator does (in proportion to the week).</span>
+      <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th style="padding:4px 2px"></th><th style="padding:4px 2px">Total</th><th style="padding:4px 2px">S1</th><th style="padding:4px 2px">S2</th><th style="padding:4px 2px">S3</th></tr></thead><tbody>${DAYN.map(d => { const v = MIXE.days[d] || {}; return `<tr><td style="padding:3px 2px">${d}</td>${['tot', 'S1', 'S2', 'S3'].map(k => `<td style="padding:3px 2px"><input class="in" id="me-d-${d}-${k}" style="width:100%;min-width:0;max-width:90px;padding:4px 5px;font-size:13px" value="${v[k] ? fmtMin(v[k]) : ''}" placeholder="–" aria-label="${d} ${k}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="meSave">Save targets</button></div>`);
+}
+const parseHM = v => { v = String(v || '').trim(); if (!v) return 0; if (/[hm]/i.test(v)) return durMin(v); const n = parseFloat(v); return isNaN(n) ? 0 : Math.round(n * 60); };
+function meGather() { DAYN.forEach(d => { if (!$('#me-d-' + d + '-tot')) return; const o = {}; ['tot', 'S1', 'S2', 'S3'].forEach(k => { const m = parseHM(val(`me-d-${d}-${k}`)); if (m) o[k] = m; }); MIXE.days[d] = o; }); MIXE.rows = MIXE.rows.map((r, i) => { const box = $('#me-hm-' + i); const h = box ? hmVal(box.querySelector('input')) : ''; return { ...r, sec: val('me-sec-' + i) || r.sec, name: (val('me-name-' + i) || '').trim(), min: h === '' ? 0 : Math.round(h * 60) }; }); }
 function mixSheet(ws) {
   ws = ws || mixWeek();
   openSheet(sheetHead('Paste calculator results') + `
@@ -1778,7 +1809,7 @@ function scaffoldSheet() {
   const mk = S.core.mistakes.filter(m => m.date >= last && m.date <= addDays(last, 6)).length;
   const q = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const sg = secGoalsFor(ws); const up = upcomingKeys(21);
-  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}${hmIn(sg[s] ?? '', 'gSecGoal', `data-ws="${ws}" data-s="${s}"`, s)}`).join(' ')}</div><div class="row small"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<button class="btn sm" data-act="impOpen">Plan my week</button>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
+  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}${hmIn(sg[s] ?? '', 'gSecGoal', `data-ws="${ws}" data-s="${s}"`, s)}`).join(' ')}</div><div class="row small"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Enter task targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<button class="btn sm" data-act="impOpen">Plan my week</button>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
   openSheet(sheetHead('Weekly Scaffold', `<span class="lab">${n}/${SCAF.length}</span>`) + `
     <p class="small muted">For the week of <b>${fmtLong(ws)}</b>. Your course treats this as non-negotiable before each week starts.</p>
@@ -2779,7 +2810,7 @@ function openSheet(html, { wide, onClose } = {}) {
 }
 function closeSheet() { const fn = sheetClose; sheetClose = null; $('#sheet').innerHTML = ''; if (fn) fn(); if (pendingRender) { pendingRender = false; } render(); }
 const sheetHead = (title, extra = '') => `<div class="chead"><h2>${title}</h2><div class="row">${extra}<button class="icon-btn" data-act="close" aria-label="Close">×</button></div></div>`;
-const catSelect = (v, attrs) => `<select class="in" ${attrs}><option value="">No list</option>${cats().map(c => `<option value="${c.id}" ${v === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
+const catSelect = (v, attrs, studyOnly) => `<select class="in" ${attrs}>${studyOnly && v ? '' : '<option value="">No list</option>'}${cats().map(c => `<option value="${c.id}" ${v === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 
 function taskSheet(id) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
@@ -2787,9 +2818,10 @@ function taskSheet(id) {
   openSheet(sheetHead('Task', t.ex ? '<span class="ex">example</span>' : '') + `
     <input class="in" style="font-size:17px" value="${esc(t.title)}" data-ch="tf" data-f="title" data-id="${id}" aria-label="Title">
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
-    <div class="field"><span class="lab">List</span>${catSelect(t.cat, `data-ch="tf" data-f="cat" data-id="${id}"`)}</div>
+    <div class="field"><span class="lab">List</span>${catSelect(t.cat, `data-ch="tf" data-f="cat" data-id="${id}"`, true)}</div>
     <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
+    ${isGamsat(t) ? `<div class="field"><span class="lab">Counts towards (Task mix)</span>${typeSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}</div>` : ''}
     <div class="field"><span class="lab">Priority</span><select class="in" data-ch="tf" data-f="pri" data-id="${id}">${opt({ 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }, t.pri || 0)}</select></div>
     <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
@@ -3110,6 +3142,18 @@ const ACT = {
   prepTasks: () => prepTasks(),
   scaffold: () => scaffoldSheet(),
   mixOpen: el => mixSheet(el.dataset.ws),
+  meOpen: el => { MIXE = null; mixEdit(el.dataset.ws); },
+  meAdd: () => { meGather(); MIXE.rows.push({ sec: 'S3', name: '', min: 0 }); mixEdit(MIXE.ws); const n = $('#me-name-' + (MIXE.rows.length - 1)); if (n) n.focus(); },
+  meDel: el => { meGather(); MIXE.rows.splice(+el.dataset.i, 1); mixEdit(MIXE.ws); },
+  meSave: () => { meGather(); const ws = mondayOf(val('me-ws') || MIXE.ws); const rows = MIXE.rows.filter(r => r.name);
+    if (!rows.length) { toast('Add at least one type'); return; }
+    const g = S.core.settings.gamsat; const old = mixFor(ws);
+    const r = { rows: rows.map(x => ({ sec: x.sec, name: x.name, min: x.min, match: x.match || mixGuess(x.name) })), tot: {}, days: {} };
+    ['S1', 'S2', 'S3'].forEach(k => { const m = r.rows.filter(x => x.sec === k).reduce((a, x) => a + x.min, 0); if (m) r.tot[k] = m; });
+    const all = ['S1', 'S2', 'S3'].reduce((a, k) => a + (r.tot[k] || 0), 0);
+    DAYN.forEach(d => { const v = MIXE.days[d] || {}; if (v.S1 || v.S2 || v.S3) { r.days[d] = { S1: v.S1 || 0, S2: v.S2 || 0, S3: v.S3 || 0 }; r.days[d].tot = r.days[d].S1 + r.days[d].S2 + r.days[d].S3; return; } const h = v.tot; if (h && all) { r.days[d] = { tot: h }; const ks = ['S1', 'S2', 'S3'].filter(k => r.tot[k]); ks.forEach((k, j) => { r.days[d][k] = j === ks.length - 1 ? h - ks.slice(0, -1).reduce((a, x) => a + r.days[d][x], 0) : Math.round(h * r.tot[k] / all / 5) * 5; }); } });
+    g.mix = g.mix || {}; g.mix[ws] = r; g.secGoals = g.secGoals || {}; const cur = g.secGoals[ws] = g.secGoals[ws] || {}; ['S1', 'S2', 'S3'].forEach(k => { if (r.tot[k]) cur[k] = Math.round(r.tot[k] / 60 * 100) / 100; });
+    MIXE = null; touch('core'); closeSheet(); render(); toast('Targets saved'); },
   carryClear: () => { const ws = IMP.week && IMP.week.start; S.core.settings.gamsat.carry = (S.core.settings.gamsat.carry || []).filter(c => ws && c.from >= ws); IMP.rows = IMP.rows.filter(r => r.group !== 'Left over'); touch('core'); importSheet(); },
   mixClear: el => { const g = S.core.settings.gamsat; if (g.mix) delete g.mix[el.dataset.ws]; commit('core'); },
   mixSave: () => {
@@ -3268,6 +3312,8 @@ const CH = {
   mkTopic: el => { $('#mk-new').hidden = el.value !== '_new'; const tp = S.core.topics.find(x => x.id === el.value); if (tp) { $('#mk-sec').value = tp.sec; CH.mkSec($('#mk-sec')); } },
   mkSec: el => { document.querySelectorAll('#sheet [data-secf]').forEach(d => d.hidden = d.dataset.secf !== el.value); },
   drS: el => { document.querySelectorAll('#sheet [data-secf]').forEach(d => d.hidden = d.dataset.secf !== el.value); },
+  meWs: el => { meGather(); MIXE.ws = mondayOf(el.value || MIXE.ws); mixEdit(MIXE.ws); },
+  meNoop: () => {},
   mixMatch: el => { const m = mixFor(el.dataset.ws); if (!m) return; m.rows[+el.dataset.i].match = el.value; commit('core'); },
   gSecGoal: el => { const g = S.core.settings.gamsat; g.secGoals = g.secGoals || {}; const cur = g.secGoals[el.dataset.ws] = g.secGoals[el.dataset.ws] || {}; const v = hmVal(el); cur[el.dataset.s] = v === '' ? '' : clamp(v, 0, 60); if (el.closest('#sheet')) { touch('core'); pendingRender = true; } else commit('core'); },
   impSec: el => { IMP.sec = IMP.sec || {}; const v = hmVal(el); IMP.sec[el.dataset.s] = v === '' ? '' : clamp(v, 0, 60); shareMinutes(); importSheet(); },
