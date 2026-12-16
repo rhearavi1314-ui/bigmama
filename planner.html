@@ -670,6 +670,13 @@ const SEC_ORDER = { S1: 0, S2: 1, S3: 2, All: 3, '': 4 };
 const bySec = list => sortTasks(list).sort((a, b) => SEC_ORDER[secOf(a)] - SEC_ORDER[secOf(b)]);
 /* a task's time: its own estimate, or what's left of its steps' estimates */
 const taskEst = t => t.est || (t.subs || []).filter(s => !s.done).reduce((m, s) => m + (+s.est || 0), 0);
+/* turn steps into their own tasks (keeping their Todoist link and time), so each can go on its own day */
+function splitSteps(t, only) {
+  const out = t.subs.filter(s => !only || only.includes(s.id)), ctx = [t.ctx, t.title].filter(Boolean).join(' › ');
+  for (const s of out) S.tasks.list.push(newTask({ title: s.t, ctx, sec: t.sec, cat: t.cat, est: s.est || 0, date: null, done: !!s.done, doneAt: s.done ? Date.now() : null, ...(s.tdId ? { td: { id: s.tdId, at: '', done: !!s.done } } : {}) }));
+  t.subs = t.subs.filter(s => !out.includes(s));
+  if (!only) { if (t.td) t.subs = []; S.tasks.list = S.tasks.list.filter(x => x !== t); }  // the parent was only a container
+}
 /* did = actually done (a skipped task is closed but not done) */
 const did = t => t.done && !t.skipped;
 function spawnNext(t) {
@@ -2655,8 +2662,8 @@ function taskSheet(id) {
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
     </div>
-    <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><input type="number" min="0" step="5" class="in" style="width:72px;padding:3px 6px;flex:none" value="${s.est || ''}" placeholder="min" data-ch="subEst" data-id="${id}" data-s="${s.id}" aria-label="Minutes for this step"><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
-      <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>
+    <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><input type="number" min="0" step="5" class="in" style="width:72px;padding:3px 6px;flex:none" value="${s.est || ''}" placeholder="min" data-ch="subEst" data-id="${id}" data-s="${s.id}" aria-label="Minutes for this step"><button class="link" style="flex:none;font-size:12px" data-act="subOut" data-id="${id}" data-s="${s.id}" title="Make this step its own task, so you can give it its own day">→ task</button><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
+      <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>${t.subs.length > 1 ? `<button class="link" style="align-self:flex-start" data-act="subSplit" data-id="${id}">Split into ${t.subs.length} separate tasks, to schedule each on its own day</button>` : ''}
       
     <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
     ${t.skipped ? `<div class="carry" style="background:var(--sunk)"><div class="chead"><span class="small"><b>Skipped</b> ${t.skippedAt ? fmtShort(ymd(new Date(t.skippedAt))) : ''}${t.skipReason ? ` · ${esc(t.skipReason)}` : ''}</span><button class="link" data-act="taskRestore" data-id="${id}">Restore</button></div></div>`
@@ -2860,6 +2867,8 @@ const ACT = {
   tdBrowse: () => tdOpenPicker('imp', IMP.week.start),
   tdTog: el => { const id = el.dataset.id; TDP.open.has(id) ? TDP.open.delete(id) : TDP.open.add(id); tdRenderPicker(); },
   tdSoloAdd: () => tdSoloAdd(),
+  subOut: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; withUndo('Step is now its own task (under No date)', ['tasks'], () => { splitSteps(t, [el.dataset.s]); commit('tasks'); }); taskSheet(t.id); },
+  subSplit: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const n = t.subs.length; closeSheet(); withUndo(`Split into ${n} tasks. Give each a day in its sheet or drag it onto the calendar (No date)`, ['tasks'], () => { splitSteps(t); commit('tasks'); }); },
   taskSkip: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const r = val('sk-r').trim(); withUndo(`Skipped${r ? ` (${r})` : ''}. Kept under Tasks → Skipped`, ['tasks'], () => { skipTask(t, r); commit('tasks'); }); closeSheet(); },
   taskRestore: el => { toggleTask(el.dataset.id); taskSheet(el.dataset.id); },
   taskUndate: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const old = t.date; withUndo(`Date removed (was ${fmtShort(old)}). It's in “No date” now`, ['tasks', dayKey(old)], () => { undate(t); touch('tasks'); }); taskSheet(t.id); render(); },
