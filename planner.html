@@ -1650,7 +1650,7 @@ function mixEdit(ws) {
     <div class="field"><span class="lab">Week starting (Monday)</span><input type="date" class="in" id="me-ws" value="${ws}" data-ch="meWs"></div>
     ${MIXE.rows.map((r, i) => `<div class="row" style="flex-wrap:nowrap;gap:6px"><select class="in" id="me-sec-${i}" style="flex:0 0 62px;width:62px;padding:4px 20px 4px 8px">${['S1', 'S2', 'S3'].map(k => `<option ${r.sec === k ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="in" id="me-name-${i}" value="${esc(r.name)}" placeholder="Type, e.g. Drills" style="flex:1 1 auto;min-width:90px;width:auto"><span id="me-hm-${i}">${hmIn(r.min ? r.min / 60 : '', 'meNoop', '', r.name)}</span><button class="icon-btn" data-act="meDel" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}
     <button class="link" style="align-self:flex-start" data-act="meAdd">+ Add a type</button>
-    <div class="field"><span class="lab">Each day (optional)</span><span class="small muted">Type times like 1h 30m or 45m. Fill S1/S2/S3 yourself, or just the day's total and it splits it the way your calculator does (in proportion to the week).</span>
+    <div class="field"><span class="lab">Each day (optional)</span><span class="small muted">Type times like 1h 30m or 45m. Fill S1/S2/S3 yourself, or just the day's total and it splits it the way your calculator does (in proportion to each section's hours for the week). Fill the total and some sections, and the rest of the total is shared between the empty ones.</span>
       <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th style="padding:4px 2px"></th><th style="padding:4px 2px">Total</th><th style="padding:4px 2px">S1</th><th style="padding:4px 2px">S2</th><th style="padding:4px 2px">S3</th></tr></thead><tbody>${DAYN.map(d => { const v = MIXE.days[d] || {}; return `<tr><td style="padding:3px 2px">${d}</td>${['tot', 'S1', 'S2', 'S3'].map(k => `<td style="padding:3px 2px"><input class="in" id="me-d-${d}-${k}" style="width:100%;min-width:0;max-width:90px;padding:4px 5px;font-size:13px" value="${v[k] ? fmtMin(v[k]) : ''}" placeholder="–" aria-label="${d} ${k}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="meSave">Save targets</button></div>`);
 }
@@ -3167,10 +3167,17 @@ const ACT = {
     const g = S.core.settings.gamsat; const old = mixFor(ws);
     const r = { rows: rows.map(x => ({ sec: x.sec, name: x.name, min: x.min, match: x.match || mixGuess(x.name) })), tot: {}, days: {} };
     ['S1', 'S2', 'S3'].forEach(k => { const m = r.rows.filter(x => x.sec === k).reduce((a, x) => a + x.min, 0); if (m) r.tot[k] = m; });
-    const all = ['S1', 'S2', 'S3'].reduce((a, k) => a + (r.tot[k] || 0), 0);
-    DAYN.forEach(d => { const v = MIXE.days[d] || {}; if (v.S1 || v.S2 || v.S3) { r.days[d] = { S1: v.S1 || 0, S2: v.S2 || 0, S3: v.S3 || 0 }; r.days[d].tot = r.days[d].S1 + r.days[d].S2 + r.days[d].S3; return; } const h = v.tot; if (h && all) { r.days[d] = { tot: h }; const ks = ['S1', 'S2', 'S3'].filter(k => r.tot[k]); ks.forEach((k, j) => { r.days[d][k] = j === ks.length - 1 ? h - ks.slice(0, -1).reduce((a, x) => a + r.days[d][x], 0) : Math.round(h * r.tot[k] / all / 5) * 5; }); } });
+    const off = [];
+    DAYN.forEach(d => { const v = MIXE.days[d] || {}; const SK = ['S1', 'S2', 'S3']; const given = SK.filter(k => v[k]); const gsum = given.reduce((a, k) => a + v[k], 0);
+      if (!given.length && !(v.tot && ['S1', 'S2', 'S3'].some(k => r.tot[k]))) return;
+      /* sections you typed are kept; whatever is left of the day's total is shared between the empty sections in proportion to the week */
+      const o = r.days[d] = { S1: v.S1 || 0, S2: v.S2 || 0, S3: v.S3 || 0 };
+      const left = (v.tot || 0) - gsum, ks = SK.filter(k => !v[k] && r.tot[k]), w = ks.reduce((a, k) => a + r.tot[k], 0);
+      if (left > 0 && w) ks.forEach((k, j) => { o[k] = j === ks.length - 1 ? left - ks.slice(0, -1).reduce((a, x) => a + o[x], 0) : Math.round(left * r.tot[k] / w / 5) * 5; });
+      o.tot = o.S1 + o.S2 + o.S3;
+      if (v.tot && Math.abs(o.tot - v.tot) > 5) off.push(`${d} (${fmtMin(o.tot)}, not ${fmtMin(v.tot)})`); });
     g.mix = g.mix || {}; g.mix[ws] = r; g.secGoals = g.secGoals || {}; const cur = g.secGoals[ws] = g.secGoals[ws] || {}; ['S1', 'S2', 'S3'].forEach(k => { if (r.tot[k]) cur[k] = Math.round(r.tot[k] / 60 * 100) / 100; });
-    MIXE = null; touch('core'); closeSheet(); render(); toast('Targets saved'); },
+    MIXE = null; touch('core'); closeSheet(); render(); toast(off.length ? `Saved. S1 + S2 + S3 doesn't match the total on ${off.join(', ')}, so the sections were used.` : 'Targets saved'); },
   carryClear: () => { const ws = IMP.week && IMP.week.start; S.core.settings.gamsat.carry = (S.core.settings.gamsat.carry || []).filter(c => ws && c.from >= ws); IMP.rows = IMP.rows.filter(r => r.group !== 'Left over'); touch('core'); importSheet(); },
   mixClear: el => { const g = S.core.settings.gamsat; if (g.mix) delete g.mix[el.dataset.ws]; commit('core'); },
   mixSave: () => {
