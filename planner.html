@@ -701,6 +701,9 @@ function skipTask(t, reason) {
 }
 
 /* recurring + one-off blocks for a day */
+/* a block with a GAMSAT section takes that section's colour; otherwise its list's */
+const SEC_HUE = { S1: 280, S2: 25, S3: 185 };
+const blkH = (x, c) => SEC_HUE[x.sec] ?? (c ? c.h : 260);
 function blocksOn(date) {
   const own = (day(date).blocks || []).map(b => ({ ...b, rec: false }));
   const w = wd(date);
@@ -1092,7 +1095,7 @@ function timeline(D) {
   let html = `<div class="tl" style="height:${(b - a) * PX}px">`;
   for (let h = a; h <= b; h++) html += `<div class="hr" style="top:${(h - a) * PX}px"><span>${pad(h)}:00</span></div>`;
   bl.forEach((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15);
-    html += `<button class="blk ${x.rec ? 'rec' : ''}" style="--h:${c ? c.h : 260};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
+    html += `<button class="blk ${x.rec ? 'rec' : ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
   if (D === today() && nm >= a * 60 && nm <= b * 60) html += `<div class="nowl" style="top:${top(nm)}px"></div>`;
   html += '</div>';
   return html;
@@ -1150,7 +1153,7 @@ function vPlan() {
       return `<div class="wday ${d === T ? 'today' : ''}"><button class="wh" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b><span class="lab">${DOW[wd(d)]}</span></button>
         ${pd_.map(p => `<span class="due">Due: ${esc(p.title)}</span>`).join('')}
         ${(day(d).events || []).map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${d}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}
-        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb" style="--h:${c ? c.h : 260}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
+        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb" style="--h:${blkH(b, c)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
         <ul class="tasks">${ts.map(t => taskRow(t, { star: false })).join('')}</ul>
         <input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add" data-enter="addPlan" data-date="${d}"></div>`; }).join('')}</div></div>`;
   } else {
@@ -1191,7 +1194,7 @@ function vCalendar(days) {
     const bl = blocksOn(d);
     const lanes = []; const place = bl.map(x => { const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); return l; }); const nl = Math.max(1, lanes.length);
     return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId);
-      return `<div class="cblk ${x.rec ? 'rec' : ''} ${tk && tk.done ? 'done' : ''}" style="--h:${c ? c.h : 260};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+      return `<div class="cblk ${x.rec ? 'rec' : ''} ${tk && tk.done ? 'done' : ''}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
