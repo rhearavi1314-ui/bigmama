@@ -1264,6 +1264,35 @@ function vProject(p) {
 }
 
 /* ============================== GAMSAT ============================== */
+/* fill an S3 content task ("Science content rv", "Maths content review (50% of maths)") with the actual topics to do:
+   content gaps first, then topics due for re-review, then ones not yet reviewed, until the task's time is used */
+const TOPIC_MIN = [30, 15, 30, 45]; // by recommended depth: none set / L1 / L2 / L3
+function contentKind(t) { if (secOf(t) !== 'S3' && !/\bS3\b|science|maths/i.test(t.title)) return null; if (/maths?\b.*content|content.*maths?\b/i.test(t.title)) return 'maths'; if (/science content|content r(e)?v|content review/i.test(t.title)) return 'science'; return null; }
+function topicPicks(t) {
+  const kind = contentKind(t); if (!kind) return [];
+  const area = tp => /maths/i.test(topicArea(tp)) ? 'maths' : 'science';
+  const taken = new Set(S.tasks.list.filter(x => x !== t && !x.done).flatMap(x => x.subs.map(s => s.topicId).filter(Boolean)));
+  const pool = S.core.topics.filter(tp => tp.sec === 'S3' && area(tp) === kind && !taken.has(tp.id));
+  const order = UI.topicSort === 'yield' ? (a, b) => topicYield(b) - topicYield(a) : (a, b) => (a.num ?? 999) - (b.num ?? 999);
+  const st = tp => topicState(tp) === 'gap' ? 0 : topicState(tp) === 'due' ? 1 : tp.status === 'todo' ? 2 : 3;
+  const cands = pool.filter(tp => st(tp) < 3).sort((a, b) => st(a) - st(b) || order(a, b));
+  const doneMin = t.subs.filter(s => s.topicId && s.done).reduce((m, s) => { const tp = S.core.topics.find(x => x.id === s.topicId); return m + (TOPIC_MIN[(tp && tp.depth) || 0] || 30); }, 0);
+  const budget = Math.max(0, (t.est || 60) - doneMin), out = []; let used = 0; if (!budget) return [];
+  for (const tp of cands) { const m = TOPIC_MIN[tp.depth || 0] || 30; if (out.length && used + m > budget) break; out.push(tp); used += m; }
+  return out;
+}
+function fillTopics(t) {
+  const picks = topicPicks(t); if (!picks.length) return 0;
+  t.subs = t.subs.filter(s => !s.topicId || s.done);
+  for (const tp of picks) t.subs.push({ id: uid(), t: `${tp.num ? (typeof tp.num === 'number' ? tp.num.toFixed(2) : tp.num) + ' ' : ''}${tp.name}${topicState(tp) === 'gap' ? ' (content gap)' : topicState(tp) === 'due' ? ' (re-review)' : ''}`, done: false, topicId: tp.id });
+  return picks.length;
+}
+/* ticking a topic step counts as reviewing that topic */
+function topicStepDone(s) {
+  const tp = s.topicId && S.core.topics.find(x => x.id === s.topicId); if (!tp || !s.done) return;
+  tp.last = today(); tp.gap = false; if (tp.status === 'todo') { tp.status = 'reviewed'; tp.reviewedAt = today(); tp.conf = tp.conf || 3; }
+  touch('core'); toast(`${tp.name} reviewed. Rate your understanding in Content when you can.`);
+}
 function topicDue(tp) { return addDays(tp.last || today(), REVIEW_GAP[tp.conf] || 7); }
 const gH = t => (['week', 'content', 'practice'].includes(UI.gTab) ? UI.gTab : 'week') === t ? '' : 'hidden';
 function gTabs() {
@@ -2495,7 +2524,7 @@ function impCreate() {
     else if (r.kind === 'block') { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: r.s, e: r.e, t: r.title, cat: r.cat || '', imp: ws }); keys.add(dayKey(d)); nB++; }
     else {
       const t = newTask({ title: r.title, date: nd ? null : d, cat: r.study ? (r.cat || '') : (gamsatCat() ? gamsatCat().id : ''), sec: r.sec || '', est: r.est || 0, pri: r.pri || 0, imp: ws, due: nd && IMP.due !== false ? addDays(ws, 6) : null });
-      S.tasks.list.push(t); nT++;
+      fillTopics(t); S.tasks.list.push(t); nT++;
       if (!nd && P.times[r.id]) { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: P.times[r.id][0], e: P.times[r.id][1], t: r.title, cat: t.cat, imp: ws, taskId: t.id }); keys.add(dayKey(d)); nB++; }
     }
   }
@@ -2536,7 +2565,8 @@ function taskSheet(id) {
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
     <div class="field" style="grid-column:1/-1"><span class="lab">Project</span><select class="in" data-ch="tf" data-f="projectId" data-id="${id}"><option value="">None</option>${S.core.projects.map(p => `<option value="${p.id}" ${t.projectId === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div></div>
     <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
-      <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div></div>
+      <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>
+      ${contentKind(t) && !t.done ? `<button class="link" style="align-self:flex-start" data-act="fillTopics" data-id="${id}">${t.subs.some(x => x.topicId) ? '↻ Refresh topics from your syllabus' : '+ Fill with topics from your syllabus'}</button>` : ''}</div>
     <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
     ${t.skipped ? `<div class="carry" style="background:var(--sunk)"><div class="chead"><span class="small"><b>Skipped</b> ${t.skippedAt ? fmtShort(ymd(new Date(t.skippedAt))) : ''}${t.skipReason ? ` · ${esc(t.skipReason)}` : ''}</span><button class="link" data-act="taskRestore" data-id="${id}">Restore</button></div></div>`
       : !t.done ? `<div class="field"><span class="lab">Not going to do it?</span><div class="addrow"><input class="in" id="sk-r" list="sk-rs" placeholder="Why? (optional)"><datalist id="sk-rs">${['No time', 'Not needed any more', 'Done another way', 'Too tired / unwell', 'Plans changed'].map(r => `<option value="${r}">`).join('')}</datalist><button class="btn sm" data-act="taskSkip" data-id="${id}">Skip it</button></div><span class="small muted">Closes it without deleting. It's kept under Tasks → Skipped and counted in your weekly review.</span></div>` : ''}
@@ -2735,6 +2765,7 @@ const ACT = {
   addChunk: el => addTaskFrom('chunk-add', null, { force: { projectId: el.dataset.id, cat: (S.core.projects.find(p => p.id === el.dataset.id) || {}).cat || '' } }),
   addG: () => { const sec = val('g-sec'); addTaskFrom('g-add', today(), { force: { cat: gamsatCat() ? gamsatCat().id : '', ...(sec ? { sec } : {}) } }); },
   orphanDel: () => withUndo('Deleted tasks from removed lists', ['tasks'], () => { const o = new Set(orphans()); S.tasks.list = S.tasks.list.filter(t => !o.has(t)); UI.taskFilter = 'overdue'; commit('tasks'); }),
+  fillTopics: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const n = fillTopics(t); touch('tasks'); taskSheet(t.id); toast(n ? `${n} topic${n > 1 ? 's' : ''} added for ${fmtMin(t.est || 60)}` : S.core.topics.some(tp => tp.sec === 'S3') ? 'Nothing left to review here. Nice.' : 'Load your syllabus first (GAMSAT → Content)'); },
   taskSkip: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const r = val('sk-r').trim(); withUndo(`Skipped${r ? ` (${r})` : ''}. Kept under Tasks → Skipped`, ['tasks'], () => { skipTask(t, r); commit('tasks'); }); closeSheet(); },
   taskRestore: el => { toggleTask(el.dataset.id); taskSheet(el.dataset.id); },
   taskUndate: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const old = t.date; withUndo(`Date removed (was ${fmtShort(old)}). It's in “No date” now`, ['tasks', dayKey(old)], () => { undate(t); touch('tasks'); }); taskSheet(t.id); render(); },
@@ -2797,7 +2828,7 @@ const ACT = {
   taskDel: el => { const dt = S.tasks.list.find(t => t.id === el.dataset.id); if (dt && dt.td) { const tid = dt.td.id, aid = dt.id; setTimeout(() => { if (!S.tasks.list.some(t => t.id === aid)) tdCall('delete-object', { type: 'task', id: tid }).catch(() => {}); }, 6000); } closeSheet(); withUndo('Task deleted', ['tasks'], () => { S.tasks.list = S.tasks.list.filter(t => t.id !== el.dataset.id); commit('tasks'); }); },
   taskTmr: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.date = addDays(t.date && t.date > today() ? t.date : today(), 1); touch('tasks'); closeSheet(); toast(`Moved to ${fmtShort(t.date)}`); },
   addSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const v = val('sub-add').trim(); if (!v) return; t.subs.push({ id: uid(), t: v, done: false }); touch('tasks'); taskSheet(t.id); $('#sub-add').focus(); },
-  subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; touch('tasks'); taskSheet(t.id); },
+  subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; topicStepDone(s); touch('tasks'); taskSheet(t.id); },
   subDel: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); touch('tasks'); taskSheet(t.id); },
   projNew: () => projSheet(),
   projEdit: el => projSheet(el.dataset.id),
@@ -2829,7 +2860,7 @@ const ACT = {
   scrollTo: el => { const c = document.getElementById('card-' + el.dataset.to); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.animate([{ boxShadow: '0 0 0 3px var(--accent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1200 }); } },
   calDay: el => { UI.view = 'plan'; UI.planMode = 'day'; UI.planDate = el.dataset.date; saveUI(); render(); window.scrollTo(0, 0); },
   subOpen: el => { UI.openSubs = UI.openSubs || {}; UI.openSubs[el.dataset.id] = !UI.openSubs[el.dataset.id]; render(); const n = document.getElementById('sa-' + el.dataset.id); if (n && !S.tasks.list.find(t => t.id === el.dataset.id).subs.length) n.focus(); },
-  subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
+  subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; topicStepDone(s); commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
   subRm: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); commit('tasks'); },
   subAddInline: el => { const v = el.value.trim(); if (!v) return; const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs.push({ id: uid(), t: v, done: false }); commit('tasks'); const n = document.getElementById('sa-' + t.id); if (n) n.focus(); },
   trayF: el => { UI.trayF = el.dataset.v; render(); },
