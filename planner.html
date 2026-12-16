@@ -705,7 +705,7 @@ function blocksOn(date) {
   const own = (day(date).blocks || []).map(b => ({ ...b, rec: false }));
   const w = wd(date);
   const rec = S.core.recBlocks.filter(r => r.days.includes(w) && (!r.from || r.from <= date) && (!r.until || r.until >= date) && !(r.skip || []).includes(date))
-    .map(r => ({ id: r.id, s: r.s, e: r.e, t: r.t, cat: r.cat, rec: true, ex: r.ex }));
+    .map(r => ({ id: r.id, s: r.s, e: r.e, t: r.t, cat: r.cat, sec: r.sec, rec: true, ex: r.ex }));
   return [...own, ...rec].sort((a, b) => toMin(a.s) - toMin(b.s));
 }
 
@@ -1191,7 +1191,7 @@ function vCalendar(days) {
     const bl = blocksOn(d);
     const lanes = []; const place = bl.map(x => { const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); return l; }); const nl = Math.max(1, lanes.length);
     return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId);
-      return `<div class="cblk ${x.rec ? 'rec' : ''} ${tk && tk.done ? 'done' : ''}" style="--h:${c ? c.h : 260};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+      return `<div class="cblk ${x.rec ? 'rec' : ''} ${tk && tk.done ? 'done' : ''}" style="--h:${c ? c.h : 260};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
@@ -1582,6 +1582,8 @@ function mixItems(ws) {
     if (sl) out.push({ t, min: sl.min, date: sl.date, sched: true });
     else if (dn) out.push({ t, min: fullEst(t), date: ymd(new Date(t.doneAt)), sched: false });
   }
+  /* plain time blocks (not a task) with a GAMSAT section count too */
+  for (let i = 0; i < 7; i++) { const d = addDays(ws, i); for (const b of blocksOn(d)) if (!b.taskId && /^S[123]$/.test(b.sec || '')) { const min = Math.max(0, toMin(b.e) - toMin(b.s)); if (min) out.push({ t: { id: 'blk:' + b.id, title: b.t, sec: b.sec, cat: b.cat || '', mtype: '', done: false, blk: true }, min, date: d, sched: true, blk: true }); } }
   return out;
 }
 const weekTasks = ws => mixItems(ws).map(x => x.t);
@@ -1627,7 +1629,7 @@ function mixCard(ws) {
     ${miss.length ? `<div class="field" style="gap:4px"><span class="small over"><b>${miss.length} task${miss.length > 1 ? 's' : ''} not counted:</b></span>${miss.slice(0, 10).map(x => `<div class="row small" style="justify-content:space-between;gap:6px"><button class="link" data-act="edit" data-id="${x.t.id}" style="text-align:left">${esc(x.t.title)}</button>${x.why === 'no type' ? typeSel(x.t, mix) : `<span class="muted">${x.why} · tap to add</span>`}</div>`).join('')}${miss.length > 10 ? `<span class="small muted">+ ${miss.length - 10} more</span>` : ''}</div>` : ''}
     <details class="small"><summary class="muted" style="cursor:pointer">Check what's counted (${mixItems(ws).length})</summary>
       <p class="muted" style="margin:4px 0">Counts tasks with a time slot this week, and tasks you've ticked off this week.</p>
-      ${mixItems(ws).map(({ t, min, sched }) => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:4px"><span style="min-width:0">${secPill(secOf(t))} ${esc(t.title)} <span class="muted">${fmtMin(min)}${sched ? '' : ' · done'}</span></span>${typeSel(t, mix)}</div>`).join('') || '<p class="muted">Nothing scheduled or done this week yet.</p>'}</details>
+      ${mixItems(ws).map(({ t, min, sched, blk }) => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:4px"><span style="min-width:0">${secPill(secOf(t))} ${esc(t.title)} <span class="muted">${fmtMin(min)}${blk ? ' · time block' : sched ? '' : ' · done'}</span></span>${blk ? (mixRowOf(t, mix.rows) ? `<span class="muted">${esc(mixRowOf(t, mix.rows).name)}</span>` : '') : typeSel(t, mix)}</div>`).join('') || '<p class="muted">Nothing scheduled or done this week yet.</p>'}</details>
     ${(() => { const dr = DAYN.map((d, i) => [d, i]).filter(([d]) => mix.days[d]); if (!dr.length) return `<p class="small muted">No daily S1/S2/S3 goals yet. Tap Edit targets and fill “Each day” (just each day's total is enough) to get a goal per section for every day.</p>`;
       const its = mixItems(ws); const dayPlan = (i, k) => mixDayPlan(ws, i, k, mix, its);
       return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const tg = mix.days[d][k] || 0, pl = dayPlan(i, k); return `<td style="white-space:nowrap"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><span class="small muted">Planned / target for each day. Red = more than 15 min short.</span>`; })()}
@@ -2870,6 +2872,7 @@ function blockSheet(date, id, rec, at) {
     <input class="in" id="bk-t" style="font-size:17px" value="${esc(b.t)}" placeholder="What's this time for?" autofocus>
     <div class="grid2"><div class="field"><span class="lab">From</span><input type="time" class="in" id="bk-s" value="${b.s}"></div><div class="field"><span class="lab">To</span><input type="time" class="in" id="bk-e" value="${b.e}"></div>
     <div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div><div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
+    ${b.taskId ? '' : `<div class="field"><span class="lab">GAMSAT section</span><select class="in" id="bk-sec">${Object.entries({ '': 'None', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }).map(([k, l]) => `<option value="${k}" ${(b.sec || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small muted">Time in this block counts towards that section's goals for the day (Task mix).</span></div>`}
     <div class="field"><span class="lab">Repeat weekly on</span><div class="chip-row" id="bk-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="fchip ${recDays.includes(d) ? 'on' : ''}" data-act="chipToggle" data-v="${d}">${DOW[d]}</button>`).join('')}</div><span class="small muted">Pick days to make this repeat, like a weekly lecture. Leave empty for a one-off.</span></div>
     <div class="row" style="justify-content:space-between">${isNew ? '<span></span>' : `<div class="row">${rec ? `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="one">Skip this day</button><button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="all">Delete series</button>` : `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}">Delete</button>`}</div>`}
     <button class="btn pri" data-act="blockSave" data-id="${id || ''}" data-date="${date}" data-rec="${rec ? 1 : ''}">Save</button></div>`);
@@ -3093,17 +3096,17 @@ const ACT = {
   blockNew: el => blockSheet(el.dataset.date || UI.date),
   blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
   blockSave: el => {
-    const t = val('bk-t').trim() || 'Busy', s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date;
+    const t = val('bk-t').trim() || 'Busy', s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date, sec = ($('#bk-sec') || {}).value || '';
     if (!s || !e || toMin(e) <= toMin(s)) { toast('End time needs to be after the start time'); return; }
     const days = [...document.querySelectorAll('#bk-days .on')].map(b => +b.dataset.v);
     const id = el.dataset.id, wasRec = !!el.dataset.rec, od = el.dataset.date;
     if (id && !wasRec) { const dd = day(od, true); dd.blocks = (dd.blocks || []).filter(b => b.id !== id); touch(dayKey(od)); }
     if (id && wasRec) {
       const r = S.core.recBlocks.find(x => x.id === id);
-      if (days.length) Object.assign(r, { t, s, e, cat, days }); else { S.core.recBlocks = S.core.recBlocks.filter(x => x.id !== id); const dd = day(od, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e, t, cat }); touch(dayKey(od)); }
+      if (days.length) Object.assign(r, { t, s, e, cat, sec, days }); else { S.core.recBlocks = S.core.recBlocks.filter(x => x.id !== id); const dd = day(od, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e, t, cat, sec }); touch(dayKey(od)); }
       touch('core');
-    } else if (days.length) { S.core.recBlocks.push({ id: uid(), days, s, e, t, cat, from: d, until: '', skip: [] }); touch('core'); }
-    else { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: id || uid(), s, e, t, cat }); touch(dayKey(d)); }
+    } else if (days.length) { S.core.recBlocks.push({ id: uid(), days, s, e, t, cat, sec, from: d, until: '', skip: [] }); touch('core'); }
+    else { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: id || uid(), s, e, t, cat, sec }); touch(dayKey(d)); }
     closeSheet();
   },
   blockDel: el => {
