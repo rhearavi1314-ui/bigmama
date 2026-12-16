@@ -809,25 +809,20 @@ function seedExamples() {
     if (r() < .6) (dd.focus = dd.focus || []).push({ id: uid(), min: [25, 45, 60][Math.floor(r() * 3)], sec: ['S1', 'S2', 'S3', 'S3'][Math.floor(r() * 4)], label: 'Practice', at: 0, ex: true });
   }
   const y = day(addDays(T, -1), true);
-  y.refl = { wins: 'Finished the organic chem MCQ set and understood why I got the SN1/SN2 ones wrong.', hard: 'Lost an hour on my phone after placement. Put it in the other room tonight.', grateful: 'Supervisor gave really clear feedback on my session plan.', exR: true };
+  y.refl = { wins: 'Finished the organic chem MCQ set and understood why I got the SN1/SN2 ones wrong.', hard: 'Lost an hour on my phone after lunch. Put it in the other room tonight.', grateful: 'Got really specific feedback on my Task B thesis.', exR: true };
   const tk = p => S.tasks.list.push(newTask({ ...p, ex: true }));
-  tk({ title: 'S3: 20 MCQs on organic reaction mechanisms, then review every wrong answer', date: T, cat: 'gamsat', sec: 'S3', est: 60, top: true, pri: 3 });
-  tk({ title: 'S2: Timed Task B essay (30 min) on "The cost of progress"', date: T, cat: 'gamsat', sec: 'S2', est: 35, top: true });
-  tk({ title: 'Write session plan for Thursday client (/s/ clusters)', date: T, cat: 'clinic', est: 45, top: true, subs: [{ id: uid(), t: 'Pick 10 target words', done: true }, { id: uid(), t: 'Choose a game for drill', done: false }, { id: uid(), t: 'Write data-collection sheet', done: false }] });
-  tk({ title: 'S1: Two poetry passages + note what tone words tripped me up', date: addDays(T, 1), cat: 'gamsat', sec: 'S1', est: 40 });
-  tk({ title: 'Submit placement hours log', date: addDays(T, -2), cat: 'clinic', pri: 2 });
-  tk({ title: 'Email tutor about extension policy', date: addDays(T, -1), cat: 'uni' });
-  tk({ title: 'Grocery shop', date: T, cat: 'life', repeat: 'weekly' });
-  tk({ title: 'Book GP check-up', date: null, cat: 'health' });
-  tk({ title: 'Physics: kinematics equations flashcards', date: addDays(T, 2), cat: 'gamsat', sec: 'S3', est: 30 });
-  const p = { id: uid(), title: 'Literature review: AAC for adolescents', cat: 'uni', due: addDays(T, 18), notes: '2,500 words. Rubric weights synthesis at 40%.', created: Date.now(), ex: true };
-  c.projects.push(p);
-  const steps = TEMPLATES.litreview.steps.map(([t, est]) => ({ t, est }));
-  const dates = spreadDates(steps, T, p.due, [], 1);
-  steps.forEach((s, i) => S.tasks.list.push(newTask({ title: s.t, est: s.est, date: dates[i], cat: 'uni', projectId: p.id, done: i < 2, doneAt: i < 2 ? Date.now() : null, ex: true })));
+  tk({ title: 'S3: 20 MCQs on organic reaction mechanisms, then review every wrong answer', date: T, cat: 'questions', sec: 'S3', est: 60, top: true, pri: 3 });
+  tk({ title: 'S2: Timed Task B essay (30 min) on "The cost of progress"', date: T, cat: 'essays', sec: 'S2', est: 35, top: true });
+  tk({ title: 'S1: Strategy guide chapter on argument structure', date: T, cat: 'strategy', sec: 'S1', est: 45, top: true, subs: [{ id: uid(), t: 'Read the chapter', done: true }, { id: uid(), t: 'Do the worked examples', done: false }, { id: uid(), t: 'Write 3 takeaways in the error tracker', done: false }] });
+  tk({ title: 'S1: Two poetry passages + note what tone words tripped me up', date: addDays(T, 1), cat: 'questions', sec: 'S1', est: 40 });
+  tk({ title: 'Analyse last practice set: tag every wrong answer', date: addDays(T, -2), cat: 'analysis', sec: 'S3', est: 40, pri: 2 });
+  tk({ title: 'Redo flagged S1 retries from last week', date: addDays(T, -1), cat: 'questions', sec: 'S1', est: 30 });
+  tk({ title: 'Weekly Scaffold: plan next week', date: T, cat: 'planning', est: 20, repeat: 'weekly' });
+  tk({ title: 'Pick a date for the next full-length mock', date: null, cat: 'mocks' });
+  tk({ title: 'Physics: kinematics equations flashcards', date: addDays(T, 2), cat: 'content', sec: 'S3', est: 30 });
   const today0 = day(T, true);
-  today0.blocks = [{ id: uid(), s: '07:30', e: '09:00', t: 'GAMSAT S3 deep work', cat: 'gamsat', ex: true }, { id: uid(), s: '13:00', e: '16:00', t: 'Clinic placement', cat: 'clinic', ex: true }, { id: uid(), s: '17:00', e: '17:45', t: 'Pilates', cat: 'health', ex: true }, { id: uid(), s: '19:30', e: '20:05', t: 'S2 timed essay', cat: 'gamsat', ex: true }];
-  c.recBlocks.push({ id: uid(), days: [1, 3], s: '10:00', e: '12:00', t: 'Dysphagia lecture', cat: 'uni', from: addDays(T, -30), until: '', skip: [], ex: true });
+  today0.blocks = [{ id: uid(), s: '07:30', e: '09:00', t: 'GAMSAT S3 deep work', cat: 'content', ex: true }, { id: uid(), s: '13:00', e: '14:00', t: 'S1 timed passages', cat: 'questions', ex: true }, { id: uid(), s: '17:00', e: '17:45', t: 'Pilates', cat: '', ex: true }, { id: uid(), s: '19:30', e: '20:05', t: 'S2 timed essay', cat: 'essays', ex: true }];
+  c.recBlocks.push({ id: uid(), days: [1, 3], s: '10:00', e: '12:00', t: 'S3 content review', cat: 'content', from: addDays(T, -30), until: '', skip: [], ex: true });
   c.topics.push(...[['S3', 'Acid–base equilibria & buffers', 2], ['S3', 'Kinematics & projectile motion', 3], ['S3', 'SN1 vs SN2 mechanisms', 2], ['S1', 'Poetry: tone & imagery', 2], ['S1', 'Graph & table interpretation', 4], ['S2', 'Counter-argument paragraph', 3]]
     .map(([sec, name, conf], i) => ({ id: uid(), sec, area: sec === 'S3' ? (i === 2 ? 'Organic chemistry' : i === 1 ? 'Physics' : 'General chemistry') : sec === 'S1' ? 'Humanities' : 'Writing', name, conf, status: 'reviewed', reviewedAt: addDays(T, -(i + 2)), last: addDays(T, -(i + 2)), notes: '', misses: i === 2 ? 2 : 0, gap: i === 2, ex: true })));
   c.mistakes.push({ id: uid(), date: addDays(T, -1), sec: 'S3', topicId: c.topics[c.topics.length - 4].id, src: 'Des chp 2 Q14', reason: 'gap', note: 'Tertiary carbocation → SN1', ex: true }, { id: uid(), date: addDays(T, -2), sec: 'S3', topicId: c.topics[c.topics.length - 5].id, src: 'Des chp 2 Q9', reason: 'misread', note: '', ex: true });
