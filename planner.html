@@ -2335,7 +2335,7 @@ const mondayOf = s => addDays(s, -((wd(s) + 6) % 7));
 let IMP = null;          // import sheet state
 let PLAN_CACHE = null;   // { id, title, text, weeks } for this visit
 
-function planClean(c) { return c.replace(/\\/g, '').replace(/\*\*/g, '').replace(/&#10;/g, '\n').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
+function planClean(c) { return c.replace(/\\/g, '').replace(/~/g, '').replace(/\*\*/g, '').replace(/&#10;/g, '\n').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
 function planItems(str) {
   return (str || '').split(/\n|(?:^|\s)-\s+/).map(x => x.replace(/^[\s\-–•]+/, '').trim()).filter(x => x.length > 1 && !/^(must do|do if time)\s*:?$/i.test(x));
 }
@@ -2367,7 +2367,7 @@ function parseEvals(txt) {
 }
 function to24(h, m) { return h * 60 + (m || 0); }
 function parseRange(str) {
-  const m = str.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?/i); if (!m) return null;
+  const m = str.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\s*[-–]\s*(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?(?!\s*h\b|\d)/i); if (!m) return null;
   let sh = +m[1], eh = +m[4]; const sm = +(m[2] || 0), em = +(m[5] || 0);
   if (sh > 23 || eh > 24) return null;
   if (m[3] && /pm/i.test(m[3]) && sh < 12) sh += 12; else if (!m[3] && sh < 7) sh += 12;
@@ -2391,11 +2391,25 @@ function parseDayCell(txt) {
   }
   return out;
 }
+function unglue(c) {
+  if (c.includes('\n')) return c;
+  return c.replace(/(Date\s*:|Phase\s*\d|Task list\s*:|Must do\s*:|Do if time\s*:|Evaluation Tasks\s*:?|Pace for timed)/gi, '\n$1')
+    .replace(/([a-z\d)?!])(?=[A-Z][a-z])/g, '$1\n')
+    .replace(/([a-z])(?=[A-Z])/g, '$1\n')
+    .replace(/\b([A-Z])(?=[A-Z][a-z]{2,})/g, '$1\n')
+    .replace(/([a-z])(?=\d)/g, '$1\n')
+    .replace(/(\d)(?=[A-Z])/g, '$1\n')
+    .replace(/([^\s\n#])(?=S[123]\s*:)/g, '$1\n')
+    .replace(/:(?=\S)/g, ': ');
+}
 function parseGamePlan(text) {
   const weeks = [];
+  const rows = text.split('\n').filter(l => /^\s*\|/.test(l)).map(l => l.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(planClean)).filter(c => c.length >= 10 && /\bWeek\s*\d/i.test(c[0]));
+  /* Word uploads lose the TR column: then the days start one cell earlier */
+  const d0 = rows.some(c => c[2] && !/^[\d.,\s]*h?$/i.test(c[2])) ? 2 : 3;
   for (const line of text.split('\n')) {
     if (!/^\s*\|/.test(line)) continue;
-    const cells = line.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(planClean);
+    const cells = line.trim().replace(/^\|/, '').replace(/\|\s*$/, '').split('|').map(planClean); cells[0] = unglue(cells[0] || '');
     if (cells.length < 10) continue;
     const m = cells[0].match(/\bWeek\s*(\d+)/i); if (!m) continue;
     const w = { n: +m[1] };
@@ -2404,14 +2418,14 @@ function parseGamePlan(text) {
     if (dm && +dm[2] >= 1 && +dm[2] <= 12) { let y = +dm[3]; if (y < 100) y += 2000; const d = new Date(y, +dm[2] - 1, +dm[1]); if (d.getMonth() === +dm[2] - 1) w.parsed = ymd(d); }
     w.phase = [...cells[0].matchAll(/Phase\s*(\d+)\s*-\s*([A-Za-z ]+?)(?=\s*(?:-\s*\d|Phase|Task list|\n|$))/gi)].map(x => `Phase ${x[1]}: ${x[2].trim()}`).join(' → ');
     const hp = parseFloat(cells[1]); w.hpw = isNaN(hp) ? null : hp;
-    w.days = cells.slice(3, 10).map(parseDayCell);
+    w.days = cells.slice(d0, d0 + 7).map(parseDayCell);
     w.sections = parseTaskList(cells[0]);
     w.evals = parseEvals(cells[0]);
     weeks.push(w);
   }
   const anchor = weeks.find(w => w.parsed && wd(w.parsed) === 1);
-  for (const w of weeks) { w.start = anchor ? addDays(anchor.parsed, 7 * (w.n - anchor.n)) : (w.parsed ? mondayOf(w.parsed) : null); w.mismatch = !!(w.dateText && w.start && w.parsed !== w.start); }
-  return weeks.filter(w => w.start);
+  for (const w of weeks) { w.start = w.parsed && wd(w.parsed) === 1 ? w.parsed : anchor ? addDays(anchor.parsed, 7 * (w.n - anchor.n)) : (w.parsed ? mondayOf(w.parsed) : null); w.mismatch = !!(w.dateText && w.start && w.parsed !== w.start); }
+  return weeks.filter(w => w.start).sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
 }
 /* free-form fallback: one line per item, e.g. "Mon 8-5 Placement", "Tue S3 maths review 60m" */
 function parseLines(text, ws) {
@@ -2590,7 +2604,7 @@ function mcpErr(e) {
 async function impFind() {
   IMP.busy = true; IMP.status = ''; importSheet();
   try {
-    const p = await mcpCall('search_files', { query: "mimeType = 'application/vnd.google-apps.document' and (title contains 'Game Plan' or title contains 'GAMSAT' or title contains 'Study Plan')", pageSize: 10, excludeContentSnippets: true });
+    const p = await mcpCall('search_files', { query: "(mimeType = 'application/vnd.google-apps.document' or mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') and (title contains 'Game Plan' or title contains 'GAMSAT' or title contains 'Study Plan' or title contains 'March 2027')", orderBy: 'modifiedTime desc', pageSize: 10, excludeContentSnippets: true });
     IMP.found = ((p && p.files) || []).map(f => ({ id: f.id, title: f.title || f.name || 'Untitled', modifiedTime: f.modifiedTime }));
   } catch (e) { IMP.status = mcpErr(e); IMP.statusBad = true; }
   IMP.busy = false; if ($('#sheet').innerHTML) importSheet();
