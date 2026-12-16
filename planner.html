@@ -171,7 +171,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .over{color:var(--bad);font-weight:500}
 .ex{font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;border:1px dashed var(--faint);border-radius:5px;padding:0 5px;color:var(--muted)}
 .secpill{font-family:var(--f-mono);font-size:10.5px;font-weight:500;border-radius:5px;padding:1px 5px;color:var(--surface)}
-.secpill.All{background:var(--good)} .secpill.S1{background:var(--s1)} .secpill.S2{background:var(--s2)} .secpill.S3{background:var(--s3)}
+.secpill.All{background:var(--good)} .secpill.Other{background:oklch(0.8 0.14 92);color:oklch(0.3 0.05 92)} .secpill.S1{background:var(--s1)} .secpill.S2{background:var(--s2)} .secpill.S3{background:var(--s3)}
 .evs{display:flex;flex-wrap:wrap;gap:6px}
 .ev{font-size:12px;border-radius:7px;padding:3px 8px;background:var(--sunk);border:1px dashed var(--faint);color:var(--ink);text-align:left}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
@@ -702,7 +702,7 @@ function skipTask(t, reason) {
 
 /* recurring + one-off blocks for a day */
 /* a block with a GAMSAT section takes that section's colour; otherwise its list's */
-const SEC_HUE = { S1: 300, S2: 355, S3: 245 };
+const SEC_HUE = { S1: 300, S2: 355, S3: 245, All: 150, Other: 90 };
 const blkH = (x, c) => SEC_HUE[x.sec] ?? (c ? c.h : 260);
 function blocksOn(date) {
   const own = (day(date).blocks || []).map(b => ({ ...b, rec: false }));
@@ -2876,7 +2876,7 @@ function blockSheet(date, id, rec, at) {
     <input class="in" id="bk-t" style="font-size:17px" value="${esc(b.t)}" placeholder="What's this time for?" autofocus>
     <div class="grid2"><div class="field"><span class="lab">From</span><input type="time" class="in" id="bk-s" value="${b.s}"></div><div class="field"><span class="lab">To</span><input type="time" class="in" id="bk-e" value="${b.e}"></div>
     <div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div><div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
-    ${b.taskId ? '' : `<div class="field"><span class="lab">GAMSAT section</span><select class="in" id="bk-sec">${Object.entries({ '': 'None', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }).map(([k, l]) => `<option value="${k}" ${(b.sec || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small muted">Time in this block counts towards that section's goals for the day (Task mix).</span></div>`}
+    ${b.taskId ? '' : `<div class="field"><span class="lab">GAMSAT section</span><select class="in" id="bk-sec">${Object.entries({ '': 'None (use the list colour)', All: 'All / general GAMSAT (green)', S1: 'S1 · Humanities (purple)', S2: 'S2 · Writing (pink)', S3: 'S3 · Sciences (blue)', Other: 'Personal / other (yellow)' }).map(([k, l]) => `<option value="${k}" ${(b.sec || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small muted">Sets the block's colour. S1, S2 and S3 blocks also count towards that section's hours for the day.</span></div>`}
     <div class="field"><span class="lab">Repeat weekly on</span><div class="chip-row" id="bk-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="fchip ${recDays.includes(d) ? 'on' : ''}" data-act="chipToggle" data-v="${d}">${DOW[d]}</button>`).join('')}</div><span class="small muted">Pick days to make this repeat, like a weekly lecture. Leave empty for a one-off.</span></div>
     <div class="row" style="justify-content:space-between">${isNew ? '<span></span>' : `<div class="row">${rec ? `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="one">Skip this day</button><button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="all">Delete series</button>` : `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}">Delete</button>`}</div>`}
     <button class="btn pri" data-act="blockSave" data-id="${id || ''}" data-date="${date}" data-rec="${rec ? 1 : ''}">Save</button></div>`);
