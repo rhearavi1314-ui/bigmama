@@ -248,7 +248,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .addrow .in{flex:1}
 
 /* timeline */
-.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}.tside .glance{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
+.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}.tside .glance{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
 .tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
 .tl .hr{position:absolute;left:-46px;right:0;font-family:var(--f-mono);font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:0;height:0}
@@ -1059,7 +1059,7 @@ const CARD = {
   },
   schedule(D) {
     const ev = day(D).events || [];
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><div class="row" style="gap:12px"><button class="link" data-act="calDay" data-date="${D}">Drag tasks in</button><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div></div>${ev.length ? `<div class="evs">${ev.map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${D}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}</div>` : ''}<div class="tlwrap">${timeline(D)}</div></section>`;
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><div class="row" style="gap:12px"><button class="link" data-act="calDay" data-date="${D}">Drag tasks in</button><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div></div>${ev.length ? `<div class="evs">${ev.map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${D}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}</div>` : ''}<div class="tlwrap">${timeline(D)}</div>${goalBars(D)}</section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -1084,7 +1084,7 @@ const CARD = {
       <div class="row" style="justify-content:space-between;align-items:flex-end">${g.s2Date || left != null ? `<div class="row" style="gap:18px">${g.s2Date ? `<div class="stat"><span class="big" style="font-size:40px">${Math.max(0, diffDays(T, g.s2Date))}</span><span class="lab">days to S2</span></div>` : ''}${left != null ? `<div class="stat"><span class="big" style="font-size:40px">${Math.max(0, left)}</span><span class="lab">to S1 + S3</span></div>` : ''}</div>` : `<button class="btn sm soft" data-act="go" data-v="gamsat">Set your test date</button>`}
       <div class="stat" style="text-align:right"><b>${gt.filter(did).length}/${gt.filter(t => !t.skipped).length}</b><span class="lab">study tasks today</span></div></div>
       ${(() => { const wk = mondayOf(D), gl = goalFor(wk), m = focusIn(wk, addDays(wk, 6), f => !!f.sec); return gl ? `<div class="field" style="gap:4px"><div class="row small" style="justify-content:space-between"><span class="muted">This week</span><span>${fmtMin(m)} / ${gl}h</span></div><div class="bar"><i style="width:${Math.min(100, m / (gl * 60) * 100)}%"></i></div></div>` : ''; })()}
-      ${dayGoals(D)}
+      ${S.core.settings.cards.some(c => c.on && c.id === 'schedule') ? '' : dayGoals(D)}
       ${od ? `<p class="small over">${od} overdue study task${od > 1 ? 's' : ''}</p>` : ''}
       ${due ? `<p class="small">${due} topic${due > 1 ? 's' : ''} due for review · <button class="link" data-act="go" data-v="gamsat">review now</button></p>` : ''}
       <div class="row">${['S1', 'S2', 'S3'].map(s => `<button class="btn sm" data-act="focusSec" data-sec="${s}"><span class="secpill ${s}">${s}</span> ${bySec(s) ? fmtMin(bySec(s)) : 'Start'}</button>`).join('')}</div></section>`;
@@ -1632,6 +1632,15 @@ const weekTasks = ws => mixItems(ws).map(x => x.t);
 /* minutes planned or done on day i of week ws that count towards section k */
 const mixDayPlan = (ws, i, k, mix, its) => (its || mixItems(ws)).filter(({ t, date }) => t.mtype !== '-' && date === addDays(ws, i) && ((mix && mixRowOf(t, mix.rows) || {}).sec || secOf(t)) === k).reduce((m, x) => m + x.min, 0);
 /* today's S1/S2/S3 targets from Task targets, with what's planned so far */
+/* under the timeline: each section's goal for the day vs what's blocked/planned */
+function goalBars(D) {
+  const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dt = mix && mix.days && mix.days[DAYN[i]];
+  const head = `<div class="row" style="justify-content:space-between"><span class="lab">${D === today() ? "Today's" : DAYN[i] + "'s"} section goals</span>${mix ? `<button class="link small" data-act="meOpen" data-ws="${ws}">Edit</button>` : ''}</div>`;
+  if (!dt) return `<div class="tlgoals">${head}<p class="small muted">No goal hours for ${DAYN[i]} yet. <button class="link" data-act="${mix ? 'meOpen' : 'go'}" data-ws="${ws}" data-v="gamsat">${mix ? "Add each day's hours" : 'Set up your targets'}</button></p></div>`;
+  const its = mixItems(ws);
+  return `<div class="tlgoals">${head}${['S1', 'S2', 'S3'].filter(k => dt[k]).map(k => { const tg = dt[k] || 0, pl = mixDayPlan(ws, i, k, mix, its), lf = tg - pl;
+    return `<div class="field" style="gap:3px"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <span style="font-variant-numeric:tabular-nums">${fmtMin(pl)} <span class="muted">/ ${fmtMin(tg)}</span></span></span><span class="${lf > 15 ? 'muted' : ''}" style="${lf > 15 ? '' : 'color:var(--good)'}">${lf > 15 ? fmtMin(lf) + ' left to block' : '✓ blocked'}</span></div><div class="bar"><i style="width:${Math.min(100, tg ? pl / tg * 100 : 0)}%;background:var(--${k.toLowerCase()})"></i></div></div>`; }).join('') || '<p class="small muted">No section hours set for today.</p>'}</div>`;
+}
 function dayGoals(D) {
   const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dt = mix && mix.days && mix.days[DAYN[i]];
   if (!dt) return mix ? `<p class="small muted">No section goals for ${DAYN[i]} yet. <button class="link" data-act="meOpen" data-ws="${ws}">Add each day's hours</button></p>` : '';
