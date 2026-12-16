@@ -2137,10 +2137,10 @@ async function tdSend(id) {
   TDX.busy = false; if ($('#sheet').innerHTML) taskSheet(id); render();
 }
 async function tdRemove(id) {
+  /* unlink only: the planner never deletes anything in Todoist */
   const t = S.tasks.list.find(x => x.id === id); if (!t || !t.td || TDX.busy) return;
-  TDX.busy = true; taskSheet(id);
-  try { await tdCall('delete-object', { type: 'task', id: t.td.id }); t.td = null; touch('tasks'); toast('Removed from Todoist'); }
-  catch (e) { if (e && e.code === 'tool_error') { t.td = null; touch('tasks'); toast('It was already gone from Todoist'); } else toast(tdErr(e)); }
+  TDX.busy = true;
+  t.td = null; (t.steps || []).forEach(s => { delete s.tdId; delete s.tdDone; }); touch('tasks'); toast('Unlinked. It stays in Todoist');
   TDX.busy = false; if ($('#sheet').innerHTML) taskSheet(id); render();
 }
 /* push: ticks and date/time changes made here */
@@ -2668,7 +2668,7 @@ function taskSheet(id) {
     <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
     ${t.skipped ? `<div class="carry" style="background:var(--sunk)"><div class="chead"><span class="small"><b>Skipped</b> ${t.skippedAt ? fmtShort(ymd(new Date(t.skippedAt))) : ''}${t.skipReason ? ` · ${esc(t.skipReason)}` : ''}</span><button class="link" data-act="taskRestore" data-id="${id}">Restore</button></div></div>`
       : !t.done ? `<div class="field"><span class="lab">Not going to do it?</span><div class="addrow"><input class="in" id="sk-r" list="sk-rs" placeholder="Why? (optional)"><datalist id="sk-rs">${['No time', 'Not needed any more', 'Done another way', 'Too tired / unwell', 'Plans changed'].map(r => `<option value="${r}">`).join('')}</datalist><button class="btn sm" data-act="taskSkip" data-id="${id}">Skip it</button></div><span class="small muted">Closes it without deleting. It's kept under Tasks → Skipped and counted in your weekly review.</span></div>` : ''}
-    ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Remove from Todoist</button></div>`
+    ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Unlink</button></div>`
       : `<button class="btn sm soft" style="align-self:flex-start" data-act="tdSend" data-id="${id}" ${TDX.busy || !t.date ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : t.date ? `Send to Todoist${taskSlot(t) ? ` · ${fmtShort(t.date)} ${taskSlot(t)}` : ` · ${fmtShort(t.date)}, no time`}` : 'Send to Todoist (set a date first)'}</button>${S.core.settings.tdLayout ? `<span class="small muted">Goes to ${esc(tdDest(t, S.core.settings.tdLayout).label)}</span>` : ''}`}
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
       return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
@@ -2928,7 +2928,7 @@ const ACT = {
   taskUnblock: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const dd = day(t.date, true); dd.blocks = (dd.blocks || []).filter(b => b.taskId !== t.id); touch(dayKey(t.date)); taskSheet(t.id); toast('Unscheduled. The task stays on its day.'); },
   taskBlock: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const d = t.date || today(); const s = val('tb-at'); if (!s) { toast('Pick a time first'); return; } UI.schedOpen = null; const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e: toTime(Math.min(toMin(s) + (taskEst(t) || 60), 23 * 60 + 59)), t: t.title, cat: t.cat, taskId: t.id }); if (!t.date) { t.date = d; touch('tasks'); } touch(dayKey(d)); taskSheet(t.id); toast(`Scheduled ${s} on ${fmtShort(d)}`); },
   tdSend: el => tdSend(el.dataset.id), tdRemove: el => tdRemove(el.dataset.id),
-  taskDel: el => { const dt = S.tasks.list.find(t => t.id === el.dataset.id); if (dt && dt.td) { const tid = dt.td.id, aid = dt.id; setTimeout(() => { if (!S.tasks.list.some(t => t.id === aid)) tdCall('delete-object', { type: 'task', id: tid }).catch(() => {}); }, 6000); } closeSheet(); withUndo('Task deleted', ['tasks'], () => { S.tasks.list = S.tasks.list.filter(t => t.id !== el.dataset.id); commit('tasks'); }); },
+  taskDel: el => { closeSheet(); /* deleting here never deletes in Todoist: it only removes the planner's copy */ withUndo('Task deleted', ['tasks'], () => { S.tasks.list = S.tasks.list.filter(t => t.id !== el.dataset.id); commit('tasks'); }); },
   taskTmr: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.date = addDays(t.date && t.date > today() ? t.date : today(), 1); touch('tasks'); closeSheet(); toast(`Moved to ${fmtShort(t.date)}`); },
   addSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const v = val('sub-add').trim(); if (!v) return; t.subs.push({ id: uid(), t: v, done: false }); touch('tasks'); taskSheet(t.id); $('#sub-add').focus(); },
   subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; touch('tasks'); taskSheet(t.id); },
