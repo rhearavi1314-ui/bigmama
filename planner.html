@@ -23,7 +23,7 @@
   --bad: oklch(0.56 0.17 25);
   --bad-soft: oklch(0.94 0.035 25);
   --warn: oklch(0.66 0.13 70);
-  --s1: oklch(0.58 0.13 280); --s2: oklch(0.62 0.15 25); --s3: oklch(0.58 0.1 185);
+  --s1: oklch(0.56 0.14 300); --s2: oklch(0.64 0.16 355); --s3: oklch(0.58 0.12 245);
   --chipL: 0.935; --chipC: 0.045; --chipTL: 0.42; --dotL: 0.66;
   --scrim: oklch(0.25 0.02 var(--ph) / 0.35);
   --shadow: 0 1px 2px oklch(0.3 0.02 var(--ph) / 0.05), 0 6px 22px oklch(0.3 0.02 var(--ph) / 0.06);
@@ -45,7 +45,7 @@
   --accent-soft: oklch(0.33 calc(var(--ac) * 0.45) var(--ah));
   --on-accent: oklch(0.2 0.03 var(--ah));
   --good: oklch(0.74 0.12 150); --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.32 0.06 25); --warn: oklch(0.78 0.12 75);
-  --s1: oklch(0.74 0.12 280); --s2: oklch(0.76 0.13 25); --s3: oklch(0.76 0.1 185);
+  --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.76 0.11 245);
   --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72;
   --scrim: oklch(0.05 0 0 / 0.55);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 26px oklch(0 0 0 / 0.25);
@@ -64,7 +64,7 @@
   --accent-soft: oklch(0.33 calc(var(--ac) * 0.45) var(--ah));
   --on-accent: oklch(0.2 0.03 var(--ah));
   --good: oklch(0.74 0.12 150); --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.32 0.06 25); --warn: oklch(0.78 0.12 75);
-  --s1: oklch(0.74 0.12 280); --s2: oklch(0.76 0.13 25); --s3: oklch(0.76 0.1 185);
+  --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.76 0.11 245);
   --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72;
   --scrim: oklch(0.05 0 0 / 0.55);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 26px oklch(0 0 0 / 0.25);
@@ -702,7 +702,7 @@ function skipTask(t, reason) {
 
 /* recurring + one-off blocks for a day */
 /* a block with a GAMSAT section takes that section's colour; otherwise its list's */
-const SEC_HUE = { S1: 280, S2: 25, S3: 185 };
+const SEC_HUE = { S1: 300, S2: 355, S3: 245 };
 const blkH = (x, c) => SEC_HUE[x.sec] ?? (c ? c.h : 260);
 function blocksOn(date) {
   const own = (day(date).blocks || []).map(b => ({ ...b, rec: false }));
