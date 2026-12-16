@@ -1585,8 +1585,8 @@ function mixItems(ws) {
     if (sl) out.push({ t, min: sl.min, date: sl.date, sched: true });
     else if (dn) out.push({ t, min: fullEst(t), date: ymd(new Date(t.doneAt)), sched: false });
   }
-  /* plain time blocks (not a task) with a GAMSAT section count too */
-  for (let i = 0; i < 7; i++) { const d = addDays(ws, i); for (const b of blocksOn(d)) if (!b.taskId && /^S[123]$/.test(b.sec || '')) { const min = Math.max(0, toMin(b.e) - toMin(b.s)); if (min) out.push({ t: { id: 'blk:' + b.id, title: b.t, sec: b.sec, cat: b.cat || '', mtype: '', done: false, blk: true }, min, date: d, sched: true, blk: true }); } }
+  /* plain time blocks (not a task) with a GAMSAT section count towards that section's hours (not a type), minus any time a task block already covers */
+  for (let i = 0; i < 7; i++) { const d = addDays(ws, i); const bl = blocksOn(d), tb = bl.filter(x => x.taskId); for (const b of bl) if (!b.taskId && /^S[123]$/.test(b.sec || '')) { const bs = toMin(b.s), be = toMin(b.e); let min = 0; for (let m = bs; m < be; m++) if (!tb.some(x => toMin(x.s) <= m && m < toMin(x.e))) min++; if (min) out.push({ t: { id: 'blk:' + b.id, title: b.t, sec: b.sec, cat: b.cat || '', mtype: '', done: false, blk: true }, min, date: d, sched: true, blk: true }); } }
   return out;
 }
 const weekTasks = ws => mixItems(ws).map(x => x.t);
@@ -1601,6 +1601,7 @@ function dayGoals(D) {
 }
 function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
+  if (t.blk) return null;
   if (t.mtype) { const r = rows.find(x => x.name.toLowerCase() === t.mtype.toLowerCase()); if (r) return r; }
   const lc = cats().find(c => c.id === t.cat); const mathList = !!(lc && /math/i.test(lc.name));
   const sec = secOf(t) || (mathList ? 'S3' : ''); const rs = rows.filter(r => r.sec === sec);
