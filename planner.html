@@ -248,7 +248,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .addrow .in{flex:1}
 
 /* timeline */
-.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}.tside .glance{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
+.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
 .tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
 .tl .hr{position:absolute;left:-46px;right:0;font-family:var(--f-mono);font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:0;height:0}
@@ -1024,7 +1024,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo">${CARD.schedule(D)}<div class="tside">${CARD.todo(D)}${glance}${onCards.filter(c => SIDE.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance) + planBanner + ex + `<div class="cols">${cards}</div>`;
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}</div><div class="tside">${CARD.todo(D)}${onCards.filter(c => SIDE.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance) + planBanner + ex + `<div class="cols">${cards}</div>`;
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
