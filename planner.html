@@ -1583,8 +1583,6 @@ function upcomingKeys(within = 60) {
   const g = S.core.settings.gamsat, T = today(), k = g.keys || {}, out = [];
   if (g.s2Date) out.push({ date: g.s2Date, title: 'GAMSAT Section II (remote)', kind: 'test' });
   if (g.date) out.push({ date: g.date, title: 'GAMSAT Sections I + III (test centre)', kind: 'test' });
-  for (const [id, t] of KEYS) if (k[id] && !(g.keyDone || {})[id]) out.push({ date: k[id], title: t, kind: 'key' });
-  for (const c of (g.customKeys || [])) out.push({ date: c.date, title: c.title, kind: 'key' });
   for (const a of S.core.schools) if (a.deadline && !['applied', 'offer', 'declined'].includes(a.status)) out.push({ date: a.deadline, title: `${a.name}: application deadline`, kind: 'app' });
   return out.filter(x => x.date >= T && diffDays(T, x.date) <= within).sort((a, b) => a.date < b.date ? -1 : 1);
 }
@@ -1594,10 +1592,6 @@ function testDatesCard() {
   return `<section class="card flat"><div class="chead"><h3>Test dates</h3><span class="lab">March 2027</span></div>
     <div class="grid2">${cd(g.s2Date, 'days to S2 (remote)')}${cd(g.date, 'days to S1 + S3')}</div>
     <div class="grid2"><div class="field"><span class="lab">S2 · Written Communication</span><input type="date" class="in" value="${g.s2Date || ''}" data-ch="gS2Date"></div><div class="field"><span class="lab">S1 + S3 · test centre</span><input type="date" class="in" value="${g.date || ''}" data-ch="gDate"></div></div>
-    <div class="field" style="gap:6px"><span class="lab">Key dates</span>${KEYS.map(([id, t, hint]) => `<div class="row small" style="flex-wrap:nowrap"><button class="chk ${(g.keyDone || {})[id] ? 'on' : ''}" data-act="keyDone" data-k="${id}" aria-label="Done"></button><span style="flex:1;min-width:0">${t}</span><input type="date" class="in" style="width:150px;padding:5px 8px" value="${k[id] || ''}" data-ch="gKey" data-k="${id}" title="Expected: ${hint}"></div>`).join('')}
-      ${(g.customKeys || []).map(c => `<div class="row small" style="flex-wrap:nowrap"><span style="width:20px"></span><span style="flex:1">${esc(c.title)}</span><span class="muted">${fmtShort(c.date)}</span><button class="icon-btn" style="width:26px;height:26px" data-act="keyDel" data-id="${c.id}" aria-label="Remove">×</button></div>`).join('')}
-      <div class="addrow"><input class="in" id="ck-t" placeholder="Other date (e.g. ACER account set up)" style="flex:2"><input type="date" class="in" id="ck-d" style="flex:1"><button class="btn sm" data-act="keyAdd">Add</button></div></div>
-    <p class="small muted">Expected timing from search results: registration opens Nov 2026, closes late Jan 2027, late close ~10 Feb, S2 late Feb, S1+S3 late Mar, results late May. <b>Confirm every date at gamsat.acer.org</b> and type the exact ones in.</p>
     <div class="row"><button class="btn sm soft" data-act="prepTasks">Add test-prep tasks to my plan</button><button class="link" data-act="scaffold">Weekly Scaffold</button></div></section>`;
 }
 function prepTasks() {
@@ -2152,7 +2146,7 @@ async function tdPull() {
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
   ['start', 'Start here · once', '20 minutes, then never again', [
-    ['Type your exact test dates and key dates once ACER registration opens (Nov).', 'GAMSAT → This week', 'goTab', 'week'],
+    ['Type your exact S2 and S1 + S3 test dates.', 'GAMSAT → This week', 'goTab', 'week'],
     ['Load your syllabus from your Notion workbooks.', 'GAMSAT → Content', 'goTab', 'content'],
     ['Set your pace dates and diagnostic paces.', 'GAMSAT → Practice', 'goTab', 'practice'],
     ['Uni, placement and life go in Todoist and Google Calendar. Only GAMSAT lives here.', '', '', ''],
