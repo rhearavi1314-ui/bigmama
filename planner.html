@@ -249,7 +249,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 
 /* timeline */
 .topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
-.tlwrap{max-height:430px;overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:280px}}
+.tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
 .tl .hr{position:absolute;left:-46px;right:0;font-family:var(--f-mono);font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:0;height:0}
 .tl .hr span{position:absolute;left:0;top:-7px;background:var(--surface);padding-right:6px}
@@ -1046,8 +1046,8 @@ const CARD = {
   },
   todo(D) {
     const T = today(), isT = D === T;
-    const od = isT ? sortTasks(overdue()) : [];
-    const list = sortTasks(tasksOn(D).filter(t => !t.top));
+    const od = isT ? bySec(overdue()) : [];
+    const list = bySec(tasksOn(D).filter(t => !t.top)); /* by section: S1, S2, S3, then the rest */
     return `<section class="card" id="card-todo"><div class="chead"><h3>To-do</h3><span class="lab">${tasksOn(D).filter(did).length}/${tasksOn(D).filter(t => !t.skipped).length} done</span></div>
       ${(() => { const ed = isT ? errDue(T) : []; return ed.length ? `<div class="field" style="gap:2px"><span class="lab">Retries &amp; drills due · ${ed.length}</span><ul class="tasks">${ed.map(errItem).join('')}</ul></div>` : ''; })()}
       ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} carried over</span><span class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}
@@ -1110,7 +1110,7 @@ function timeline(D) {
   const st = S.core.settings; const bl = blocksOn(D);
   let a = st.dayStart, b = st.dayEnd;
   for (const x of bl) { a = Math.min(a, Math.floor(toMin(x.s) / 60)); b = Math.max(b, Math.ceil(toMin(x.e) / 60)); }
-  const PX = 34, top = m => (m - a * 60) / 60 * PX;
+  const PX = 46, top = m => (m - a * 60) / 60 * PX;
   // lanes for overlaps
   const lanes = []; const place = bl.map(x => { const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); return l; });
   const nl = Math.max(1, lanes.length);
@@ -1148,7 +1148,9 @@ function vTasks() {
   let list = groups[f].filter(match); TASKLIST_IDS = list.map(t => t.id);
   let body;
   if (f === 'sched') {
+    const SO = { S1: 0, S2: 1, S3: 2, All: 3 }, so = t => SO[secOf(t)] ?? 4;
     const by = {}; for (const t of sortTasks(list)) { const k = t.date < T ? '0' : t.date; (by[k] = by[k] || []).push(t); }
+    for (const k in by) by[k] = by[k].map((t, i) => [t, i]).sort((x, y) => so(x[0]) - so(y[0]) || (k === '0' ? (x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : 0) : 0) || x[1] - y[1]).map(x => x[0]);
     body = Object.keys(by).sort().map(d => `<div class="field" style="gap:2px"><span class="lab ${d === '0' ? 'over' : ''}">${d === '0' ? 'Overdue' : d === T ? 'Today' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${by[d].length}</span>${d === '0' ? `<div class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove their dates</button></div>` : ''}<ul class="tasks">${by[d].map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No tasks with a date. Give one a date in its sheet, or drag it onto Week &amp; month.</p>';
   } else if (f === 'today') {
     const rows = l => `<ul class="tasks">${sortTasks(l).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)), dn = list.filter(t => t.done);
