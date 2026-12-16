@@ -218,7 +218,7 @@ div.gut span:first-child{transform:none}
 .cblk.rec{cursor:pointer}
 .cblk b{font-weight:600;display:block;overflow:hidden;text-overflow:ellipsis}
 .cblk small{font-family:var(--f-mono);font-size:10px;opacity:.85}
-.cblk.done b{text-decoration:line-through;opacity:.6}
+.cblk.done b{text-decoration:line-through;opacity:.6}.blk.done,.wb.done,.cblk.done{background:var(--sunk);color:var(--muted);border-left-color:var(--line);filter:saturate(.2)}.blk.done b,.wb.done{text-decoration:line-through}
 .cchk{float:right;width:14px;height:14px;border:1.5px solid currentColor;border-radius:4px;margin:1px 0 0 4px;position:relative;cursor:pointer}
 .cchk.on{background:currentColor}
 .rsz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize}
@@ -1118,8 +1118,8 @@ function timeline(D) {
   const now = new Date(); const nm = now.getHours() * 60 + now.getMinutes();
   let html = `<div class="tl" style="height:${(b - a) * PX}px">`;
   for (let h = a; h <= b; h++) html += `<div class="hr" style="top:${(h - a) * PX}px"><span>${pad(h)}:00</span></div>`;
-  bl.forEach((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15);
-    html += `<button class="blk ${x.rec ? 'rec' : ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
+  bl.forEach((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId), dn = !!(tk && tk.done);
+    html += `<button class="blk ${x.rec ? 'rec' : ''} ${dn ? 'done' : ''}" title="${dn ? 'Done' : ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
   if (D === today() && nm >= a * 60 && nm <= b * 60) html += `<div class="nowl" style="top:${top(nm)}px"></div>`;
   html += '</div>';
   return html;
@@ -1193,7 +1193,7 @@ function vPlan() {
       return `<div class="wday ${d === T ? 'today' : ''}"><button class="wh" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b><span class="lab">${DOW[wd(d)]}</span></button>
         ${pd_.map(p => `<span class="due">Due: ${esc(p.title)}</span>`).join('')}
         ${(day(d).events || []).map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${d}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}
-        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb" style="--h:${blkH(b, c)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
+        ${bl.map(b => { const c = catOf(b.cat), tk = b.taskId && S.tasks.list.find(t => t.id === b.taskId); return `<button class="wb ${tk && tk.done ? 'done' : ''}" style="--h:${blkH(b, c)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
         <ul class="tasks">${ts.map(t => taskRow(t, { star: false })).join('')}</ul>
         <input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add" data-enter="addPlan" data-date="${d}"></div>`; }).join('')}</div></div>`;
   } else {
