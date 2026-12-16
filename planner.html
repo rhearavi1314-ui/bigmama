@@ -1264,35 +1264,6 @@ function vProject(p) {
 }
 
 /* ============================== GAMSAT ============================== */
-/* fill an S3 content task ("Science content rv", "Maths content review (50% of maths)") with the actual topics to do:
-   content gaps first, then topics due for re-review, then ones not yet reviewed, until the task's time is used */
-const TOPIC_MIN = [30, 15, 30, 45]; // by recommended depth: none set / L1 / L2 / L3
-function contentKind(t) { if (secOf(t) !== 'S3' && !/\bS3\b|science|maths/i.test(t.title)) return null; if (/maths?\b.*content|content.*maths?\b/i.test(t.title)) return 'maths'; if (/science content|content r(e)?v|content review/i.test(t.title)) return 'science'; return null; }
-function topicPicks(t) {
-  const kind = contentKind(t); if (!kind) return [];
-  const area = tp => /maths/i.test(topicArea(tp)) ? 'maths' : 'science';
-  const taken = new Set(S.tasks.list.filter(x => x !== t && !x.done).flatMap(x => x.subs.map(s => s.topicId).filter(Boolean)));
-  const pool = S.core.topics.filter(tp => tp.sec === 'S3' && area(tp) === kind && !taken.has(tp.id));
-  const order = UI.topicSort === 'yield' ? (a, b) => topicYield(b) - topicYield(a) : (a, b) => (a.num ?? 999) - (b.num ?? 999);
-  const st = tp => topicState(tp) === 'gap' ? 0 : topicState(tp) === 'due' ? 1 : tp.status === 'todo' ? 2 : 3;
-  const cands = pool.filter(tp => st(tp) < 3).sort((a, b) => st(a) - st(b) || order(a, b));
-  const doneMin = t.subs.filter(s => s.topicId && s.done).reduce((m, s) => { const tp = S.core.topics.find(x => x.id === s.topicId); return m + (TOPIC_MIN[(tp && tp.depth) || 0] || 30); }, 0);
-  const budget = Math.max(0, (t.est || 60) - doneMin), out = []; let used = 0; if (!budget) return [];
-  for (const tp of cands) { const m = TOPIC_MIN[tp.depth || 0] || 30; if (out.length && used + m > budget) break; out.push(tp); used += m; }
-  return out;
-}
-function fillTopics(t) {
-  const picks = topicPicks(t); if (!picks.length) return 0;
-  t.subs = t.subs.filter(s => !s.topicId || s.done);
-  for (const tp of picks) t.subs.push({ id: uid(), t: `${tp.num ? (typeof tp.num === 'number' ? tp.num.toFixed(2) : tp.num) + ' ' : ''}${tp.name}${topicState(tp) === 'gap' ? ' (content gap)' : topicState(tp) === 'due' ? ' (re-review)' : ''}`, done: false, topicId: tp.id });
-  return picks.length;
-}
-/* ticking a topic step counts as reviewing that topic */
-function topicStepDone(s) {
-  const tp = s.topicId && S.core.topics.find(x => x.id === s.topicId); if (!tp || !s.done) return;
-  tp.last = today(); tp.gap = false; if (tp.status === 'todo') { tp.status = 'reviewed'; tp.reviewedAt = today(); tp.conf = tp.conf || 3; }
-  touch('core'); toast(`${tp.name} reviewed. Rate your understanding in Content when you can.`);
-}
 function topicDue(tp) { return addDays(tp.last || today(), REVIEW_GAP[tp.conf] || 7); }
 const gH = t => (['week', 'content', 'practice'].includes(UI.gTab) ? UI.gTab : 'week') === t ? '' : 'hidden';
 function gTabs() {
@@ -1324,7 +1295,7 @@ function vGamsat() {
         <p class="small muted">Type each section's hours from your calculator. They add up to the week's goal.</p>
         <div class="field"><span class="lab">Default weekly goal when no section goals are set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
         <button class="link" data-act="logStudy" style="align-self:flex-start">+ Log time studied without the timer</button></section>
-      <section class="card flat"><div class="chead"><h3>Study to-dos</h3><span class="lab">${td.filter(t => t.done).length}/${td.length} today</span></div>
+      <section class="card flat"><div class="chead"><h3>Study to-dos</h3><button class="link" data-act="tdThisWeek" title="Add what you've dated for this week in Todoist">↓ This week from Todoist</button><span class="lab">${td.filter(t => t.done).length}/${td.length} today</span></div>
         ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} overdue</span><span class="row" style="gap:12px"><button class="link" data-act="moveAllG">Move to today</button><button class="link" data-act="undateAll" data-g="1">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}
         <ul class="tasks">${td.map(t => taskRow(t)).join('') || '<li class="empty">Nothing set for today.</li>'}</ul>
         ${(() => { const ed = errDue(addDays(T, 7)); const now = ed.filter(x => x.due <= T), soon = ed.filter(x => x.due > T); return ed.length ? `<span class="lab">Retries &amp; drills${now.length ? ` · ${now.length} due` : ''}</span><ul class="tasks">${now.map(errItem).join('')}${soon.map(errItem).join('')}</ul>` : ''; })()}
@@ -2100,7 +2071,9 @@ async function tdLayout(fresh) {
   const all = []; const walk = x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { for (const y of x) { if (y && y.id && y.name) all.push(y); else walk(y); } return; } for (const v of Object.values(x)) walk(v); };
   walk(await tdCall('find-projects', { limit: 200 }));
   const parent = all.find(x => /gamsat/i.test(x.name) && !x.parentId && !x.isArchived); if (!parent) { st.tdLayout = null; return null; }
-  const out = { at: Date.now(), parent: { id: String(parent.id), name: parent.name }, subs: {} };
+  const out = { at: Date.now(), parent: { id: String(parent.id), name: parent.name, sections: [] }, subs: {} };
+  { const w0 = x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { for (const y of x) { if (y && y.id && y.name && !y.isArchived) out.parent.sections.push({ id: String(y.id), name: y.name }); else w0(y); } return; } for (const v of Object.values(x)) w0(v); };
+    try { w0(await tdCall('find-sections', { projectId: String(parent.id) })); } catch (e) { if (e && e.code !== 'tool_error') throw e; } }
   for (const k of ['1', '2', '3']) {
     const sub = all.find(x => String(x.parentId) === String(parent.id) && !x.isArchived && new RegExp(`(section|\\bs)\\s*${k}\\b`, 'i').test(x.name)); if (!sub) continue;
     const secs = []; const w2 = x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { for (const y of x) { if (y && y.id && y.name) secs.push({ id: String(y.id), name: y.name }); else w2(y); } return; } for (const v of Object.values(x)) w2(v); };
@@ -2113,7 +2086,11 @@ async function tdLayout(fresh) {
 function tdDest(t, L) {
   if (!L) return { projectId: 'inbox', label: 'Inbox' };
   const sec = t.sec || ((t.title.match(/\bS([123])\b/) || [])[1] ? 'S' + t.title.match(/\bS([123])\b/)[1] : '');
-  const sub = L.subs[sec]; if (!sub) return { projectId: L.parent.id, label: L.parent.name };
+  const sub = L.subs[sec];
+  if (!sub) { /* one GAMSAT project with sections, sections tagged by S1/S2/S3 labels */
+    const lab = sec ? [sec] : []; const ps = L.parent.sections || [];
+    for (const [, re, secRe] of TD_KINDS) { if (!re.test(t.title)) continue; const hit = ps.find(x => secRe.test(x.name)); if (hit) return { projectId: L.parent.id, sectionId: hit.id, labels: lab, label: `${L.parent.name} › ${hit.name}${sec ? ' · ' + sec : ''}` }; }
+    return { projectId: L.parent.id, labels: lab, label: L.parent.name + (sec ? ' · ' + sec : '') }; }
   for (const [, re, secRe] of TD_KINDS) { if (!re.test(t.title)) continue; const hit = sub.sections.find(x => secRe.test(x.name)); if (hit) return { projectId: sub.id, sectionId: hit.id, label: `${sub.name} › ${hit.name}` }; }
   return { projectId: sub.id, label: sub.name };
 }
@@ -2125,7 +2102,7 @@ async function tdSend(id) {
   TDX.busy = true; taskSheet(id);
   try {
     let L = null; try { L = await tdLayout(); } catch (e) { if (e && e.code !== 'tool_error') throw e; }
-    let dest = tdDest(t, L); Object.assign(task, { projectId: dest.projectId }, dest.sectionId ? { sectionId: dest.sectionId } : {});
+    let dest = tdDest(t, L); Object.assign(task, { projectId: dest.projectId }, dest.sectionId ? { sectionId: dest.sectionId } : {}, dest.labels && dest.labels.length ? { labels: dest.labels } : {});
     let p; try { p = await tdCall('add-tasks', { tasks: [task] }); }
     catch (e) { if (L && e && e.code === 'tool_error') { L = await tdLayout(true); dest = tdDest(t, L); delete task.sectionId; Object.assign(task, { projectId: dest.projectId }, dest.sectionId ? { sectionId: dest.sectionId } : {}); p = await tdCall('add-tasks', { tasks: [task] }); } else throw e; }
     const hit = tdItems(p).find(x => x.content === t.title) || tdItems(p)[0];
@@ -2150,10 +2127,59 @@ async function tdPush() {
     const comp = linked.filter(t => t.done && !t.td.done), reopen = linked.filter(t => !t.done && t.td.done);
     if (comp.length) { await tdCall('complete-tasks', { ids: comp.map(t => t.td.id) }); comp.forEach(t => t.td.done = true); changed = true; }
     if (reopen.length) { await tdCall('uncomplete-tasks', { ids: reopen.map(t => t.td.id) }); reopen.forEach(t => t.td.done = false); changed = true; }
+    const steps = linked.flatMap(t => t.subs.filter(s => s.tdId && !!s.done !== !!s.tdDone));
+    const sc = steps.filter(s => s.done), so = steps.filter(s => !s.done);
+    if (sc.length) { await tdCall('complete-tasks', { ids: sc.map(s => s.tdId) }); sc.forEach(s => s.tdDone = true); changed = true; }
+    if (so.length) { await tdCall('uncomplete-tasks', { ids: so.map(s => s.tdId) }); so.forEach(s => s.tdDone = false); changed = true; }
     const moved = linked.filter(t => !t.done && t.date && tdWhen(t) !== t.td.at);
     if (moved.length) { await tdCall('reschedule-tasks', { tasks: moved.map(t => ({ id: t.td.id, date: tdWhen(t) })) }); moved.forEach(t => t.td.at = tdWhen(t)); changed = true; }
   } catch (e) { if (e && !['not_granted', 'capability_disabled', 'not_in_manifest', 'server_not_connected'].includes(e.code)) toast(tdErr(e)); }
   TDX.busy = false; if (changed) touch('tasks');
+}
+/* pull a week's plan from Todoist: everything in your GAMSAT project due that week.
+   A dated item with dated sub-items becomes one task with them as steps (e.g. "Unit 2" with its lessons). */
+const tdMins = d => { if (!d) return 0; const m = String(d).match(/^(?:(\d+(?:\.\d+)?)h)?(?:(\d+)m)?$/); return m ? Math.round((+(m[1] || 0)) * 60 + (+(m[2] || 0))) : 0; };
+async function tdWeekItems(ws) {
+  const L = await tdLayout(); if (!L) return [];
+  const we = addDays(ws, 6), all = [];
+  for (const pid of [L.parent.id, ...Object.values(L.subs).map(x => x.id)]) { let cursor = null, guard = 0;
+    do { const p = await tdCall('find-tasks', { projectId: pid, limit: 100, ...(cursor ? { cursor } : {}) }); all.push(...tdItems(p)); cursor = p && p.hasMore ? p.nextCursor : null; } while (cursor && guard++ < 30); }
+  const byId = new Map(all.map(x => [String(x.id), x])), due = x => (x.dueDate || (x.due && x.due.date) || '').slice(0, 10);
+  const inWeek = new Set(all.filter(x => !x.checked && due(x) >= ws && due(x) <= we).map(x => String(x.id)));
+  const SECL = x => (x.labels || []).find(l => /^S[123]$/i.test(l));
+  const subj = x => (x.labels || []).find(l => !/^S[123]$/i.test(l));
+  const out = [];
+  for (const id of inWeek) {
+    const x = byId.get(id); if (x.parentId && inWeek.has(String(x.parentId))) continue; // shown as a step of its parent
+    const path = []; for (let p = x.parentId && byId.get(String(x.parentId)); p; p = p.parentId && byId.get(String(p.parentId))) path.unshift(p.content);
+    const kids = []; const walk = pid => { for (const c of all) if (String(c.parentId) === pid && inWeek.has(String(c.id))) { kids.push(c); walk(String(c.id)); } }; walk(id);
+    const sec = (SECL(x) || '').toUpperCase(), sj = subj(x);
+    out.push({ tdId: id, date: due(x), sec, title: `${sec && !new RegExp('^' + sec + '\\b', 'i').test(path[0] || x.content) ? sec + ' ' : ''}${sj ? sj + ': ' : ''}${[...path, x.content].join(' › ')}`, est: tdMins(x.duration) || kids.reduce((m, c) => m + tdMins(c.duration), 0),
+      steps: kids.map(c => ({ t: c.content, tdId: String(c.id), est: tdMins(c.duration) })) });
+  }
+  return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+}
+const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
+async function impAddTodoist() {
+  const w = IMP && IMP.week; if (!w) return; IMP.tdStatus = 'Looking in your Todoist…'; importSheet();
+  try {
+    const items = await tdWeekItems(w.start); const dates = Array.from({ length: 7 }, (_, i) => addDays(w.start, i)); let n = 0, have = 0;
+    IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist');
+    for (const it of items) { if (tdLinked(it.tdId)) { have++; continue; } n++;
+      IMP.rows.push({ id: uid(), kind: 'task', group: 'From Todoist', day: Math.max(0, dates.indexOf(it.date)), title: it.title, sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: gamsatCat() ? gamsatCat().id : '', td: it.tdId, tdAt: it.date, steps: it.steps }); }
+    IMP.tdStatus = n ? `${n} item${n > 1 ? 's' : ''} from your Todoist for this week${have ? ` (${have} already in your plan)` : ''}.` : have ? `Everything dated this week in Todoist is already in your plan.` : 'Nothing in your GAMSAT Todoist project is dated for this week.';
+  } catch (e) { IMP.tdStatus = tdErr(e); }
+  if (IMP.week === w && $('#sheet').innerHTML) importSheet();
+}
+async function tdThisWeek() {
+  if (TDX.busy) return; TDX.busy = true; const ws = mondayOf(today());
+  try {
+    const items = await tdWeekItems(ws); let n = 0;
+    for (const it of items) { if (S.tasks.list.some(t => t.td && t.td.id === it.tdId)) continue; n++;
+      S.tasks.list.push(newTask({ title: it.title, date: it.date, sec: it.sec, est: it.est, cat: gamsatCat() ? gamsatCat().id : '', td: { id: it.tdId, at: it.date, done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId })) })); }
+    touch('tasks'); toast(n ? `${n} added from Todoist for this week` : 'Nothing new from Todoist this week');
+  } catch (e) { toast(tdErr(e)); }
+  TDX.busy = false; render();
 }
 /* pull: ticks made in Todoist, read when the planner opens or comes back to the front (at most once a minute) */
 async function tdPull() {
@@ -2450,7 +2476,7 @@ function importPreview() {
   const w = IMP.week, ws = w.start, P = planImport();
   const DN = i => fmt(P.dates[i], { weekday: 'short', day: 'numeric' });
   const daySel = r => `<select class="in" style="padding:5px 26px 5px 8px;font-size:13px;min-width:118px" data-ch="impDay" data-id="${r.id}">${r.kind === 'task' ? (IMP.auto === false ? `<option value="" ${r.day == null ? 'selected' : ''}>No date</option>` : `<option value="" ${r.day == null ? 'selected' : ''}>${r.day == null ? `Auto: ${DN(P.assigned[r.id] ?? 0)}` : 'Auto'}</option><option value="none" ${r.day === 'none' ? 'selected' : ''}>No date</option>`) : ''}${P.dates.map((d, i) => `<option value="${i}" ${r.day === i ? 'selected' : ''}>${DN(i)}</option>`).join('')}</select>`;
-  const groups = ['Commitments', 'Set days', 'Must do', 'Evaluation', 'Do if time', 'Planning'];
+  const groups = ['Commitments', 'From Todoist', 'Set days', 'Must do', 'Evaluation', 'Do if time', 'Planning'];
   const already = S.core.settings.gamsat.imported && S.core.settings.gamsat.imported[ws];
   const studyMin = IMP.rows.filter(r => r.on && r.kind === 'task' && r.study).reduce((a, r) => a + (r.est || 0), 0);
   const unplaced = IMP.block && IMP.auto !== false ? IMP.rows.filter(r => r.on && r.kind === 'task' && r.study && r.est && !P.times[r.id]).length : 0;
@@ -2462,6 +2488,7 @@ function importPreview() {
     <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" style="margin-top:3px" ${IMP.auto !== false ? 'checked' : ''} data-ch="impAuto"> <span><b>Pick days &amp; times for me.</b> Off: tasks without a set day come in with no date, ready to schedule when you choose.</span></label>
     <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" style="margin-top:3px" ${IMP.due !== false ? 'checked' : ''} data-ch="impDue"> <span>Undated tasks go <b>overdue if not done by Sunday</b> (end of this plan week)</span></label>
     <label class="row small" ${IMP.auto === false ? 'hidden' : ''}><input type="checkbox" ${IMP.block ? 'checked' : ''} data-ch="impBlock"> Block time for study tasks in my free time (${pad(S.core.settings.dayStart)}:00–${pad(S.core.settings.dayEnd)}:00)</label>
+    ${IMP.tdStatus ? `<p class="small muted">Todoist: ${esc(IMP.tdStatus)}</p>` : ''}
     ${already ? `<label class="row small"><input type="checkbox" ${IMP.replace ? 'checked' : ''} data-ch="impReplace"> Replace what I imported for this week before (keeps anything you've ticked off)</label>` : ''}
     <p class="small">${fmtMin(studyMin)} of study planned${(() => { const ss = ['S1', 'S2', 'S3'].reduce((a, k) => a + (+(IMP.sec || {})[k] || 0), 0); return ss ? ` against ${ss}h of section goals` : IMP.hpw ? ` against a ${IMP.hpw}h goal` : ''; })()}${unplaced ? ` · <span class="over">${unplaced} task${unplaced > 1 ? 's' : ''} didn't fit in free time and will be added without a time block</span>` : ''}.</p></div>
     ${groups.map(gname => { const rs = IMP.rows.filter(r => r.group === gname); if (!rs.length) return '';
@@ -2524,7 +2551,8 @@ function impCreate() {
     else if (r.kind === 'block') { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: r.s, e: r.e, t: r.title, cat: r.cat || '', imp: ws }); keys.add(dayKey(d)); nB++; }
     else {
       const t = newTask({ title: r.title, date: nd ? null : d, cat: r.study ? (r.cat || '') : (gamsatCat() ? gamsatCat().id : ''), sec: r.sec || '', est: r.est || 0, pri: r.pri || 0, imp: ws, due: nd && IMP.due !== false ? addDays(ws, 6) : null });
-      fillTopics(t); S.tasks.list.push(t); nT++;
+      if (r.td) { if (tdLinked(r.td)) continue; t.td = { id: r.td, at: d, done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId })); }
+      S.tasks.list.push(t); nT++;
       if (!nd && P.times[r.id]) { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: P.times[r.id][0], e: P.times[r.id][1], t: r.title, cat: t.cat, imp: ws, taskId: t.id }); keys.add(dayKey(d)); nB++; }
     }
   }
@@ -2566,7 +2594,7 @@ function taskSheet(id) {
     <div class="field" style="grid-column:1/-1"><span class="lab">Project</span><select class="in" data-ch="tf" data-f="projectId" data-id="${id}"><option value="">None</option>${S.core.projects.map(p => `<option value="${p.id}" ${t.projectId === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div></div>
     <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
       <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>
-      ${contentKind(t) && !t.done ? `<button class="link" style="align-self:flex-start" data-act="fillTopics" data-id="${id}">${t.subs.some(x => x.topicId) ? '↻ Refresh topics from your syllabus' : '+ Fill with topics from your syllabus'}</button>` : ''}</div>
+      
     <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
     ${t.skipped ? `<div class="carry" style="background:var(--sunk)"><div class="chead"><span class="small"><b>Skipped</b> ${t.skippedAt ? fmtShort(ymd(new Date(t.skippedAt))) : ''}${t.skipReason ? ` · ${esc(t.skipReason)}` : ''}</span><button class="link" data-act="taskRestore" data-id="${id}">Restore</button></div></div>`
       : !t.done ? `<div class="field"><span class="lab">Not going to do it?</span><div class="addrow"><input class="in" id="sk-r" list="sk-rs" placeholder="Why? (optional)"><datalist id="sk-rs">${['No time', 'Not needed any more', 'Done another way', 'Too tired / unwell', 'Plans changed'].map(r => `<option value="${r}">`).join('')}</datalist><button class="btn sm" data-act="taskSkip" data-id="${id}">Skip it</button></div><span class="small muted">Closes it without deleting. It's kept under Tasks → Skipped and counted in your weekly review.</span></div>` : ''}
@@ -2765,7 +2793,7 @@ const ACT = {
   addChunk: el => addTaskFrom('chunk-add', null, { force: { projectId: el.dataset.id, cat: (S.core.projects.find(p => p.id === el.dataset.id) || {}).cat || '' } }),
   addG: () => { const sec = val('g-sec'); addTaskFrom('g-add', today(), { force: { cat: gamsatCat() ? gamsatCat().id : '', ...(sec ? { sec } : {}) } }); },
   orphanDel: () => withUndo('Deleted tasks from removed lists', ['tasks'], () => { const o = new Set(orphans()); S.tasks.list = S.tasks.list.filter(t => !o.has(t)); UI.taskFilter = 'overdue'; commit('tasks'); }),
-  fillTopics: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const n = fillTopics(t); touch('tasks'); taskSheet(t.id); toast(n ? `${n} topic${n > 1 ? 's' : ''} added for ${fmtMin(t.est || 60)}` : S.core.topics.some(tp => tp.sec === 'S3') ? 'Nothing left to review here. Nice.' : 'Load your syllabus first (GAMSAT → Content)'); },
+  tdThisWeek: () => tdThisWeek(),
   taskSkip: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const r = val('sk-r').trim(); withUndo(`Skipped${r ? ` (${r})` : ''}. Kept under Tasks → Skipped`, ['tasks'], () => { skipTask(t, r); commit('tasks'); }); closeSheet(); },
   taskRestore: el => { toggleTask(el.dataset.id); taskSheet(el.dataset.id); },
   taskUndate: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const old = t.date; withUndo(`Date removed (was ${fmtShort(old)}). It's in “No date” now`, ['tasks', dayKey(old)], () => { undate(t); touch('tasks'); }); taskSheet(t.id); render(); },
@@ -2828,7 +2856,7 @@ const ACT = {
   taskDel: el => { const dt = S.tasks.list.find(t => t.id === el.dataset.id); if (dt && dt.td) { const tid = dt.td.id, aid = dt.id; setTimeout(() => { if (!S.tasks.list.some(t => t.id === aid)) tdCall('delete-object', { type: 'task', id: tid }).catch(() => {}); }, 6000); } closeSheet(); withUndo('Task deleted', ['tasks'], () => { S.tasks.list = S.tasks.list.filter(t => t.id !== el.dataset.id); commit('tasks'); }); },
   taskTmr: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.date = addDays(t.date && t.date > today() ? t.date : today(), 1); touch('tasks'); closeSheet(); toast(`Moved to ${fmtShort(t.date)}`); },
   addSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const v = val('sub-add').trim(); if (!v) return; t.subs.push({ id: uid(), t: v, done: false }); touch('tasks'); taskSheet(t.id); $('#sub-add').focus(); },
-  subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; topicStepDone(s); touch('tasks'); taskSheet(t.id); },
+  subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; touch('tasks'); taskSheet(t.id); },
   subDel: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); touch('tasks'); taskSheet(t.id); },
   projNew: () => projSheet(),
   projEdit: el => projSheet(el.dataset.id),
@@ -2860,7 +2888,7 @@ const ACT = {
   scrollTo: el => { const c = document.getElementById('card-' + el.dataset.to); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.animate([{ boxShadow: '0 0 0 3px var(--accent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1200 }); } },
   calDay: el => { UI.view = 'plan'; UI.planMode = 'day'; UI.planDate = el.dataset.date; saveUI(); render(); window.scrollTo(0, 0); },
   subOpen: el => { UI.openSubs = UI.openSubs || {}; UI.openSubs[el.dataset.id] = !UI.openSubs[el.dataset.id]; render(); const n = document.getElementById('sa-' + el.dataset.id); if (n && !S.tasks.list.find(t => t.id === el.dataset.id).subs.length) n.focus(); },
-  subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; topicStepDone(s); commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
+  subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
   subRm: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); commit('tasks'); },
   subAddInline: el => { const v = el.value.trim(); if (!v) return; const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs.push({ id: uid(), t: v, done: false }); commit('tasks'); const n = document.getElementById('sa-' + t.id); if (n) n.focus(); },
   trayF: el => { UI.trayF = el.dataset.v; render(); },
@@ -2972,8 +3000,8 @@ const ACT = {
   impPick: el => { S.core.settings.gamsat.planDoc = { id: el.dataset.id, title: el.dataset.t }; touch('core'); IMP.found = null; impLoad(); },
   impUnlink: () => { S.core.settings.gamsat.planDoc = null; PLAN_CACHE = null; IMP.week = null; IMP.status = ''; touch('core'); impFind(); },
   impLoad: () => impLoad(),
-  impWeek: () => { const n = +val('imp-week'); const w = PLAN_CACHE.weeks.find(x => x.n === n); if (!w) return; IMP.pickN = n; IMP.status = ''; IMP.replace = true; buildImport(w); importSheet(); },
-  impPaste: () => { const ws = mondayOf(val('imp-ws') || today()); IMP.pasteWs = ws; IMP.pasteText = val('imp-text'); if (!IMP.pasteText.trim()) return; IMP.replace = true; buildImport(parseLines(IMP.pasteText, ws)); if (!IMP.rows.length) { IMP.week = null; IMP.status = 'Nothing to add. Put one item per line, e.g. "Tue S3 maths review 60m".'; IMP.statusBad = true; } importSheet(); },
+  impWeek: () => { const n = +val('imp-week'); const w = PLAN_CACHE.weeks.find(x => x.n === n); if (!w) return; IMP.pickN = n; IMP.status = ''; IMP.replace = true; buildImport(w); importSheet(); impAddTodoist(); },
+  impPaste: () => { const ws = mondayOf(val('imp-ws') || today()); IMP.pasteWs = ws; IMP.pasteText = val('imp-text'); if (!IMP.pasteText.trim()) return; IMP.replace = true; buildImport(parseLines(IMP.pasteText, ws)); if (!IMP.rows.length) { IMP.week = null; IMP.status = 'Nothing to add. Put one item per line, e.g. "Tue S3 maths review 60m".'; IMP.statusBad = true; } importSheet(); if (IMP.week) impAddTodoist(); },
   impCreate: () => impCreate(),
   evDel: el => withUndo('All-day note removed', [dayKey(el.dataset.date)], () => { const dd = day(el.dataset.date, true); dd.events = (dd.events || []).filter(e => e.id !== el.dataset.id); commit(dayKey(el.dataset.date)); }),
   logStudySave: () => { const m = +val('ls-m'); if (!m) return; logFocus(val('ls-d') || today(), m, val('ls-s'), val('ls-l')); closeSheet(); toast(`${fmtMin(m)} logged`); },
