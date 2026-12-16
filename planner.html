@@ -2529,38 +2529,43 @@ async function tdPull() {
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
   ['sunday', 'Every Sunday', '30–45 minutes · your Weekly Scaffold', [
-    ['Open the Weekly Scaffold. It walks you through the steps below.', 'Open Scaffold', 'scaffold', ''],
-    ['Reflect on last week: what went well, what didn\'t, why.', '', '', ''],
-    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours.', 'GAMSAT → This week', 'goTab', 'week'],
+    ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
+    ['<b>Notion:</b> do the reflection and goals check-in in that template. (Taper weeks: just these two, then fill the time with low-intensity study.)', '', '', ''],
+    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffold', ''],
     ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
-    ['Drag each task onto a day and time. Then check Task mix on the GAMSAT tab: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
+    ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
     ['Clear your content review queue.', 'Review queue', 'goContent', ''],
+    ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['morning', 'Every morning', '5 minutes', [
-    ['Look at today\'s time blocks at the top of Today.', 'Today', 'go', 'today'],
+    ['Look at today\'s time blocks and to-do at the top of Today.', 'Today', 'go', 'today'],
     ['Anything overdue? It\'s at the top of Tasks → Scheduled. Move it to today or give it a new date.', 'Tasks', 'go', 'tasks'],
   ]],
-  ['during', 'Starting a GAMSAT session', '30 seconds', [
+  ['during', 'During a GAMSAT session', 'as you go', [
     ['Start the Focus timer and pick the section. This is what counts your study hours.', 'Focus timer', 'focus', ''],
-    ['Work from the task. Stopping partway? Open it → More options → Mark as started, and note where you\'re up to.', '', '', ''],
+    ['<b>Untimed questions:</b> mark each one as you go. Wrong? Try it again with a different approach before moving on.', '', '', ''],
+    ['<b>Timed sets and essays/plans:</b> mark as soon as the timer ends, then re-attempt the wrong ones.', '', '', ''],
+    ['Stopping partway? Open the task → More options → Mark as started, and note where you\'re up to.', '', '', ''],
   ]],
-  ['after', 'After every GAMSAT session', '5–10 minutes', [
-    ['Tick the task off. For a practice set, the planner adds “Review errors” for tomorrow and “Redo wrong Qs” in a week.', '', '', ''],
-    ['Log every wrong or guessed question in your Notion analysis database. That\'s where the analysis lives.', '', '', ''],
+  ['after', 'After every GAMSAT session', '10–20 minutes', [
+    ['<b>Notion, S1 / S3:</b> log every question in that section\'s Analysis Database, one column at a time.', '', '', ''],
+    ['Right <i>and</i> you know why? Fill only up to “Correct?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
+    ['<b>Notion, S2:</b> reflect on every essay or plan, timed or untimed, in the S2 Analysis database. Then add one reusable idea to your ideas bank here.', 'Ideas bank', 'goTab', 'practice'],
+    ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow and “Redo wrong Qs” in a week.', '', '', ''],
     ['Reviewed content? Tick the topic and rate your understanding.', 'Syllabus', 'goTab', 'content'],
-    ['Wrote an essay? Analyse it in your Notion S2 database, and add one reusable idea to your ideas bank.', 'Ideas bank', 'goTab', 'practice'],
   ]],
   ['night', 'Every night', '2 minutes', [
     ['Leave unfinished tasks. They carry over to tomorrow on their own.', '', '', ''],
     ['Peek at tomorrow\'s time blocks with the → arrow on Today.', 'Today', 'go', 'today'],
   ]],
-  ['mock', 'After a mock', 'the next 2 days', [
-    ['Do the review tasks it added for you.', '', '', ''],
-    ['Log your score and every wrong or guessed question in Notion.', '', '', ''],
+  ['mock', 'After a mock or evaluation', 'that day + the next 2 days', [
+    ['<b>Notion, straight after:</b> do the evaluation reflection prompts (stamina, focus and so on).', '', '', ''],
+    ['<b>Notion, over the next days, not on the day:</b> mark and log every question in the Analysis databases. Spreading it out stops tired, lazy reflection. The review tasks the planner added are for this.', '', '', ''],
   ]],
   ['month', 'Once a month', '15 minutes', [
+    ['<b>Notion:</b> check each section\'s Accuracy dashboard (over time, by phase, stem type, timed vs untimed, subject).', '', '', ''],
+    ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and add tasks to drill them next week.', 'Tasks', 'go', 'tasks'],
     ['Check your pace targets. Are you on track for timing?', 'Pace targets', 'goTab', 'practice'],
-    ['Check your Notion dashboards: accuracy over time and your most common mistake types.', '', '', ''],
   ]],
 ];
 function vRoutine() {
