@@ -2343,7 +2343,7 @@ async function tdLoadAll() {
   return { L, all: all.filter(x => !x.checked) };
 }
 async function tdOpenPicker(mode, ws) {
-  TDP = { ws, mode, all: null, picked: new Set(), open: new Set(), busy: true, status: 'Reading your Todoist…' }; tdRenderPicker();
+  TDP = { ws, mode, all: null, picked: new Set(), solo: new Set(), open: new Set(), busy: true, status: 'Reading your Todoist…' }; tdRenderPicker();
   try {
     const { L, all } = await tdLoadAll(); const byId = new Map(all.map(x => [String(x.id), x])), kids = new Map();
     for (const x of all) { const pid = x.parentId && byId.has(String(x.parentId)) ? String(x.parentId) : ''; if (!kids.has(pid)) kids.set(pid, []); kids.get(pid).push(x); }
@@ -2373,7 +2373,8 @@ function tdPicksToItems() {
       est: tdMins(x.duration) || steps.reduce((m, c) => m + tdMins(c.duration), 0), steps: steps.map(c => ({ t: c.content, tdId: String(c.id), est: tdMins(c.duration) })) };
   };
   for (const id of TDP.picked) {
-    const x = TDP.byId.get(id); if (!x || linked.has(id) || tdAncestorIn(x, p => TDP.picked.has(p))) continue;
+    const x = TDP.byId.get(id); if (!x || linked.has(id) || tdAncestorIn(x, p => TDP.picked.has(p) && !TDP.solo.has(p))) continue;
+    if (TDP.solo.has(id)) { items.push(make(x, [])); continue; }  // just this task, no sub-items
     const desc = tdDesc(id);
     if (split && desc.length) { for (const c of desc) if (!(TDP.kids.get(String(c.id)) || []).length && !linked.has(String(c.id))) items.push(make(c, [])); }  // each sub-item its own task
     else items.push(make(x, desc));
@@ -2382,11 +2383,11 @@ function tdPicksToItems() {
 }
 function tdTreeHtml() {
   if (!TDP.all) return '';
-  const node = (x, depth) => { const id = String(x.id), ks = TDP.kids.get(id) || [], open = TDP.open.has(id), on = TDP.picked.has(id), under = !on && tdAncestorIn(x, p => TDP.picked.has(p)), d = tdDue(x);
+  const node = (x, depth) => { const id = String(x.id), ks = TDP.kids.get(id) || [], open = TDP.open.has(id), on = TDP.picked.has(id), under = !on && tdAncestorIn(x, p => TDP.picked.has(p) && !TDP.solo.has(p)), d = tdDue(x), solo = TDP.solo.has(id);
     return `<div class="row small" style="flex-wrap:nowrap;gap:6px;padding:3px 0 3px ${depth * 18}px">
       ${ks.length ? `<button class="link" style="width:16px" data-act="tdTog" data-id="${id}" aria-label="${open ? 'Collapse' : 'Expand'}">${open ? '▾' : '▸'}</button>` : '<span style="width:16px"></span>'}
       <input type="checkbox" ${on || under ? 'checked' : ''} ${under ? 'disabled title="Included with the item above"' : ''} data-ch="tdPick" data-id="${id}" aria-label="Pick ${esc(x.content)}">
-      <span style="flex:1;min-width:0">${esc(x.content)}${ks.length ? ` <span class="muted">· ${ks.length}</span>` : ''}</span>
+      <span style="flex:1;min-width:0">${esc(x.content)}${ks.length ? ` <span class="muted">· ${ks.length}</span>` : ''}${on && ks.length ? ` <button class="link" data-act="tdSolo" data-id="${id}" style="font-size:12px">${solo ? 'Just this task ✓ · bring sub-items too' : 'Just this task, not its sub-items'}</button>` : ''}</span>
       ${(x.labels || []).filter(l => /^S[123]$/i.test(l)).map(l => secPill(l.toUpperCase())).join('')}${x.duration ? `<span class="muted">${fmtMin(tdMins(x.duration))}</span>` : ''}${d ? `<span class="due-chip">${fmtShort(d)}</span>` : ''}</div>
       ${open ? ks.map(c => node(c, depth + 1)).join('') : ''}`; };
   const roots = TDP.kids.get('') || [], groups = new Map();
@@ -2397,7 +2398,7 @@ function tdPickerBody() {
   const n = TDP.all ? tdPicksToItems().length : 0;
   return `${TDP.status ? `<p class="small ${TDP.busy ? 'muted' : ''}">${esc(TDP.status)}</p>` : ''}
     ${TDP.all ? `<label class="row small"><input type="checkbox" ${S.core.settings.tdSplit !== false ? 'checked' : ''} data-ch="tdSplit"> Bring sub-items in as <b>separate tasks</b>, each with its own day and time (off: one task with them as steps)</label>
-    <p class="small muted">Tick what you'll do this week. Ticking a parent brings in its sub-items. Things already dated this week start ticked; already-imported ones are skipped.</p>
+    <p class="small muted">Tick what you'll do this week. Ticking a parent brings in its sub-items (tap “Just this task” to bring in only the parent). Things already dated this week start ticked; already-imported ones are skipped.</p>
     <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 10px" id="td-tree">${tdTreeHtml()}</div>` : ''}
     ${TDP.mode === 'solo' && TDP.all ? `<div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="tdSoloAdd" ${n ? '' : 'disabled'}>Add ${n} to my plan</button></div>` : ''}`;
 }
@@ -3060,6 +3061,7 @@ const ACT = {
   orphanDel: () => withUndo('Deleted tasks from removed lists', ['tasks'], () => { const o = new Set(orphans()); S.tasks.list = S.tasks.list.filter(t => !o.has(t)); UI.taskFilter = 'overdue'; commit('tasks'); }),
   tdThisWeek: () => tdOpenPicker('solo', mondayOf(today())),
   tdBrowse: () => tdOpenPicker('imp', IMP.week.start),
+  tdSolo: el => { const id = el.dataset.id; TDP.solo.has(id) ? TDP.solo.delete(id) : TDP.solo.add(id); if (TDP.mode === 'imp') tdSyncRows(); tdRenderPicker(); },
   tdTog: el => { const id = el.dataset.id; TDP.open.has(id) ? TDP.open.delete(id) : TDP.open.add(id); tdRenderPicker(); },
   tdSoloAdd: () => tdSoloAdd(),
   subOut: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; withUndo('Step is now its own task (under No date)', ['tasks'], () => { splitSteps(t, [el.dataset.s]); commit('tasks'); }); taskSheet(t.id); },
