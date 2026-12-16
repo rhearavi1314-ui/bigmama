@@ -1120,7 +1120,7 @@ function vTasks() {
     skipped: all.filter(t => t.skipped).sort((a, b) => (b.skippedAt || 0) - (a.skippedAt || 0)).slice(0, 80),
   };
   const labels = { overdue: 'Overdue', today: 'Due today', unsched: 'Unscheduled', upcoming: 'Upcoming', someday: 'No date', done: 'Done', skipped: 'Skipped' }; if (f === 'orphans' && !groups.orphans.length) UI.taskFilter = 'overdue';
-  let list = groups[f].filter(match);
+  let list = groups[f].filter(match); TASKLIST_IDS = list.map(t => t.id);
   let body;
   if (f === 'today') {
     const rows = l => `<ul class="tasks">${sortTasks(l).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)), dn = list.filter(t => t.done);
@@ -1140,7 +1140,7 @@ function vTasks() {
     `<input class="in" style="width:220px" placeholder="Search tasks" value="${esc(UI.taskQ)}" data-inp="taskQ" id="task-q">`) +
     `<div class="chip-row">${Object.keys(labels).concat(groups.orphans.length ? ['orphans'] : []).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="tf" data-f="${k}">${labels[k] || 'Removed lists'}<span class="n">${groups[k].filter(match).length}</span></button>`).join('')}</div>
     <div class="chip-row"><span class="lab" style="align-self:center">Section</span>${[['', 'All'], ['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3'], ['All', 'General GAMSAT'], ['-', 'No section']].map(([k, l]) => `<button class="fchip ${sf === k ? 'on' : ''}" data-act="tsec" data-s="${k}">${/^S[123]$|^All$/.test(k) ? `<span class="dot" style="--h:${SEC_HUE[k]}"></span> ` : ''}${l}</button>`).join('')}</div>
-    <div class="chip-row"><span class="lab" style="align-self:center">Todoist</span><button class="fchip ${ntd ? 'on' : ''}" data-act="tNoTd">Not in Todoist yet</button>${ntd ? `<span class="small muted" style="align-self:center">Open, unticked tasks not sent or linked to Todoist. Open one and tap Send to Todoist.</span>` : ''}</div>
+    <div class="chip-row"><span class="lab" style="align-self:center">Todoist</span><button class="fchip ${ntd ? 'on' : ''}" data-act="tNoTd">Not in Todoist yet</button>${ntd ? (() => { const dated = list.filter(t => t.date && !t.td && !t.done && !t.skipped), nod = list.length - dated.length; return `${dated.length ? `<button class="btn sm ${UI.sendAllArm ? 'danger' : 'soft'}" data-act="tdSendAll" ${TDX.busy ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : UI.sendAllArm ? `Tap again to send ${dated.length}` : `Send all ${dated.length} with a date`}</button>` : ''}<span class="small muted" style="align-self:center">${nod ? `${nod} here ha${nod === 1 ? 's' : 've'} no date, so ${nod === 1 ? 'it stays' : 'they stay'} here. ` : ''}${tdTimes() ? '' : 'Date only goes to Todoist. '}A Todoist task with the same name gets linked, not doubled.</span>`; })() : ''}</div>
     ${cats().length > 1 ? `<div class="chip-row"><span class="lab" style="align-self:center">List</span><button class="fchip ${!cf ? 'on' : ''}" data-act="tc" data-c="">All lists</button>${cats().map(c => `<button class="fchip ${cf === c.id ? 'on' : ''}" data-act="tc" data-c="${c.id}"><span class="dot" style="--h:${c.h}"></span> ${esc(c.name)}</button>`).join('')}</div>` : ''}
     ${(() => { const n = orphans().length; return n ? `<div class="card flat row" style="justify-content:space-between;background:var(--sunk)"><span class="small"><b>${n} unfinished task${n > 1 ? 's' : ''}</b> from lists you removed (${esc((S.core.removedCats || []).join(', ') || 'old lists')}). Move ${n > 1 ? 'them' : 'it'} to Todoist, then clear ${n > 1 ? 'them' : 'it'} here.</span><span class="row"><button class="btn sm" data-act="tf" data-f="orphans">Show</button><button class="btn sm danger" data-act="orphanDel">Delete ${n > 1 ? 'them' : 'it'}</button></span></div>` : ''; })()}
     <section class="card flat"><div class="addrow"><input class="in" id="tasks-add" placeholder="Add a task… &quot;S3 organic chem notes fri !1 45m&quot;" data-enter="addTasks"><button class="btn pri sm" data-act="addTasks">Add</button></div>
@@ -2316,6 +2316,38 @@ async function tdSend(id) {
   } catch (e) { toast(tdErr(e)); }
   TDX.busy = false; if ($('#sheet').innerHTML) taskSheet(id); render();
 }
+var TASKLIST_IDS = [];
+async function tdSendAll(ids) {
+  /* bulk send: only open, unlinked tasks that have a date. A Todoist task with the same name gets linked instead of duplicated. */
+  if (TDX.busy) return; const list = ids.map(id => S.tasks.list.find(x => x.id === id)).filter(t => t && !t.td && !t.done && !t.skipped && t.date);
+  if (!list.length) { toast('Nothing to send: give tasks a date first'); return; }
+  TDX.busy = true; UI.sendAllArm = false; render(); toast(`Sending ${list.length} to Todoist…`);
+  let linked = 0, sent = 0, failed = 0;
+  try {
+    let L = null, have = [];
+    try { const r = await tdLoadAll(); L = r.L; have = r.all; } catch (e) { if (e && e.code !== 'tool_error') throw e; }
+    const taken = new Set(S.tasks.list.filter(t => t.td).map(t => String(t.td.id)));
+    const todo = [];
+    for (const t of list) {
+      const m = have.find(x => !taken.has(String(x.id)) && normTask(x.content) === normTask(t.title));
+      if (m) { taken.add(String(m.id)); t.td = { id: String(m.id), at: tdWhen(t), done: false }; linked++; } else todo.push(t);
+    }
+    if (linked) touch('tasks');
+    for (let i = 0; i < todo.length; i += 20) {
+      const chunk = todo.slice(i, i + 20);
+      const tasks = chunk.map(t => { const b = tdBlock(t), mins = b ? toMin(b.e) - toMin(b.s) : 0, dest = tdDest(t, L);
+        const task = { content: t.title, dueString: b ? `${t.date} ${b.s}` : t.date, priority: ['p4', 'p3', 'p2', 'p1'][t.pri || 0], description: 'From your GAMSAT planner. Tick it here or there.', projectId: dest.projectId };
+        if (dest.sectionId) task.sectionId = dest.sectionId; if (dest.labels && dest.labels.length) task.labels = dest.labels; if (mins > 0) task.duration = `${mins}m`; return task; });
+      let p; try { p = await tdCall('add-tasks', { tasks }); } catch (e) { if (e && e.code === 'tool_error') { failed += chunk.length; continue; } throw e; }
+      const got = tdItems(p), used = new Set();
+      chunk.forEach((t, j) => { const hit = got.find((x, k) => !used.has(k) && x.content === t.title && (used.add(k), true)) || (got.length === chunk.length && !used.has(j) ? (used.add(j), got[j]) : null);
+        if (hit) { t.td = { id: String(hit.id), at: tdWhen(t), done: false }; sent++; } else failed++; });
+      touch('tasks');
+    }
+    toast([sent && `${sent} sent to Todoist`, linked && `${linked} already there, so linked`, failed && `${failed} didn't go through. Try those one by one`].filter(Boolean).join(' · ') || 'Nothing sent');
+  } catch (e) { toast(tdErr(e)); }
+  TDX.busy = false; render();
+}
 async function tdRemove(id) {
   /* unlink only: the planner never deletes anything in Todoist */
   const t = S.tasks.list.find(x => x.id === id); if (!t || !t.td || TDX.busy) return;
@@ -3097,6 +3129,7 @@ const ACT = {
   tf: el => { UI.taskFilter = el.dataset.f; saveUI(); render(); },
   tc: el => { UI.taskCat = el.dataset.c; render(); },
   tStart: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.started = t.started ? null : Date.now(); commit('tasks'); taskSheet(t.id); },
+  tdSendAll: () => { if (!UI.sendAllArm) { UI.sendAllArm = true; render(); clearTimeout(UI._arm); UI._arm = setTimeout(() => { UI.sendAllArm = false; render(); }, 5000); return; } clearTimeout(UI._arm); tdSendAll(TASKLIST_IDS); },
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
