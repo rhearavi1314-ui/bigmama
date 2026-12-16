@@ -2252,7 +2252,8 @@ function tdErr(e) {
     not_granted: 'Todoist can\'t be reached from this view. Open the planner on claude.ai.', capability_disabled: 'Todoist can\'t be reached from this view. Open the planner on claude.ai.',
     tool_error: 'Todoist said: ' + ((e && e.message) || 'that didn\'t work') }[c] || 'Couldn\'t reach Todoist' + (e && e.message ? ': ' + e.message : '.');
 }
-const tdBlock = t => t.date ? (day(t.date).blocks || []).find(x => x.taskId === t.id) : null;
+const tdTimes = () => S.core.settings.tdTimes === true; /* off by default: Todoist gets the date only, the time stays in the planner */
+const tdBlock = t => t.date && tdTimes() ? (day(t.date).blocks || []).find(x => x.taskId === t.id) : null;
 const tdWhen = t => { const b = tdBlock(t); return t.date ? (b ? `${t.date}T${b.s}:00` : t.date) : ''; };
 /* your Todoist GAMSAT layout: parent project → "section 1/2/3" subprojects → their sections. Read once a week, remembered. */
 const TD_KINDS = [ // first match wins; each kind lands in the first section whose name matches
@@ -2310,7 +2311,7 @@ async function tdSend(id) {
     catch (e) { if (L && e && e.code === 'tool_error') { L = await tdLayout(true); dest = tdDest(t, L); delete task.sectionId; Object.assign(task, { projectId: dest.projectId }, dest.sectionId ? { sectionId: dest.sectionId } : {}); p = await tdCall('add-tasks', { tasks: [task] }); } else throw e; }
     const hit = tdItems(p).find(x => x.content === t.title) || tdItems(p)[0];
     if (!hit) throw { code: 'tool_error', message: 'it didn\'t confirm the new task' };
-    t.td = { id: String(hit.id), at: tdWhen(t), done: false }; touch('tasks'); toast(`${b ? `In Todoist for ${fmtShort(t.date)} at ${b.s}` : `In Todoist for ${fmtShort(t.date)} (no time set)`} · ${dest.label}`);
+    t.td = { id: String(hit.id), at: tdWhen(t), done: false }; touch('tasks'); toast(`${b ? `In Todoist for ${fmtShort(t.date)} at ${b.s}` : `In Todoist for ${fmtShort(t.date)}${tdTimes() ? ' (no time set)' : ' (date only)'}`} · ${dest.label}`);
   } catch (e) { toast(tdErr(e)); }
   TDX.busy = false; if ($('#sheet').innerHTML) taskSheet(id); render();
 }
@@ -2880,8 +2881,9 @@ function taskSheet(id) {
     <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
     ${t.skipped ? `<div class="carry" style="background:var(--sunk)"><div class="chead"><span class="small"><b>Skipped</b> ${t.skippedAt ? fmtShort(ymd(new Date(t.skippedAt))) : ''}${t.skipReason ? ` · ${esc(t.skipReason)}` : ''}</span><button class="link" data-act="taskRestore" data-id="${id}">Restore</button></div></div>`
       : !t.done ? `<div class="field"><span class="lab">Not going to do it?</span><div class="addrow"><input class="in" id="sk-r" list="sk-rs" placeholder="Why? (optional)"><datalist id="sk-rs">${['No time', 'Not needed any more', 'Done another way', 'Too tired / unwell', 'Plans changed'].map(r => `<option value="${r}">`).join('')}</datalist><button class="btn sm" data-act="taskSkip" data-id="${id}">Skip it</button></div><span class="small muted">Closes it without deleting. It's kept under Tasks → Skipped and counted in your weekly review.</span></div>` : ''}
-    ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Unlink</button></div>`
-      : `<button class="btn sm soft" style="align-self:flex-start" data-act="tdSend" data-id="${id}" ${TDX.busy || !t.date ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : t.date ? `Send to Todoist${taskSlot(t) ? ` · ${fmtShort(t.date)} ${taskSlot(t)}` : ` · ${fmtShort(t.date)}, no time`}` : 'Send to Todoist (set a date first)'}</button>${S.core.settings.tdLayout ? `<span class="small muted">Goes to ${esc(tdDest(t, S.core.settings.tdLayout).label)}</span>` : ''}`}
+    ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) && tdTimes() ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Unlink</button></div>`
+      : `<button class="btn sm soft" style="align-self:flex-start" data-act="tdSend" data-id="${id}" ${TDX.busy || !t.date ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : t.date ? `Send to Todoist${taskSlot(t) && tdTimes() ? ` · ${fmtShort(t.date)} ${taskSlot(t)}` : ` · ${fmtShort(t.date)}${tdTimes() ? ', no time' : ''}`}` : 'Send to Todoist (set a date first)'}</button>${S.core.settings.tdLayout ? `<span class="small muted">Goes to ${esc(tdDest(t, S.core.settings.tdLayout).label)}</span>` : ''}`}
+      <label class="row small"><input type="checkbox" ${tdTimes() ? 'checked' : ''} data-ch="tdTimes" data-id="${id}"> Send the time to Todoist too (off: date only, the time stays in this planner)</label>
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
       return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
     <div class="row" style="justify-content:space-between"><button class="btn danger" data-act="taskDel" data-id="${id}">Delete</button><div class="row"><button class="btn" data-act="taskTmr" data-id="${id}">Move to tomorrow</button><button class="btn pri" data-act="close">Done</button></div></div>`);
@@ -3392,6 +3394,7 @@ const CH = {
   impOn: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.on = el.checked; shareMinutes(); importSheet(); },
   impDay: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.day = el.value === '' ? null : el.value === 'none' ? 'none' : +el.value; importSheet(); },
   subEst: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.est = Math.max(0, Math.round(+el.value || 0)); touch('tasks'); pendingRender = true; },
+  tdTimes: el => { S.core.settings.tdTimes = el.checked; touch('core'); taskSheet(el.dataset.id); },
   tdSplit: el => { S.core.settings.tdSplit = el.checked; touch('core'); if (TDP.mode === 'imp') { IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist'); tdSyncRows(); } tdRenderPicker(); },
   tdPick: el => { el.checked ? TDP.picked.add(el.dataset.id) : TDP.picked.delete(el.dataset.id); if (TDP.mode === 'imp') tdSyncRows(); tdRenderPicker(); },
   impAuto: el => { IMP.auto = el.checked; importSheet(); },
