@@ -690,8 +690,26 @@ function toggleTask(id) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
   if (t.skipped) { t.skipped = false; t.done = false; t.doneAt = null; t.skippedAt = null; commit('tasks'); toast('Back on your list'); return; }
   t.done = !t.done; t.doneAt = t.done ? Date.now() : null;
-  if (t.done) spawnNext(t);
+  if (t.done) { spawnNext(t); spawnReview(t); } else unspawnReview(t);
   commit('tasks');
+}
+/* Ticking off a practice set adds the error review for you (the analysis itself lives in Notion). Mocks plan their own review. */
+function isPractice(t) {
+  if (t.revOf || /^(review|redo)\b/i.test(t.title) || /mock/i.test(t.title)) return false;
+  const c = catOf(t.cat), r = (() => { const mix = mixFor(t.date ? mondayOf(t.date) : mondayOf(today())); return mix ? mixRowOf(t, mix.rows) : null; })();
+  return /question|essay|paper|practice set/i.test((t.mtype || '') + ' ' + (r ? r.name : '') + ' ' + (c ? c.name : '') + ' ' + t.title) || /\b(qs?|q\d|set)\b/i.test(t.title);
+}
+function spawnReview(t) {
+  if (S.core.settings.autoReview === false || t.revSpawned || !isPractice(t)) return;
+  const T = today(), sec = secOf(t), essay = sec === 'S2' || /essay/i.test(t.title + ' ' + (t.mtype || ''));
+  const an = cats().find(c => c.id === 'analysis') || null, base = { sec: t.sec || (/^S[123]$/.test(sec) ? sec : ''), cat: an ? an.id : t.cat, revOf: t.id };
+  const made = [newTask({ ...base, title: (essay ? 'Review essay + log it in Notion: ' : 'Review errors + log in Notion: ') + t.title, date: addDays(T, 1), est: 30 })];
+  if (!essay) made.push(newTask({ ...base, title: 'Redo wrong Qs: ' + t.title, date: addDays(T, 7), est: 20 }));
+  S.tasks.list.push(...made); t.revSpawned = true;
+  toast(essay ? 'Added: review this essay tomorrow' : 'Added: review errors tomorrow, redo wrong Qs in a week');
+}
+function unspawnReview(t) {
+  if (!t.revSpawned) return; S.tasks.list = S.tasks.list.filter(x => !(x.revOf === t.id && !x.done)); t.revSpawned = false;
 }
 /* "won't do": closes the task without deleting it, so it's still counted as not done */
 function skipTask(t, reason) {
@@ -926,10 +944,9 @@ function applyLook() {
 
 /* ============================== shell ============================== */
 const NAV = [
-  ['Plan', [['routine', 'My routine'], ['today', 'Today'], ['plan', 'Week & month'], ['tasks', 'Tasks']]],
-  ['Study', [['gamsat', 'GAMSAT'], ['med', 'Med school']]],
-  ['Grow', [['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness']]],
-  ['You', [['settings', 'Customise']]],
+  ['Plan', [['today', 'Today'], ['plan', 'Week & month'], ['tasks', 'Tasks']]],
+  ['Study', [['gamsat', 'GAMSAT']]],
+  ['More', [['routine', 'My routine'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
 function renderSide() {
   const od = overdue().length, T = today();
@@ -937,7 +954,7 @@ function renderSide() {
   const hl = S.core.habits.filter(h => !h.archived && habitDue(h, T) && !ticked(h, T) && h.freq.type !== 'times').length;
   $('#side').innerHTML = `<div class="brand"><i></i><b>squirt</b></div>
     <button class="btn pri" data-act="quick">${ICON.plus} Quick add <kbd style="color:inherit;border-color:currentColor;opacity:.7">${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
-    ${NAV.map(([g, items]) => `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gamsat' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}</div>`).join('')}
+    ${NAV.map(([g, items]) => g === 'More' && !UI.navMore && !items.some(([v]) => v === UI.view) ? `<div class="navg"><button class="nav" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gamsat' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}</div>`).join('')}
     <button class="nav" data-act="focus">${ICON.timer}Focus timer</button>
     <div class="sync ${syncState}" id="sync"><i></i><span>${syncLabel()}</span></div>`;
   const tabs = [['today', 'Today'], ['tasks', 'Tasks'], null, ['gamsat', 'GAMSAT'], ['more', 'More']];
@@ -1106,6 +1123,7 @@ function projProgress(p) { const ts = S.tasks.list.filter(t => t.projectId === p
 /* ============================== TASKS ============================== */
 function vTasks() {
   const T = today(), all = S.tasks.list;
+  if (!['', 'S1', 'S2', 'S3'].includes(UI.taskSec || '')) UI.taskSec = ''; UI.taskCat = ''; UI.taskNoTd = false; /* simple view: section is the only filter */
   const f = UI.taskFilter, q = UI.taskQ.toLowerCase(), cf = UI.taskCat;
   const sf = UI.taskSec || '', ntd = !!UI.taskNoTd; const match = t => (!ntd || (!t.td && !t.done && !t.skipped)) && (!sf || (sf === '-' ? !secOf(t) : secOf(t) === sf)) && (!cf || t.cat === cf || (cf === '_gamsat' && isGamsat(t))) && (!q || t.title.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q));
   const slotted = new Set(); for (const m of Object.values(S.months)) for (const dd of Object.values(m.days || {})) for (const b of (dd.blocks || [])) if (b.taskId) slotted.add(b.taskId);
@@ -1119,10 +1137,15 @@ function vTasks() {
     done: all.filter(did).sort((a, b) => b.doneAt - a.doneAt).slice(0, 80),
     skipped: all.filter(t => t.skipped).sort((a, b) => (b.skippedAt || 0) - (a.skippedAt || 0)).slice(0, 80),
   };
-  const labels = { overdue: 'Overdue', today: 'Due today', unsched: 'Unscheduled', upcoming: 'Upcoming', someday: 'No date', done: 'Done', skipped: 'Skipped' }; if (f === 'orphans' && !groups.orphans.length) UI.taskFilter = 'overdue';
+  groups.sched = all.filter(t => !t.done && !t.skipped && t.date);
+  const labels = { sched: 'Scheduled', someday: 'Not scheduled', done: 'Done' };
+  if (!labels[f] && !(f === 'orphans' && groups.orphans.length)) { UI.taskFilter = 'sched'; return vTasks(); }
   let list = groups[f].filter(match); TASKLIST_IDS = list.map(t => t.id);
   let body;
-  if (f === 'today') {
+  if (f === 'sched') {
+    const by = {}; for (const t of sortTasks(list)) { const k = t.date < T ? '0' : t.date; (by[k] = by[k] || []).push(t); }
+    body = Object.keys(by).sort().map(d => `<div class="field" style="gap:2px"><span class="lab ${d === '0' ? 'over' : ''}">${d === '0' ? 'Overdue' : d === T ? 'Today' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${by[d].length}</span>${d === '0' ? `<div class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove their dates</button></div>` : ''}<ul class="tasks">${by[d].map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No tasks with a date. Give one a date in its sheet, or drag it onto Week &amp; month.</p>';
+  } else if (f === 'today') {
     const rows = l => `<ul class="tasks">${sortTasks(l).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)), dn = list.filter(t => t.done);
     body = [[un, 'Not scheduled yet (no time)'], [sc, 'Scheduled (has a time)'], [dn, 'Done']].filter(([l]) => l.length).map(([l, h]) => `<div class="field" style="gap:2px"><span class="lab">${h} · ${l.length}</span>${rows(l)}</div>`).join('') || '<p class="empty">Nothing due today.</p>';
   } else if (f === 'unsched') {
@@ -1139,12 +1162,10 @@ function vTasks() {
   return header('Everything on your plate', 'Tasks', `<span><b>${groups.overdue.length}</b> overdue</span><span><b>${groups.today.filter(t => !t.done).length}</b> left today</span>${groups.skipped.length ? `<span><b>${groups.skipped.filter(t => t.skippedAt >= Date.now() - 7 * 864e5).length}</b> skipped this week</span>` : ''}<span><b>${groups.upcoming.length}</b> upcoming</span>`,
     `<input class="in" style="width:220px" placeholder="Search tasks" value="${esc(UI.taskQ)}" data-inp="taskQ" id="task-q">`) +
     `<div class="chip-row">${Object.keys(labels).concat(groups.orphans.length ? ['orphans'] : []).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="tf" data-f="${k}">${labels[k] || 'Removed lists'}<span class="n">${groups[k].filter(match).length}</span></button>`).join('')}</div>
-    <div class="chip-row"><span class="lab" style="align-self:center">Section</span>${[['', 'All'], ['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3'], ['All', 'General GAMSAT'], ['-', 'No section']].map(([k, l]) => `<button class="fchip ${sf === k ? 'on' : ''}" data-act="tsec" data-s="${k}">${/^S[123]$|^All$/.test(k) ? `<span class="dot" style="--h:${SEC_HUE[k]}"></span> ` : ''}${l}</button>`).join('')}</div>
-    <div class="chip-row"><span class="lab" style="align-self:center">Todoist</span><button class="fchip ${ntd ? 'on' : ''}" data-act="tNoTd">Not in Todoist yet</button>${ntd ? (() => { const dated = list.filter(t => t.date && !t.td && !t.done && !t.skipped), nod = list.length - dated.length; return `${dated.length ? `<button class="btn sm ${UI.sendAllArm ? 'danger' : 'soft'}" data-act="tdSendAll" ${TDX.busy ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : UI.sendAllArm ? `Tap again to send ${dated.length}` : `Send all ${dated.length} with a date`}</button>` : ''}<span class="small muted" style="align-self:center">${nod ? `${nod} here ha${nod === 1 ? 's' : 've'} no date, so ${nod === 1 ? 'it stays' : 'they stay'} here. ` : ''}${tdTimes() ? '' : 'Date only goes to Todoist. '}A Todoist task with the same name gets linked, not doubled.</span>`; })() : ''}</div>
-    ${cats().length > 1 ? `<div class="chip-row"><span class="lab" style="align-self:center">List</span><button class="fchip ${!cf ? 'on' : ''}" data-act="tc" data-c="">All lists</button>${cats().map(c => `<button class="fchip ${cf === c.id ? 'on' : ''}" data-act="tc" data-c="${c.id}"><span class="dot" style="--h:${c.h}"></span> ${esc(c.name)}</button>`).join('')}</div>` : ''}
+    <div class="chip-row"><span class="lab" style="align-self:center">Section</span>${[['', 'All'], ['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3']].map(([k, l]) => `<button class="fchip ${sf === k ? 'on' : ''}" data-act="tsec" data-s="${k}">${/^S[123]$|^All$/.test(k) ? `<span class="dot" style="--h:${SEC_HUE[k]}"></span> ` : ''}${l}</button>`).join('')}</div>
     ${(() => { const n = orphans().length; return n ? `<div class="card flat row" style="justify-content:space-between;background:var(--sunk)"><span class="small"><b>${n} unfinished task${n > 1 ? 's' : ''}</b> from lists you removed (${esc((S.core.removedCats || []).join(', ') || 'old lists')}). Move ${n > 1 ? 'them' : 'it'} to Todoist, then clear ${n > 1 ? 'them' : 'it'} here.</span><span class="row"><button class="btn sm" data-act="tf" data-f="orphans">Show</button><button class="btn sm danger" data-act="orphanDel">Delete ${n > 1 ? 'them' : 'it'}</button></span></div>` : ''; })()}
     <section class="card flat"><div class="addrow"><input class="in" id="tasks-add" placeholder="Add a task… &quot;S3 organic chem notes fri !1 45m&quot;" data-enter="addTasks"><button class="btn pri sm" data-act="addTasks">Add</button></div>
-    ${f === 'overdue' && groups.overdue.length ? `<div class="row"><button class="btn sm soft" data-act="moveAll">Move all ${groups.overdue.length} to today</button><button class="btn sm" data-act="moveAllTmr">Push all to tomorrow</button><button class="btn sm" data-act="undateAll">Remove all their dates</button></div>` : ''}
+    ${f === 'overdue_' && groups.overdue.length ? `<div class="row"><button class="btn sm soft" data-act="moveAll">Move all ${groups.overdue.length} to today</button><button class="btn sm" data-act="moveAllTmr">Push all to tomorrow</button><button class="btn sm" data-act="undateAll">Remove all their dates</button></div>` : ''}
     ${body}${f === 'done' && archived ? `<p class="small muted">${archived} older completed tasks are archived. They're included when you export.</p>` : ''}</section>`;
 }
 
@@ -1322,7 +1343,7 @@ function vGamsat() {
   const sc = S.core.scores.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const overall = s => (s.s1 != null && s.s2 != null && s.s3 != null && s.s1 !== '' && s.s2 !== '' && s.s3 !== '') ? Math.round((+s.s1 + +s.s2 + 2 * +s.s3) / 4 * 10) / 10 : null;
   return header('Study hub', 'GAMSAT', [g.s2Date ? `<span>S2 in <b>${diffDays(T, g.s2Date)}</b> days</span>` : '', g.date ? `<span>S1 + S3 in <b>${diffDays(T, g.date)}</b> days</span>` : '', `<span><b>${fmtMin(allMin())}</b> logged in total</span>`].join('') + (g.s2Date || g.date ? '' : '<span>Add your test dates to start the countdowns.</span>'),
-    `<button class="btn soft" data-act="scaffold">Weekly Scaffold</button><button class="btn soft" data-act="impOpen">Plan my week</button><button class="btn soft" data-act="mistakeNew">Log a wrong answer</button><button class="btn pri" data-act="focus">${ICON.timer} Study session</button>`) +
+    `<button class="btn soft" data-act="scaffold">Weekly Scaffold</button><button class="btn soft" data-act="impOpen">Plan my week</button>${S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : ''}<button class="btn pri" data-act="focus">${ICON.timer} Study session</button>`) +
     gTabs() +
     `<div class="sec-grid" ${gH('week')}>
       ${testDatesCard()}
@@ -1337,29 +1358,29 @@ function vGamsat() {
       <section class="card flat"><div class="chead"><h3>Study to-dos</h3><button class="link" data-act="tdThisWeek" title="Pick tasks from your Todoist for this week">+ From Todoist</button><span class="lab">${td.filter(t => t.done).length}/${td.length} today</span></div>
         ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} overdue</span><span class="row" style="gap:12px"><button class="link" data-act="moveAllG">Move to today</button><button class="link" data-act="undateAll" data-g="1">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}
         <ul class="tasks">${td.map(t => taskRow(t)).join('') || '<li class="empty">Nothing set for today.</li>'}</ul>
-        ${(() => { const ed = errDue(addDays(T, 7)); const now = ed.filter(x => x.due <= T), soon = ed.filter(x => x.due > T); return ed.length ? `<span class="lab">Retries &amp; drills${now.length ? ` · ${now.length} due` : ''}</span><ul class="tasks">${now.map(errItem).join('')}${soon.map(errItem).join('')}</ul>` : ''; })()}
+        ${!S.core.settings.showAnalysis ? '' : (() => { const ed = errDue(addDays(T, 7)); const now = ed.filter(x => x.due <= T), soon = ed.filter(x => x.due > T); return ed.length ? `<span class="lab">Retries &amp; drills${now.length ? ` · ${now.length} due` : ''}</span><ul class="tasks">${now.map(errItem).join('')}${soon.map(errItem).join('')}</ul>` : ''; })()}
         ${up.length ? `<span class="lab">Next 7 days</span><ul class="tasks">${up.map(t => taskRow(t, { date: true })).join('')}</ul>` : ''}
         ${(() => { const nd = bySec(gts.filter(t => !t.done && !t.date)); return nd.length ? `<span class="lab">No day set yet · ${nd.length}</span><ul class="tasks">${nd.map(t => taskRow(t)).join('')}</ul><p class="small muted">Give one a date in its sheet, or drag it onto the calendar (Week & month → “No date”).</p>` : ''; })()}
         <div class="addrow"><select class="in" id="g-sec" style="flex:0 0 76px"><option>S1</option><option>S2</option><option selected>S3</option><option value="">Any</option></select><input class="in" id="g-add" placeholder="e.g. Buffers practice set tomorrow 45m" data-enter="addG"><button class="btn sm" data-act="addG">Add</button></div></section>
     </div>
     ${UI.gTab === 'content' ? contentTracker() : ''}
     <div class="sec-grid" ${gH('practice')}>
-      ${errorCard()}
-      ${patternsCard()}
+      ${S.core.settings.showAnalysis ? errorCard() : ''}
+      ${S.core.settings.showAnalysis ? patternsCard() : ''}
       ${paceCard()}
       <section class="card flat"><div class="chead"><h3>Mock days</h3><button class="link" data-act="mockNew">+ Plan a mock</button></div><p class="small muted">Blocks the real section timings in your calendar and adds the review work for the next two days.</p>${(() => { const ms = []; for (const [mk_, mo] of Object.entries(S.months)) for (const [d, x] of Object.entries(mo.days)) for (const bl of (x.blocks || [])) if (/^Mock S/.test(bl.t)) ms.push([d, bl]); ms.sort((a, b) => a[0] < b[0] ? -1 : 1); return ms.length ? `<ul class="tasks">${ms.slice(-6).map(([d, bl]) => `<li class="task"><div class="tmain"><span class="ttitle">${esc(bl.t)}</span><span class="tmeta"><span>${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${bl.s}</span></span></div></li>`).join('')}</ul>` : '<p class="empty">No mocks planned yet.</p>'; })()}</section>
       ${drillsCard()}
-      <section class="card flat"><div class="chead"><h3>Practice scores</h3><button class="link" data-act="scoreNew">+ Log a test</button></div>
+      ${S.core.settings.showAnalysis ? `<section class="card flat"><div class="chead"><h3>Practice scores</h3><button class="link" data-act="scoreNew">+ Log a test</button></div>
         ${scoreChart(sc)}
         <div class="legend"><span><i style="background:var(--s1)"></i>S1</span><span><i style="background:var(--s2)"></i>S2</span><span><i style="background:var(--s3)"></i>S3</span><span><i style="background:var(--ink)"></i>Overall</span></div>
         <div class="table-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Source</th><th>S1</th><th>S2</th><th>S3</th><th>Overall</th></tr></thead><tbody>
         ${sc.slice().reverse().map(s => `<tr data-act="scoreEdit" data-id="${s.id}" style="cursor:pointer"><td>${fmtShort(s.date)}</td><td>${esc(s.src || '')}${s.ex ? ' <span class="ex">example</span>' : ''}</td><td>${s.s1 ?? '–'}</td><td>${s.s2 ?? '–'}</td><td>${s.s3 ?? '–'}</td><td><b>${overall(s) ?? '–'}</b></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No tests logged yet.</td></tr>'}</tbody></table></div>
-        <p class="small muted">Overall uses ACER's weighting: (S1 + S2 + 2 × S3) ÷ 4. Practice-paper percentages are not scaled scores, so use this to track your trend, not to predict your result.</p></section>
+        <p class="small muted">Overall uses ACER's weighting: (S1 + S2 + 2 × S3) ÷ 4. Practice-paper percentages are not scaled scores, so use this to track your trend, not to predict your result.</p></section>` : ''}
     </div>
     <div ${gH('practice')}>${ideasCard()}</div>
-    <section class="card flat" ${gH('practice')}><div class="chead"><h3>Section II essay log</h3><button class="link" data-act="essayNew">+ Log an essay</button></div>
+    ${S.core.settings.showAnalysis ? `<section class="card flat" ${gH('practice')}><div class="chead"><h3>Section II essay log</h3><button class="link" data-act="essayNew">+ Log an essay</button></div>
       <div class="table-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Task</th><th>Theme</th><th>Time</th><th>Words</th><th>Self-rating</th><th>Fix next time</th></tr></thead><tbody>
-      ${S.core.essays.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(e => `<tr data-act="essayEdit" data-id="${e.id}" style="cursor:pointer"><td>${fmtShort(e.date)}</td><td>${e.task}</td><td>${esc(e.theme)}${e.ex ? ' <span class="ex">example</span>' : ''}</td><td>${e.min ? e.min + 'm' : '–'}</td><td>${e.words || '–'}</td><td>${e.rating ? '●'.repeat(e.rating) + '○'.repeat(5 - e.rating) : '–'}</td><td style="min-width:220px">${esc(e.fix || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Log each timed essay with one concrete fix for next time. Patterns show up fast.</td></tr>'}</tbody></table></div></section>`;
+      ${S.core.essays.slice().sort((a, b) => a.date < b.date ? 1 : -1).map(e => `<tr data-act="essayEdit" data-id="${e.id}" style="cursor:pointer"><td>${fmtShort(e.date)}</td><td>${e.task}</td><td>${esc(e.theme)}${e.ex ? ' <span class="ex">example</span>' : ''}</td><td>${e.min ? e.min + 'm' : '–'}</td><td>${e.words || '–'}</td><td>${e.rating ? '●'.repeat(e.rating) + '○'.repeat(5 - e.rating) : '–'}</td><td style="min-width:220px">${esc(e.fix || '')}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">Log each timed essay with one concrete fix for next time. Patterns show up fast.</td></tr>'}</tbody></table></div></section>` : ''}`;
 }
 function scoreChart(sc) {
   if (sc.length < 1) return '<p class="empty">Your trend line appears once you log a test.</p>';
@@ -2905,18 +2926,23 @@ function closeSheet() { const fn = sheetClose; sheetClose = null; $('#sheet').in
 const sheetHead = (title, extra = '') => `<div class="chead"><h2>${title}</h2><div class="row">${extra}<button class="icon-btn" data-act="close" aria-label="Close">×</button></div></div>`;
 const catSelect = (v, attrs, studyOnly) => `<select class="in" ${attrs}>${studyOnly && v ? '' : '<option value="">No list</option>'}${cats().map(c => `<option value="${c.id}" ${v === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 
+document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('tmore')) UI.tMore = e.target.open; }, true);
 function taskSheet(id) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${l}</option>`).join('');
   openSheet(sheetHead('Task', t.ex ? '<span class="ex">example</span>' : '') + `
     <input class="in" style="font-size:17px" value="${esc(t.title)}" data-ch="tf" data-f="title" data-id="${id}" aria-label="Title">
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
-    <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
     <div class="field"><span class="lab">Type</span>${kindSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}<span class="small muted">Sets what it counts towards in your hours, and its list.</span></div>
+    <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
+    </div>
+    ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
+      return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
+    <details class="tmore" ${UI.tMore ? 'open' : ''}><summary class="small" style="cursor:pointer;color:var(--ink-2)">More options (due date, priority, repeat, steps, notes, Todoist…)</summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:12px"><div class="grid2">
+    <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     ${!t.done && !t.skipped ? `<div class="field"><span class="lab">Progress (optional)</span><div class="addrow"><button class="btn sm ${t.started ? 'soft' : ''}" data-act="tStart" data-id="${t.id}">${t.started ? '▶ Started ✓' : 'Mark as started'}</button><input class="in" data-ch="tf" data-f="prog" data-id="${t.id}" value="${esc(t.prog || '')}" placeholder="Where you're up to, e.g. done Q1–14"></div><span class="small muted">Keep one task for the whole set and give it another time slot for the next session. Every slot's time still counts.</span></div>` : ''}
     <div class="field"><span class="lab">Priority</span><select class="in" data-ch="tf" data-f="pri" data-id="${id}">${opt({ 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }, t.pri || 0)}</select></div>
-    <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
     </div>
@@ -2929,8 +2955,7 @@ function taskSheet(id) {
     ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) && tdTimes() ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Unlink</button></div>`
       : `<button class="btn sm soft" style="align-self:flex-start" data-act="tdSend" data-id="${id}" ${TDX.busy || !t.date ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : t.date ? `Send to Todoist${taskSlot(t) && tdTimes() ? ` · ${fmtShort(t.date)} ${taskSlot(t)}` : ` · ${fmtShort(t.date)}${tdTimes() ? ', no time' : ''}`}` : 'Send to Todoist (set a date first)'}</button>${S.core.settings.tdLayout ? `<span class="small muted">Goes to ${esc(tdDest(t, S.core.settings.tdLayout).label)}</span>` : ''}`}
       <label class="row small"><input type="checkbox" ${tdTimes() ? 'checked' : ''} data-ch="tdTimes" data-id="${id}"> Send the time to Todoist too (off: date only, the time stays in this planner)</label>
-    ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
-      return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
+    </div></details>
     <div class="row" style="justify-content:space-between"><button class="btn danger" data-act="taskDel" data-id="${id}">Delete</button><div class="row"><button class="btn" data-act="taskTmr" data-id="${id}">Move to tomorrow</button><button class="btn pri" data-act="close">Done</button></div></div>`);
 }
 function blockSheet(date, id, rec, at) {
@@ -3142,6 +3167,7 @@ const ACT = {
   tc: el => { UI.taskCat = el.dataset.c; render(); },
   tStart: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.started = t.started ? null : Date.now(); commit('tasks'); taskSheet(t.id); },
   tdSendAll: () => { if (!UI.sendAllArm) { UI.sendAllArm = true; render(); clearTimeout(UI._arm); UI._arm = setTimeout(() => { UI.sendAllArm = false; render(); }, 5000); return; } clearTimeout(UI._arm); tdSendAll(TASKLIST_IDS); },
+  navMore: () => { UI.navMore = true; renderSide(); },
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
