@@ -2524,55 +2524,39 @@ async function tdPull() {
 
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
-  ['start', 'Start here · once', '20 minutes, then never again', [
-    ['Type your exact S2 and S1 + S3 test dates.', 'GAMSAT → This week', 'goTab', 'week'],
-    ['Load your syllabus from your Notion workbooks.', 'GAMSAT → Content', 'goTab', 'content'],
-    ['Set your pace dates and diagnostic paces.', 'GAMSAT → Practice', 'goTab', 'practice'],
-    ['Uni, placement and life go in Todoist and Google Calendar. Only GAMSAT lives here.', '', '', ''],
-    ['Clear the example content and add your own habits.', 'Customise', 'go', 'settings'],
-    ['On your phone: open this page, then Share → Add to Home Screen.', '', '', ''],
-  ]],
   ['sunday', 'Every Sunday', '30–45 minutes · your Weekly Scaffold', [
-    ['Open the Weekly Scaffold. It walks you through everything below in order.', 'Open Scaffold', 'scaffold', ''],
+    ['Open the Weekly Scaffold. It walks you through the steps below.', 'Open Scaffold', 'scaffold', ''],
     ['Reflect on last week: what went well, what didn\'t, why.', '', '', ''],
-    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours.', '', '', ''],
-    ['Plan my week: import this week from your Game Plan doc, with “Pick days & times for me” off.', 'Plan my week', 'impOpen', ''],
-    ['In Google Calendar, block GAMSAT sessions around your placement roster. Name each by section, e.g. “GAMSAT S3”.', '', '', ''],
-    ['Clear your review queue.', 'Review queue', 'goContent', ''],
+    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours.', 'GAMSAT → This week', 'goTab', 'week'],
+    ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
+    ['Drag each task onto a day and time. Then check Task mix on the GAMSAT tab: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
+    ['Clear your content review queue.', 'Review queue', 'goContent', ''],
   ]],
   ['morning', 'Every morning', '5 minutes', [
-    ['Today: sort anything overdue. Move it to today, push it to tomorrow, or delete it.', 'Today', 'go', 'today'],
-    ['Star your Top 3 for the day.', '', '', ''],
-    ['Check Google Calendar for today\'s GAMSAT block.', '', '', ''],
-    ['Quick check-in: sleep, mood, energy.', '', '', ''],
+    ['Look at today\'s time blocks at the top of Today.', 'Today', 'go', 'today'],
+    ['Anything overdue? It\'s at the top of Tasks → Scheduled. Move it to today or give it a new date.', 'Tasks', 'go', 'tasks'],
   ]],
   ['during', 'Starting a GAMSAT session', '30 seconds', [
     ['Start the Focus timer and pick the section. This is what counts your study hours.', 'Focus timer', 'focus', ''],
-    ['Do any retries and drill sessions due today first.', 'Error tracker', 'goErrors', ''],
-    ['Work from the task. Tick its steps as you go.', '', '', ''],
+    ['Work from the task. Stopping partway? Open it → More options → Mark as started, and note where you\'re up to.', '', '', ''],
   ]],
   ['after', 'After every GAMSAT session', '5–10 minutes', [
-    ['Tick the task off.', '', '', ''],
-    ['Did a timed set? Log it: questions, correct, minutes.', 'Log a practice set', 'drillNew', ''],
-    ['Every wrong or guessed question: “Log a wrong answer” with its source, Q# and what went wrong.', 'Log a wrong answer', 'mistakeNew', ''],
-    ['Analysed it? Open it, tick Analysed and add it to a skill drill. The app then dates the drill sessions and retries.', 'Error tracker', 'goErrors', ''],
+    ['Tick the task off. For a practice set, the planner adds “Review errors” for tomorrow and “Redo wrong Qs” in a week.', '', '', ''],
+    ['Log every wrong or guessed question in your Notion analysis database. That\'s where the analysis lives.', '', '', ''],
     ['Reviewed content? Tick the topic and rate your understanding.', 'Syllabus', 'goTab', 'content'],
-    ['Wrote an essay? Log it, then add one reusable idea to your ideas bank.', 'Log an essay', 'essayNew', ''],
+    ['Wrote an essay? Analyse it in your Notion S2 database, and add one reusable idea to your ideas bank.', 'Ideas bank', 'goTab', 'practice'],
   ]],
-  ['night', 'Every night', '5 minutes', [
-    ['Tick your habits.', 'Today', 'go', 'today'],
-    ['Write three lines in Reflect (or the Reflection card on Today): a win, what got in the way, something you\'re grateful for.', 'Reflect', 'go', 'reflect'],
+  ['night', 'Every night', '2 minutes', [
     ['Leave unfinished tasks. They carry over to tomorrow on their own.', '', '', ''],
-    ['Peek at tomorrow with the → arrow on Today.', '', '', ''],
+    ['Peek at tomorrow\'s time blocks with the → arrow on Today.', 'Today', 'go', 'today'],
   ]],
   ['mock', 'After a mock', 'the next 2 days', [
-    ['Do the review tasks it added for you: mark it, then review every wrong or guessed question.', '', '', ''],
-    ['Log your scores.', 'Log a test', 'scoreNew', ''],
+    ['Do the review tasks it added for you.', '', '', ''],
+    ['Log your score and every wrong or guessed question in Notion.', '', '', ''],
   ]],
   ['month', 'Once a month', '15 minutes', [
     ['Check your pace targets. Are you on track for timing?', 'Pace targets', 'goTab', 'practice'],
-    ['Look at your practice-score trend and the mistake types you make most.', 'Mistake log', 'goContent', ''],
-    ['Med school: update your GPA, application deadlines and MMI practice.', 'Med school', 'go', 'med'],
+    ['Check your Notion dashboards: accuracy over time and your most common mistake types.', '', '', ''],
   ]],
 ];
 function vRoutine() {
