@@ -535,7 +535,7 @@ function defaultSettings() {
 }
 function blankCore() {
   return { _u: Date.now(), settings: defaultSettings(),
-    cats: [{ id: 'gamsat', name: 'GAMSAT', h: 350 }],
+    cats: [{ id: 'gamsat', name: 'General', h: 30 }, ...GLISTS.map(([id, name, h]) => ({ id, name, h }))], lists2: true,
     habits: [], projects: [], recBlocks: [], scores: [], essays: [], topics: [], mistakes: [], drills: [], sdrills: [], ideas: [], schools: [], mmi: [] };
 }
 const EMPTY = Object.freeze({});
@@ -631,12 +631,22 @@ const tasksOn = d => S.tasks.list.filter(t => t.date === d);
 const isLate = (t, T = today()) => !t.done && (t.date ? t.date < T : !!(t.due && t.due < T));
 const overdue = () => { const T = today(); return S.tasks.list.filter(t => isLate(t, T)); };
 const orphans = () => S.tasks.list.filter(t => !t.done && !t.ex && t.cat && !catOf(t.cat));
-const isGamsat = t => t.sec || (gamsatCat() && t.cat === gamsatCat().id);
+/* the planner is GAMSAT-only: its lists match your Todoist sections, and every list counts as GAMSAT */
+const GLISTS = [['content', 'Content', 145], ['strategy', 'Strategy guide', 235], ['drills', 'Drills', 25], ['questions', 'Questions', 190], ['mocks', 'Mocks', 350], ['analysis', 'Analysis', 290], ['plans', 'Practice plans', 60], ['essays', 'Practice essays', 92], ['planning', 'Planning', 265], ['admin', 'Admin', 320]];
+const isGamsat = t => !!(t.sec || (t.cat && catOf(t.cat)));
+/* which list a task belongs in, from its name (null = leave it in General) */
+function listFor(title) {
+  const T = title || '';
+  if (/scaffold|plan my week|weekly (review|plan)|pre-exam brief|review this week/i.test(T)) return 'planning';
+  if (/regist|acer account|\bID\b|travel|system check|results out|application|gemsas|test centre/i.test(T)) return 'admin';
+  for (const [k, re] of TD_KINDS) if (re.test(T)) return { mocks: 'mocks', analysis: 'analysis', drills: 'drills', questions: 'questions', strategy: 'strategy', essays: 'essays', plans: 'plans', content: 'content' }[k] || null;
+  return null;
+}
 function sortTasks(a) { return a.slice().sort((x, y) => (x.done - y.done) || ((y.pri || 0) - (x.pri || 0)) || ((x.date || '9') < (y.date || '9') ? -1 : (x.date || '9') > (y.date || '9') ? 1 : 0) || (x.created - y.created)); }
 
 function newTask(p) {
   const t = Object.assign({ id: uid(), title: '', date: null, cat: '', sec: '', pri: 0, est: 0, done: false, doneAt: null, top: false, notes: '', repeat: '', projectId: '', subs: [], created: Date.now() }, p);
-  if (!t.cat && gamsatCat() && !t.ex) t.cat = gamsatCat().id; return t;
+  if ((!t.cat || t.cat === 'gamsat') && !t.ex && S.core) { const l = listFor(t.title); t.cat = l && catOf(l) ? l : gamsatCat() ? gamsatCat().id : ''; } return t;
 }
 function nextDate(date, rep) {
   const c = parseEvery(rep);
@@ -865,7 +875,10 @@ function normalise() {
   /* GAMSAT-only: uni & life live in Todoist now, so the other lists go (once) */
   if (!c.gOnly) { const keep = c.cats.filter(x => x.id === 'gamsat' || /gamsat/i.test(x.name)); if (!keep.length) keep.push({ id: 'gamsat', name: 'GAMSAT', h: 350 });
     const gone = c.cats.filter(x => !keep.includes(x)); c.gOnly = true; if (gone.length) { c.cats = keep; c.removedCats = gone.map(x => x.name); } } // no touch(): a stale device must not win over newer remote data; it re-applies on every merge and saves with the next edit
-  for (const t of S.tasks.list) { if (!Array.isArray(t.subs)) t.subs = []; if (t.due === undefined && t.imp && !t.date && !t.done) t.due = addDays(t.imp, 6); }
+  /* lists matching your Todoist sections (once); open General tasks are re-filed by name unless you chose their list */
+  if (!c.lists2) { const g = c.cats.find(x => x.id === 'gamsat'); if (g && /^gamsat$/i.test(g.name)) g.name = 'General'; for (const [id, name, h] of GLISTS) if (!c.cats.some(x => x.id === id)) c.cats.push({ id, name, h }); c.lists2 = true; }
+  for (const t of S.tasks.list) { if (!Array.isArray(t.subs)) t.subs = []; if (t.due === undefined && t.imp && !t.date && !t.done) t.due = addDays(t.imp, 6);
+    if (t.cat === 'gamsat' && !t.catSet && !t.done && !t.ex) { const l = listFor(t.title); if (l && c.cats.some(x => x.id === l)) t.cat = l; } }
   for (const tp of c.topics) if (tp.conf > 4) tp.conf = 4;
   S.months = S.months || {}; S.archive = S.archive || {};
 }
@@ -1106,7 +1119,7 @@ function vTasks() {
   return header('Everything on your plate', 'Tasks', `<span><b>${groups.overdue.length}</b> overdue</span><span><b>${groups.today.filter(t => !t.done).length}</b> left today</span>${groups.skipped.length ? `<span><b>${groups.skipped.filter(t => t.skippedAt >= Date.now() - 7 * 864e5).length}</b> skipped this week</span>` : ''}<span><b>${groups.upcoming.length}</b> upcoming</span>`,
     `<input class="in" style="width:220px" placeholder="Search tasks" value="${esc(UI.taskQ)}" data-inp="taskQ" id="task-q">`) +
     `<div class="chip-row">${Object.keys(labels).concat(groups.orphans.length ? ['orphans'] : []).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="tf" data-f="${k}">${labels[k] || 'Removed lists'}<span class="n">${groups[k].length}</span></button>`).join('')}</div>
-    ${cats().length > 1 ? `<div class="chip-row"><button class="fchip ${!cf ? 'on' : ''}" data-act="tc" data-c="">All lists</button><button class="fchip ${cf === '_gamsat' ? 'on' : ''}" data-act="tc" data-c="_gamsat">GAMSAT (all sections)</button>${cats().map(c => `<button class="fchip ${cf === c.id ? 'on' : ''}" data-act="tc" data-c="${c.id}"><span class="dot" style="--h:${c.h}"></span> ${esc(c.name)}</button>`).join('')}</div>` : ''}
+    ${cats().length > 1 ? `<div class="chip-row"><button class="fchip ${!cf ? 'on' : ''}" data-act="tc" data-c="">All lists</button>${cats().map(c => `<button class="fchip ${cf === c.id ? 'on' : ''}" data-act="tc" data-c="${c.id}"><span class="dot" style="--h:${c.h}"></span> ${esc(c.name)}</button>`).join('')}</div>` : ''}
     ${(() => { const n = orphans().length; return n ? `<div class="card flat row" style="justify-content:space-between;background:var(--sunk)"><span class="small"><b>${n} unfinished task${n > 1 ? 's' : ''}</b> from lists you removed (${esc((S.core.removedCats || []).join(', ') || 'old lists')}). Move ${n > 1 ? 'them' : 'it'} to Todoist, then clear ${n > 1 ? 'them' : 'it'} here.</span><span class="row"><button class="btn sm" data-act="tf" data-f="orphans">Show</button><button class="btn sm danger" data-act="orphanDel">Delete ${n > 1 ? 'them' : 'it'}</button></span></div>` : ''; })()}
     <section class="card flat"><div class="addrow"><input class="in" id="tasks-add" placeholder="Add a task… &quot;S3 organic chem notes fri !1 45m&quot;" data-enter="addTasks"><button class="btn pri sm" data-act="addTasks">Add</button></div>
     ${f === 'overdue' && groups.overdue.length ? `<div class="row"><button class="btn sm soft" data-act="moveAll">Move all ${groups.overdue.length} to today</button><button class="btn sm" data-act="moveAllTmr">Push all to tomorrow</button><button class="btn sm" data-act="undateAll">Remove all their dates</button></div>` : ''}
@@ -2086,6 +2099,8 @@ async function tdLayout(fresh) {
 /* where a task goes: its section's subproject (S1/S2/S3), then the section that fits the task */
 function tdDest(t, L) {
   if (!L) return { projectId: 'inbox', label: 'Inbox' };
+  { const c = catOf(t.cat), sec0 = secOf(t); const hit = c && c.id !== 'gamsat' && (L.parent.sections || []).find(x => x.name.toLowerCase().replace(/s$/, '') === c.name.toLowerCase().replace(/s$/, '') || (c.id === 'planning' && /planning/i.test(x.name)));
+    if (hit) return { projectId: L.parent.id, sectionId: hit.id, labels: sec0 ? [sec0] : [], label: `${L.parent.name} › ${hit.name}${sec0 ? ' · ' + sec0 : ''}` }; }
   const sec = t.sec || ((t.title.match(/\bS([123])\b/) || [])[1] ? 'S' + t.title.match(/\bS([123])\b/)[1] : '');
   const sub = L.subs[sec];
   if (!sub) { /* one GAMSAT project with sections, sections tagged by S1/S2/S3 labels */
@@ -2173,7 +2188,9 @@ function tdPicksToItems() {
     const path = []; for (let p = x.parentId && TDP.byId.get(String(x.parentId)); p; p = p.parentId && TDP.byId.get(String(p.parentId))) path.unshift(p.content);
     const desc = tdDesc(id), labs = x.labels || [], sec = (labs.find(l => /^S[123]$/i.test(l)) || '').toUpperCase(), sj = labs.find(l => !/^S[123]$/i.test(l));
     const d = tdDue(x), inWeek = d >= TDP.ws && d <= addDays(TDP.ws, 6);
-    items.push({ tdId: id, tdAt: d, date: inWeek ? d : null, sec,
+    let root = x; while (root.parentId && TDP.byId.get(String(root.parentId))) root = TDP.byId.get(String(root.parentId));
+    const sn = (TDP.secName.get(String(x.sectionId || root.sectionId)) || '').toLowerCase(), lc = cats().find(c => c.id !== 'gamsat' && (c.name.toLowerCase().replace(/s$/, '') === sn.replace(/s$/, '') || (c.id === 'planning' && /planning/.test(sn))));
+    items.push({ tdId: id, tdAt: d, date: inWeek ? d : null, sec, cat: lc ? lc.id : '',
       title: `${sec && !new RegExp('^' + sec + '\\b', 'i').test(path[0] || x.content) ? sec + ' ' : ''}${sj ? sj + ': ' : ''}${[...path, x.content].join(' › ')}`,
       est: tdMins(x.duration) || desc.reduce((m, c) => m + tdMins(c.duration), 0),
       steps: desc.map(c => ({ t: c.content, tdId: String(c.id) })) });
@@ -2210,11 +2227,11 @@ function tdSyncRows() {
   const dates = Array.from({ length: 7 }, (_, i) => addDays(IMP.week.start, i)), old = new Map(IMP.rows.filter(r => r.td).map(r => [r.td, r]));
   IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist');
   for (const it of tdPicksToItems()) { const o = old.get(it.tdId);
-    IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: gamsatCat() ? gamsatCat().id : '', td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
+    IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
 }
 function tdSoloAdd() {
   const items = tdPicksToItems(); let n = 0;
-  for (const it of items) { n++; S.tasks.list.push(newTask({ title: it.title, date: it.date, sec: it.sec, est: it.est, cat: gamsatCat() ? gamsatCat().id : '', td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId })) })); }
+  for (const it of items) { n++; S.tasks.list.push(newTask({ title: it.title, date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId })) })); }
   touch('tasks'); closeSheet(); toast(`${n} added from Todoist${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
 }
 const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
@@ -3103,6 +3120,7 @@ const CH = {
     if (f === 'pri' || f === 'est') v = +v || 0; if (f === 'date' || f === 'due') v = v || null; if (f === 'title' && !v.trim()) return;
     t[f] = v; if (f === 'cat' && gamsatCat() && v !== gamsatCat().id && t.sec) { /* keep section tag */ }
     if (f === 'sec' && v && !t.cat && gamsatCat()) t.cat = gamsatCat().id;
+    if (f === 'cat') t.catSet = true;
     touch('tasks'); pendingRender = true; },
   gDate: el => { S.core.settings.gamsat.date = el.value; commit('core'); },
   gWeekGoal: el => { const g = S.core.settings.gamsat; g.weekGoals = g.weekGoals || {}; g.weekGoals[el.dataset.ws] = clamp(+el.value || 0, 0, 80); commit('core'); },
