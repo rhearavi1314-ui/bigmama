@@ -1655,6 +1655,19 @@ function mixCard(ws) {
     <div class="row"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Edit targets</button></div></section>`;
 }
 /* the type a task counts towards: its own pick, else a guess from its list and section */
+function kindSel(t, mix) {
+  /* one picker for "type of activity": the plan's types first (each sets the task's list via "How this counts"), then any list no type covers */
+  const rows = mix ? mix.rows : [], sec = secOf(t), g = mix ? mixRowOf({ ...t, mtype: '' }, rows) : null;
+  const mine = rows.filter(r => !sec || r.sec === sec), others = rows.filter(r => sec && r.sec !== sec);
+  const used = new Set(rows.map(r => r.match).filter(Boolean)); const lists = cats().filter(c => !used.has(c.id) && !(/math/i.test(c.name) && used.has('math')));
+  const cur = t.mtype === '-' ? 'm:-' : t.mtype ? 'm:' + t.mtype.toLowerCase() : g ? 'm:' + g.name.toLowerCase() : t.cat ? 'c:' + t.cat : '';
+  const o = (v, l) => `<option value="${esc(v)}" ${cur === v.toLowerCase() || cur === v ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<select class="in" data-ch="tkind" data-id="${t.id}" aria-label="Type"><option value="" ${!cur ? 'selected' : ''}>Pick a type…</option>`
+    + (mine.length ? `<optgroup label="${sec ? sec + ' plan' : 'Your plan'}">${mine.map(r => o('m:' + r.name, (sec ? '' : r.sec + ' · ') + r.name)).join('')}</optgroup>` : '')
+    + (others.length ? `<optgroup label="Other sections">${others.map(r => o('m:' + r.name, r.sec + ' · ' + r.name)).join('')}</optgroup>` : '')
+    + (lists.length ? `<optgroup label="Other (doesn't count to a type)">${lists.map(c => o('c:' + c.id, c.name)).join('')}</optgroup>` : '')
+    + `${o('m:-', "Don't count in my hours")}</select>`;
+}
 function typeSel(t, mix, extra = '') {
   const g = mix ? mixRowOf({ ...t, mtype: '' }, mix.rows) : null;
   const names = [...new Set([...(mix ? mix.rows : []).map(r => r.name), ...(t.mtype && t.mtype !== '-' ? [t.mtype] : [])])];
@@ -2898,11 +2911,10 @@ function taskSheet(id) {
   openSheet(sheetHead('Task', t.ex ? '<span class="ex">example</span>' : '') + `
     <input class="in" style="font-size:17px" value="${esc(t.title)}" data-ch="tf" data-f="title" data-id="${id}" aria-label="Title">
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
-    <div class="field"><span class="lab">List</span>${catSelect(t.cat, `data-ch="tf" data-f="cat" data-id="${id}"`, true)}</div>
     <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
+    <div class="field"><span class="lab">Type</span>${kindSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}<span class="small muted">Sets what it counts towards in your hours, and its list.</span></div>
     ${!t.done && !t.skipped ? `<div class="field"><span class="lab">Progress (optional)</span><div class="addrow"><button class="btn sm ${t.started ? 'soft' : ''}" data-act="tStart" data-id="${t.id}">${t.started ? '▶ Started ✓' : 'Mark as started'}</button><input class="in" data-ch="tf" data-f="prog" data-id="${t.id}" value="${esc(t.prog || '')}" placeholder="Where you're up to, e.g. done Q1–14"></div><span class="small muted">Keep one task for the whole set and give it another time slot for the next session. Every slot's time still counts.</span></div>` : ''}
-    ${isGamsat(t) ? `<div class="field"><span class="lab">Counts towards (Task mix)</span>${typeSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}</div>` : ''}
     <div class="field"><span class="lab">Priority</span><select class="in" data-ch="tf" data-f="pri" data-id="${id}">${opt({ 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }, t.pri || 0)}</select></div>
     <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
@@ -3429,6 +3441,14 @@ const CH = {
   impOn: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.on = el.checked; shareMinutes(); importSheet(); },
   impDay: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.day = el.value === '' ? null : el.value === 'none' ? 'none' : +el.value; importSheet(); },
   subEst: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.est = Math.max(0, Math.round(+el.value || 0)); touch('tasks'); pendingRender = true; },
+  tkind: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const v = el.value;
+    if (!v) { t.mtype = ''; }
+    else if (v.startsWith('c:')) { t.cat = v.slice(2); t.catSet = true; t.mtype = ''; }
+    else { const name = v.slice(2); t.mtype = name;
+      if (name !== '-') { const mix = mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())); const r = mix && mix.rows.find(x => x.name.toLowerCase() === name.toLowerCase());
+        if (r) { if (!t.sec && /^S[123]$/.test(r.sec)) t.sec = r.sec;
+          const c = r.match === 'math' ? cats().find(x => /math/i.test(x.name)) : r.match ? catOf(r.match) : null; if (c) { t.cat = c.id; t.catSet = true; } } } }
+    touch('tasks'); taskSheet(t.id); },
   tdTimes: el => { S.core.settings.tdTimes = el.checked; touch('core'); taskSheet(el.dataset.id); },
   tdSplit: el => { S.core.settings.tdSplit = el.checked; touch('core'); if (TDP.mode === 'imp') { IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist'); tdSyncRows(); } tdRenderPicker(); },
   tdPick: el => { el.checked ? TDP.picked.add(el.dataset.id) : TDP.picked.delete(el.dataset.id); if (TDP.mode === 'imp') tdSyncRows(); tdRenderPicker(); },
