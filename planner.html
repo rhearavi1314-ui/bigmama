@@ -2416,17 +2416,24 @@ function tdRenderPicker() {
   const sc = ($('#td-tree') || {}).scrollTop || 0; openSheet(sheetHead('Add from Todoist') + tdPickerBody(), { wide: true }); const t = $('#td-tree'); if (t) t.scrollTop = sc;
 }
 /* keep Plan my week's "From Todoist" rows in step with the ticks, keeping any day/minutes you changed */
+/* same task written two ways ("S3: Bio ch 2" vs "bio ch 2")? compare titles without section prefix, brackets and punctuation */
+const normTask = s => String(s || '').toLowerCase().replace(/^\s*(s[123]|all)\s*[:\-–]\s*/, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 function tdSyncRows() {
   if (!IMP || !IMP.week || !TDP || !TDP.all) return;
   const dates = Array.from({ length: 7 }, (_, i) => addDays(IMP.week.start, i)), old = new Map(IMP.rows.filter(r => r.td).map(r => [r.td, r]));
   IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist');
   for (const it of tdPicksToItems()) { const o = old.get(it.tdId);
     IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, ctx: it.ctx, sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
+  /* a Game Plan row that's also ticked from Todoist: untick the doc copy so it isn't added twice */
+  const tdN = new Set(IMP.rows.filter(r => r.group === 'From Todoist').map(r => normTask(r.title)));
+  for (const r of IMP.rows) { if (r.group === 'From Todoist' || r.kind !== 'task') continue;
+    if (tdN.has(normTask(r.title))) { if (!r.dupTd) { r.dupTd = true; r.wasOn = r.on; r.on = false; } } else if (r.dupTd) { r.dupTd = false; r.on = r.wasOn !== false; } }
 }
+
 function tdSoloAdd() {
   const items = tdPicksToItems(); let n = 0;
-  for (const it of items) { n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
-  touch('tasks'); closeSheet(); toast(`${n} added from Todoist${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
+  let linkedN = 0; for (const it of items) { const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(it.title)); if (same) { same.td = { id: it.tdId, at: it.tdAt || '', done: false }; linkedN++; continue; } n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
+  touch('tasks'); closeSheet(); toast(`${n} added from Todoist${linkedN ? `, ${linkedN} already in your planner (linked, not copied)` : ''}${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
 }
 const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
 /* pull: ticks made in Todoist, read when the planner opens or comes back to the front (at most once a minute) */
@@ -2759,7 +2766,7 @@ function importPreview() {
     ${groups.map(gname => { const rs = IMP.rows.filter(r => r.group === gname); if (!rs.length) return '';
       return `<div class="field" style="gap:4px"><span class="lab">${gname}${gname === 'Do if time' ? ' · tick the ones you want' : gname === 'Left over' ? ' · unticked in an earlier week · tick to do them this week · <button class="link" data-act="carryClear">forget these</button>' : ''}</span><div class="table-wrap"><table class="tbl"><tbody>${rs.map(r => {
         const when = r.kind === 'block' ? `${r.s}–${r.e}` : r.kind === 'event' ? 'all day' : undated(r) ? 'no date' : P.times[r.id] ? `${P.times[r.id][0]}–${P.times[r.id][1]}` : r.est ? 'no slot' : '';
-        return `<tr style="${r.on ? '' : 'opacity:.55'}"><td style="width:28px"><input type="checkbox" ${r.on ? 'checked' : ''} data-ch="impOn" data-id="${r.id}" aria-label="Include"></td><td style="min-width:200px">${secPill(r.sec)} ${esc(r.title)}${r.ctx ? `<br><span class="small muted">${esc(r.ctx)}</span>` : ''}</td><td>${daySel(r)}</td><td style="white-space:nowrap">${r.kind === 'task' ? `<input type="number" min="0" step="15" class="in" style="width:70px;padding:4px 8px" value="${r.est || ''}" data-ch="impEst" data-id="${r.id}" aria-label="Minutes"> m` : ''}</td><td class="small muted" style="white-space:nowrap">${when}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('')}
+        return `<tr style="${r.on ? '' : 'opacity:.55'}"><td style="width:28px"><input type="checkbox" ${r.on ? 'checked' : ''} data-ch="impOn" data-id="${r.id}" aria-label="Include"></td><td style="min-width:200px">${secPill(r.sec)} ${esc(r.title)}${r.dupTd ? ' <span class="small muted">· also ticked from Todoist, so left off here</span>' : ''}${r.ctx ? `<br><span class="small muted">${esc(r.ctx)}</span>` : ''}</td><td>${daySel(r)}</td><td style="white-space:nowrap">${r.kind === 'task' ? `<input type="number" min="0" step="15" class="in" style="width:70px;padding:4px 8px" value="${r.est || ''}" data-ch="impEst" data-id="${r.id}" aria-label="Minutes"> m` : ''}</td><td class="small muted" style="white-space:nowrap">${when}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('')}
     <div class="card flat" style="gap:8px"><div class="chead"><b>Your Todoist</b>${TDP && TDP.mode === 'imp' && TDP.ws === ws ? '' : `<button class="btn sm soft" data-act="tdBrowse">Choose tasks from Todoist</button>`}</div>
       ${TDP && TDP.mode === 'imp' && TDP.ws === ws ? tdPickerBody() : '<p class="small muted">Pick the specific tasks (e.g. which physics units) for this week. Use the plan above as a guide for how much, and untick its general rows like “Science content rv”.</p>'}</div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="impCreate">Add to my week</button></div>`;
@@ -2818,7 +2825,7 @@ function impCreate() {
     else if (r.kind === 'block') { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: r.s, e: r.e, t: r.title, cat: r.cat || '', imp: ws }); keys.add(dayKey(d)); nB++; }
     else {
       const t = newTask({ title: r.title, date: nd ? null : d, cat: r.study ? (r.cat || '') : (gamsatCat() ? gamsatCat().id : ''), sec: r.sec || '', est: r.est || 0, pri: r.pri || 0, imp: ws, due: nd && IMP.due !== false ? addDays(ws, 6) : null });
-      if (r.td) { if (tdLinked(r.td)) continue; t.ctx = r.ctx || ''; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
+      if (r.td) { if (tdLinked(r.td)) continue; const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(r.title)); if (same) { same.td = { id: r.td, at: r.tdAt || '', done: false }; continue; } t.ctx = r.ctx || ''; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
       S.tasks.list.push(t); nT++;
       if (!nd && P.times[r.id]) { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: P.times[r.id][0], e: P.times[r.id][1], t: r.title, cat: t.cat, imp: ws, taskId: t.id }); keys.add(dayKey(d)); nB++; }
     }
