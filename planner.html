@@ -1311,10 +1311,10 @@ function vGamsat() {
     gTabs() +
     `<div class="sec-grid" ${gH('week')}>
       ${testDatesCard()}
-      <section class="card flat"><div class="chead"><h3>This week</h3><span class="lab">${fmtMin(weekMin)} / ${goal}h</span></div>
-        ${secGoalSum(wk) > 0 ? `<p class="small muted">Goal = your section goals below (${goal}h).</p>` : `<label class="row small"><span class="muted">This week's goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goal}" data-ch="gWeekGoal" data-ws="${wk}"><span class="muted">hours${g.weekGoals && g.weekGoals[wk] != null ? '' : ' (default)'}</span></label>`}
+      <section class="card flat"><div class="chead"><h3>This week</h3><span class="lab">${fmtMin(weekMin)} / ${fmtMin(Math.round(goal * 60))}</span></div>
+        ${secGoalSum(wk) > 0 ? `<p class="small muted">Goal = your section goals below (${fmtMin(Math.round(goal * 60))}).</p>` : `<label class="row small"><span class="muted">This week's goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goal}" data-ch="gWeekGoal" data-ws="${wk}"><span class="muted">hours${g.weekGoals && g.weekGoals[wk] != null ? '' : ' (default)'}</span></label>`}
         <div class="bar"><i style="width:${target ? Math.min(100, weekMin / target * 100) : 0}%"></i></div>
-        ${['S1', 'S2', 'S3'].map(s => { const m = secMin(s); const sg = +secGoalsFor(wk)[s] || 0; return `<div class="field" style="gap:4px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span><span class="small muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(m)} / <input type="number" min="0" max="60" step="0.5" class="in" style="width:62px;padding:3px 6px;display:inline-block" value="${sg || ''}" placeholder="–" data-ch="gSecGoal" data-ws="${wk}" data-s="${s}" aria-label="${s} goal hours"> h</span></div><div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : weekMin ? m / weekMin * 100 : 0}%;background:var(--${s.toLowerCase()})"></i></div></div>`; }).join('')}
+        ${['S1', 'S2', 'S3'].map(s => { const m = secMin(s); const sg = +secGoalsFor(wk)[s] || 0; return `<div class="field" style="gap:4px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span><span class="small muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(m)} / ${hmIn(sg || '', 'gSecGoal', `data-ws="${wk}" data-s="${s}"`, s + ' goal')}</span></div><div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : weekMin ? m / weekMin * 100 : 0}%;background:var(--${s.toLowerCase()})"></i></div></div>`; }).join('')}
         <p class="small muted">Type each section's hours from your calculator. They add up to the week's goal.</p>
         <div class="field"><span class="lab">Default weekly goal when no section goals are set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
         <button class="link" data-act="logStudy" style="align-self:flex-start">+ Log time studied without the timer</button></section>
@@ -1508,6 +1508,9 @@ const DRILL_TYPES = ['Assorted drills', 'Hard skills practice', 'Maths skills', 
 function topicState(tp) { if (tp.gap) return 'gap'; if (tp.status === 'todo') return 'todo'; return topicDue(tp) <= today() ? 'due' : 'ok'; }
 const topicArea = tp => tp.area || 'Other';
 const secGoalsFor = ws => { const g = S.core.settings.gamsat; return (g.secGoals && g.secGoals[ws]) || {}; };
+/* hours as two boxes: __h __m (stored as decimal hours) */
+const hmIn = (hrs, ch, attrs, label) => { const t = hrs === '' || hrs == null || isNaN(+hrs) ? null : Math.round(+hrs * 60); const st = 'width:46px;padding:3px 5px;display:inline-block'; return `<span class="hm" style="display:inline-flex;align-items:center;gap:2px;white-space:nowrap"><input type="number" min="0" max="60" class="in" style="${st}" value="${t == null ? '' : Math.floor(t / 60)}" placeholder="–" data-ch="${ch}" ${attrs} aria-label="${label} hours">h <input type="number" min="0" max="59" step="5" class="in" style="${st}" value="${t == null ? '' : t % 60 || ''}" placeholder="0" data-ch="${ch}" ${attrs} aria-label="${label} minutes">m</span>`; };
+const hmVal = el => { const [h, m] = el.closest('.hm').querySelectorAll('input'); if (h.value === '' && m.value === '') return ''; return Math.round(((+h.value || 0) + (+m.value || 0) / 60) * 100) / 100; };
 const secGoalSum = ws => { const sg = secGoalsFor(ws); return ['S1', 'S2', 'S3'].reduce((a, k) => a + (+sg[k] || 0), 0); };
 /* ---- task mix: the calculator's per-type split vs what you've planned and done ---- */
 const DAYN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -1577,22 +1580,28 @@ function mixRowOf(t, rows) {
 }
 function mixTally(ws, mix) {
   const out = new Map(mix.rows.map(r => [r, { plan: 0, done: 0, n: 0 }])); const other = { S1: { plan: 0, done: 0 }, S2: { plan: 0, done: 0 }, S3: { plan: 0, done: 0 } };
+  const miss = [];
   for (const t of weekTasks(ws)) {
-    const sec = secOf(t); if (!other[sec]) continue; const m = fullEst(t); const r = mixRowOf(t, mix.rows);
+    const sec = secOf(t); const m = fullEst(t);
+    if (['planning', 'admin'].includes(t.cat) || sec === 'All') continue;
+    if (!other[sec] || !m) { if (!t.done) miss.push({ t, why: !other[sec] ? 'no section' : 'no time estimate' }); continue; }
+    const r = mixRowOf(t, mix.rows);
     const o = r ? out.get(r) : other[sec]; o.plan += m; if (t.done) o.done += m; if (r) o.n++;
   }
-  return { out, other };
+  return { out, other, miss };
 }
 function mixCard(ws) {
   const mix = mixFor(ws); const head = `<div class="chead"><h3>Task mix</h3><span class="lab">${ws === mondayOf(today()) ? 'this week' : 'week of ' + fmtShort(ws)}</span></div>`;
   if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Paste your scaffold calculator's results to see if you've planned enough of each type of task.</p><div class="row"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button></div></section>`;
-  const { out } = mixTally(ws, mix);
+  const { out, other, miss } = mixTally(ws, mix);
   const row = r => { const x = out.get(r); const gap = r.min - x.plan;
     return `<div class="field" style="gap:3px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span class="small">${secPill(r.sec)} ${esc(r.name)}</span><span class="small" style="white-space:nowrap;font-variant-numeric:tabular-nums">${fmtMin(x.plan)} <span class="muted">/ ${fmtMin(r.min)}</span></span></div><div class="bar"><i style="width:${r.min ? Math.min(100, x.plan / r.min * 100) : 0}%;background:var(--${r.sec.toLowerCase()})"></i></div>${gap > 15 ? `<span class="small over">plan ${fmtMin(gap)} more</span>` : ''}</div>`; };
   const T = today(), di = diffDays(ws, T), dt = di >= 0 && di < 7 ? mix.days[DAYN[di]] : null;
   const opt = [['math', 'tasks with “maths” in the name'], ...GLISTS.map(([k, n]) => [k, n + ' list'])];
   return `<section class="card flat">${head}
     ${mix.rows.map(row).join('')}
+    ${['S1', 'S2', 'S3'].filter(k => other[k].plan).map(k => `<p class="small muted">${secPill(k)} ${fmtMin(other[k].plan)} on other ${k} work (not one of the calculator's types)</p>`).join('')}
+    ${miss.length ? `<div class="field" style="gap:4px"><span class="small over"><b>${miss.length} task${miss.length > 1 ? 's' : ''} not counted.</b> Tap to fix:</span><ul class="small" style="margin:0;padding-left:18px">${miss.slice(0, 8).map(x => `<li><button class="link" data-act="edit" data-id="${x.t.id}">${esc(x.t.title)}</button> <span class="muted">· ${x.why}</span></li>`).join('')}</ul>${miss.length > 8 ? `<span class="small muted">+ ${miss.length - 8} more</span>` : ''}</div>` : ''}
     ${dt ? `<p class="small"><b>Today:</b> ${['S1', 'S2', 'S3'].filter(s => dt[s]).map(s => `${s} ${fmtMin(dt[s])}`).join(' · ')}</p>` : ''}
     <details class="small"><summary class="muted" style="cursor:pointer">How this counts · change</summary>
       <p class="muted">Each line adds up the time estimates of this week's tasks of that type and section.</p>
@@ -1769,7 +1778,7 @@ function scaffoldSheet() {
   const mk = S.core.mistakes.filter(m => m.date >= last && m.date <= addDays(last, 6)).length;
   const q = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const sg = secGoalsFor(ws); const up = upcomingKeys(21);
-  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}<input type="number" min="0" max="60" step="0.5" class="in" style="width:62px;padding:4px 6px" value="${sg[s] ?? ''}" placeholder="–" data-ch="gSecGoal" data-ws="${ws}" data-s="${s}" aria-label="${s} hours">`).join('')}<span class="muted">h</span></div><div class="row small"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<button class="btn sm" data-act="impOpen">Plan my week</button>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
+  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}${hmIn(sg[s] ?? '', 'gSecGoal', `data-ws="${ws}" data-s="${s}"`, s)}`).join(' ')}</div><div class="row small"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<button class="btn sm" data-act="impOpen">Plan my week</button>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
   openSheet(sheetHead('Weekly Scaffold', `<span class="lab">${n}/${SCAF.length}</span>`) + `
     <p class="small muted">For the week of <b>${fmtLong(ws)}</b>. Your course treats this as non-negotiable before each week starts.</p>
@@ -2671,12 +2680,12 @@ function importPreview() {
     ${(() => { const g2 = S.core.settings.gamsat; const hits = [[g2.s2Date, 'Section II'], [g2.date, 'Sections I + III']].filter(([d]) => d && d >= ws && d <= addDays(ws, 6)); return hits.length ? `<p class="small over"><b>Your real ${hits.map(h => h[1] + ' (' + fmtShort(h[0]) + ')').join(' and ')} falls in this week.</b> Untick any mocks or heavy practice here, since this should be a taper week.</p>` : ''; })()}
     ${w.mismatch ? `<p class="small over">Your doc says this week starts “${esc(w.dateText)}”. Going by the week number, I've used ${fmt(ws, { day: 'numeric', month: 'short', year: 'numeric' })}. You may want to fix the date in the doc.</p>` : ''}
     <label class="row small"><input type="checkbox" id="imp-goal" ${IMP.setGoal ? 'checked' : ''} data-ch="impGoal"> Set this week's study goal to <input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:4px 8px" value="${IMP.hpw ?? ''}" data-ch="impHpw"> hours ${IMP.hpw == null ? '<span class="muted">(no HPW in the doc)</span>' : ''}</label>
-    <div class="row small"><span>Section goals this week:</span>${['S1', 'S2', 'S3'].map(k => `<span class="secpill ${k}">${k}</span><input type="number" min="0" max="60" step="0.5" class="in" style="width:64px;padding:4px 6px" value="${(IMP.sec || {})[k] ?? ''}" placeholder="–" data-ch="impSec" data-s="${k}" aria-label="${k} hours">`).join('')}<span class="muted">h (optional, from your calculator)</span></div>
+    <div class="row small"><span>Section goals this week:</span>${['S1', 'S2', 'S3'].map(k => `<span class="secpill ${k}">${k}</span>${hmIn((IMP.sec || {})[k] ?? '', 'impSec', `data-s="${k}"`, k)}`).join(' ')}<span class="muted">(optional, from your calculator)</span></div>
     <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" style="margin-top:3px" ${IMP.auto !== false ? 'checked' : ''} data-ch="impAuto"> <span><b>Pick days &amp; times for me.</b> Off: tasks without a set day come in with no date, ready to schedule when you choose.</span></label>
     <label class="row small" style="flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" style="margin-top:3px" ${IMP.due !== false ? 'checked' : ''} data-ch="impDue"> <span>Undated tasks go <b>overdue if not done by Sunday</b> (end of this plan week)</span></label>
     <label class="row small" ${IMP.auto === false ? 'hidden' : ''}><input type="checkbox" ${IMP.block ? 'checked' : ''} data-ch="impBlock"> Block time for study tasks in my free time (${pad(S.core.settings.dayStart)}:00–${pad(S.core.settings.dayEnd)}:00)</label>
     ${already ? `<label class="row small"><input type="checkbox" ${IMP.replace ? 'checked' : ''} data-ch="impReplace"> Replace what I imported for this week before (keeps anything you've ticked off)</label>` : ''}
-    <p class="small">${fmtMin(studyMin)} of study planned${(() => { const ss = ['S1', 'S2', 'S3'].reduce((a, k) => a + (+(IMP.sec || {})[k] || 0), 0); return ss ? ` against ${ss}h of section goals` : IMP.hpw ? ` against a ${IMP.hpw}h goal` : ''; })()}${unplaced ? ` · <span class="over">${unplaced} task${unplaced > 1 ? 's' : ''} didn't fit in free time and will be added without a time block</span>` : ''}.</p></div>
+    <p class="small">${fmtMin(studyMin)} of study planned${(() => { const ss = ['S1', 'S2', 'S3'].reduce((a, k) => a + (+(IMP.sec || {})[k] || 0), 0); return ss ? ` against ${fmtMin(Math.round(ss * 60))} of section goals` : IMP.hpw ? ` against a ${IMP.hpw}h goal` : ''; })()}${unplaced ? ` · <span class="over">${unplaced} task${unplaced > 1 ? 's' : ''} didn't fit in free time and will be added without a time block</span>` : ''}.</p></div>
     ${groups.map(gname => { const rs = IMP.rows.filter(r => r.group === gname); if (!rs.length) return '';
       return `<div class="field" style="gap:4px"><span class="lab">${gname}${gname === 'Do if time' ? ' · tick the ones you want' : gname === 'Left over' ? ' · unticked in an earlier week · tick to do them this week · <button class="link" data-act="carryClear">forget these</button>' : ''}</span><div class="table-wrap"><table class="tbl"><tbody>${rs.map(r => {
         const when = r.kind === 'block' ? `${r.s}–${r.e}` : r.kind === 'event' ? 'all day' : undated(r) ? 'no date' : P.times[r.id] ? `${P.times[r.id][0]}–${P.times[r.id][1]}` : r.est ? 'no slot' : '';
@@ -3260,8 +3269,8 @@ const CH = {
   mkSec: el => { document.querySelectorAll('#sheet [data-secf]').forEach(d => d.hidden = d.dataset.secf !== el.value); },
   drS: el => { document.querySelectorAll('#sheet [data-secf]').forEach(d => d.hidden = d.dataset.secf !== el.value); },
   mixMatch: el => { const m = mixFor(el.dataset.ws); if (!m) return; m.rows[+el.dataset.i].match = el.value; commit('core'); },
-  gSecGoal: el => { const g = S.core.settings.gamsat; g.secGoals = g.secGoals || {}; const cur = g.secGoals[el.dataset.ws] = g.secGoals[el.dataset.ws] || {}; cur[el.dataset.s] = el.value === '' ? '' : clamp(+el.value, 0, 60); if (el.closest('#sheet')) { touch('core'); pendingRender = true; } else commit('core'); },
-  impSec: el => { IMP.sec = IMP.sec || {}; IMP.sec[el.dataset.s] = el.value === '' ? '' : clamp(+el.value, 0, 60); shareMinutes(); importSheet(); },
+  gSecGoal: el => { const g = S.core.settings.gamsat; g.secGoals = g.secGoals || {}; const cur = g.secGoals[el.dataset.ws] = g.secGoals[el.dataset.ws] || {}; const v = hmVal(el); cur[el.dataset.s] = v === '' ? '' : clamp(v, 0, 60); if (el.closest('#sheet')) { touch('core'); pendingRender = true; } else commit('core'); },
+  impSec: el => { IMP.sec = IMP.sec || {}; const v = hmVal(el); IMP.sec[el.dataset.s] = v === '' ? '' : clamp(v, 0, 60); shareMinutes(); importSheet(); },
   pickDay: el => { if (el.value) { UI.date = el.value; render(); } },
   sleep: el => { const d = day(UI.date, true); d.sleep = el.value === '' ? undefined : clamp(+el.value, 0, 16); delete d.exW; touch(dayKey(UI.date)); },
   intention: el => { const d = day(UI.date, true); d.intention = el.value; touch(dayKey(UI.date)); },
