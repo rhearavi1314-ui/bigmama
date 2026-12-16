@@ -507,7 +507,7 @@ const FONTS = {
   modern: { name: 'Modern', d: "'Bricolage Grotesque', system-ui, sans-serif" },
 };
 const SECS = { S1: 'Reasoning in Humanities & Social Sciences', S2: 'Written Communication', S3: 'Reasoning in Biological & Physical Sciences' };
-const CARDS = { top3: 'Top 3 priorities', todo: 'To-do list', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', gamsat: 'GAMSAT', projects: 'Projects', reflect: 'Reflection' };
+const CARDS = { top3: 'Top 3 priorities', todo: 'To-do list', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', gamsat: 'GAMSAT', reflect: 'Reflection' };
 const REPEATS = { '': 'Does not repeat', daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', fortnightly: 'Every 2 weeks', monthly: 'Every month' };
 const parseEvery = r => { const m = /^every:(\d+):(day|week|month)$/.exec(r || ''); return m ? { n: +m[1], u: m[2] } : null; };
 const repLabel = r => { const c = parseEvery(r); return c ? `Every ${c.n === 1 ? '' : c.n + ' '}${c.u}${c.n === 1 ? '' : 's'}` : (REPEATS[r] || ''); };
@@ -905,7 +905,7 @@ function applyLook() {
 
 /* ============================== shell ============================== */
 const NAV = [
-  ['Plan', [['routine', 'My routine'], ['today', 'Today'], ['plan', 'Week & month'], ['tasks', 'Tasks'], ['projects', 'Projects']]],
+  ['Plan', [['routine', 'My routine'], ['today', 'Today'], ['plan', 'Week & month'], ['tasks', 'Tasks']]],
   ['Study', [['gamsat', 'GAMSAT'], ['med', 'Med school']]],
   ['Grow', [['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness']]],
   ['You', [['settings', 'Customise']]],
@@ -926,6 +926,7 @@ function renderSide() {
 function render() {
   if (!S.core) return;
   applyLook(); renderSide();
+  if (UI.view === 'projects') UI.view = 'today';
   const v = VIEWS[UI.view] || VIEWS.today;
   $('#main').innerHTML = `<div class="wrap">${v()}</div>`;
   afterRender();
@@ -2591,7 +2592,7 @@ function taskSheet(id) {
     <div class="field"><span class="lab">Time estimate (min)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
-    <div class="field" style="grid-column:1/-1"><span class="lab">Project</span><select class="in" data-ch="tf" data-f="projectId" data-id="${id}"><option value="">None</option>${S.core.projects.map(p => `<option value="${p.id}" ${t.projectId === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div></div>
+    </div>
     <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
       <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>
       
@@ -2683,7 +2684,7 @@ function logStudySheet() {
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="logStudySave">Log it</button></div>`);
 }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week & month'], ['projects', 'Projects'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week & month'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
