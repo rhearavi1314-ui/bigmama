@@ -1585,25 +1585,24 @@ function mixTally(ws, mix) {
 }
 function mixCard(ws) {
   const mix = mixFor(ws); const head = `<div class="chead"><h3>Task mix</h3><span class="lab">${ws === mondayOf(today()) ? 'this week' : 'week of ' + fmtShort(ws)}</span></div>`;
-  if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Paste your scaffold calculator's summary and this shows, for each type of task, how much you've planned and done against what it asks for.</p><div class="row"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator summary</button></div></section>`;
-  const { out, other } = mixTally(ws, mix); const opt = [['math', 'any task with “maths” in it'], ...GLISTS.map(([k, n]) => [k, n + ' list'])];
-  const bar = (v, tgt, c) => `<div class="bar"><i style="width:${tgt ? Math.min(100, v / tgt * 100) : 0}%;background:var(--${c})"></i></div>`;
-  const row = r => { const x = out.get(r); const gap = r.min - x.plan; const st = !r.min ? '' : gap > 15 ? `<span class="over">${fmtMin(gap)} not planned yet</span>` : gap < -30 ? `<span class="muted">${fmtMin(-gap)} over</span>` : '<span style="color:var(--good)">planned ✓</span>';
-    return `<div class="field" style="gap:3px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span class="small" style="min-width:0"><b>${esc(r.name)}</b></span><span class="small muted" style="white-space:nowrap;font-variant-numeric:tabular-nums">planned ${fmtMin(x.plan)} · done ${fmtMin(x.done)} / <b>${fmtMin(r.min)}</b></span></div>${bar(x.plan, r.min, r.sec.toLowerCase())}<div class="row small" style="justify-content:space-between;gap:8px">${st}<label class="muted" style="display:flex;gap:4px;align-items:center">counts <select class="in" style="padding:2px 22px 2px 6px;font-size:12px" data-ch="mixMatch" data-ws="${ws}" data-i="${mix.rows.indexOf(r)}">${opt.map(([k, n]) => `<option value="${k}" ${r.match === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></div>`; };
-  const secs = ['S1', 'S2', 'S3'].filter(k => mix.rows.some(r => r.sec === k));
-  const T = today(), di = diffDays(ws, T), dn = di >= 0 && di < 7 ? DAYN[di] : null;
-  const dayRows = DAYN.map((d, i) => [d, i]).filter(([d]) => mix.days[d]);
-  const dayPlan = (i, s) => S.tasks.list.filter(t => isGamsat(t) && !t.skipped && t.date === addDays(ws, i) && secOf(t) === s).reduce((m, t) => m + fullEst(t), 0);
+  if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Paste your scaffold calculator's results to see if you've planned enough of each type of task.</p><div class="row"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button></div></section>`;
+  const { out } = mixTally(ws, mix);
+  const row = r => { const x = out.get(r); const gap = r.min - x.plan;
+    return `<div class="field" style="gap:3px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span class="small">${secPill(r.sec)} ${esc(r.name)}</span><span class="small" style="white-space:nowrap;font-variant-numeric:tabular-nums">${fmtMin(x.plan)} <span class="muted">/ ${fmtMin(r.min)}</span></span></div><div class="bar"><i style="width:${r.min ? Math.min(100, x.plan / r.min * 100) : 0}%;background:var(--${r.sec.toLowerCase()})"></i></div>${gap > 15 ? `<span class="small over">plan ${fmtMin(gap)} more</span>` : ''}</div>`; };
+  const T = today(), di = diffDays(ws, T), dt = di >= 0 && di < 7 ? mix.days[DAYN[di]] : null;
+  const opt = [['math', 'tasks with “maths” in the name'], ...GLISTS.map(([k, n]) => [k, n + ' list'])];
   return `<section class="card flat">${head}
-    <p class="small muted">Planned = time estimates on this week's tasks (dated this week, or imported or due this week). Tasks need a section and an estimate to count.</p>
-    ${secs.map(k => `<div class="field" style="gap:8px"><span class="lab">${secPill(k)} ${SECS[k]} · ${fmtMin(mix.tot[k] || 0)}</span>${mix.rows.filter(r => r.sec === k).map(row).join('')}${other[k].plan ? `<span class="small muted">+ ${fmtMin(other[k].plan)} of other ${k} tasks that don't fit these types</span>` : ''}</div>`).join('')}
-    ${dayRows.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th><th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>${dayRows.map(([d, i]) => `<tr${d === dn ? ' style="font-weight:600"' : ''}><td>${d}${d === dn ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(s => { const tg = mix.days[d][s], pl = dayPlan(i, s); return `<td><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><p class="small muted">Each day: planned / the calculator's target. Red = under by more than 15 min.</p>` : ''}
-    <div class="row"><button class="link" data-act="mixOpen" data-ws="${ws}">Paste a new summary</button><button class="link" data-act="mixClear" data-ws="${ws}">Clear</button></div></section>`;
+    ${mix.rows.map(row).join('')}
+    ${dt ? `<p class="small"><b>Today:</b> ${['S1', 'S2', 'S3'].filter(s => dt[s]).map(s => `${s} ${fmtMin(dt[s])}`).join(' · ')}</p>` : ''}
+    <details class="small"><summary class="muted" style="cursor:pointer">How this counts · change</summary>
+      <p class="muted">Each line adds up the time estimates of this week's tasks of that type and section.</p>
+      ${mix.rows.map((r, i) => `<label class="row" style="justify-content:space-between;gap:8px"><span>${r.sec} ${esc(r.name)}</span><select class="in" style="padding:2px 22px 2px 6px;font-size:12px;width:auto" data-ch="mixMatch" data-ws="${ws}" data-i="${i}">${opt.map(([k, n]) => `<option value="${k}" ${r.match === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}
+      <div class="row"><button class="link" data-act="mixOpen" data-ws="${ws}">Paste new results</button><button class="link" data-act="mixClear" data-ws="${ws}">Clear</button></div></details></section>`;
 }
 function mixSheet(ws) {
   ws = ws || mixWeek();
-  openSheet(sheetHead('Paste calculator summary') + `
-    <p class="small muted">On the scaffold calculator's results, select everything from the S1/S2/S3 boxes down to the day distribution, copy it, and paste it here. It sets your section hours, your hours for each type of task and each day's targets for the week.</p>
+  openSheet(sheetHead('Paste calculator results') + `
+    <p class="small muted">On the calculator's results page: select all, copy, paste here.</p>
     <div class="field"><span class="lab">Week starting (Monday)</span><input type="date" class="in" id="mix-ws" value="${ws}"></div>
     <textarea class="in" id="mix-text" rows="9" placeholder="Section 1&#10;5h 20m&#10;Practice questions&#10;All S1 time in Phase 1&#10;5h 20m&#10;Section 2 …"></textarea>
     <p class="small" id="mix-msg"></p>
@@ -1770,7 +1769,7 @@ function scaffoldSheet() {
   const mk = S.core.mistakes.filter(m => m.date >= last && m.date <= addDays(last, 6)).length;
   const q = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const sg = secGoalsFor(ws); const up = upcomingKeys(21);
-  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}<input type="number" min="0" max="60" step="0.5" class="in" style="width:62px;padding:4px 6px" value="${sg[s] ?? ''}" placeholder="–" data-ch="gSecGoal" data-ws="${ws}" data-s="${s}" aria-label="${s} hours">`).join('')}<span class="muted">h</span></div><div class="row small"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator summary</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<button class="btn sm" data-act="impOpen">Plan my week</button>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
+  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}<input type="number" min="0" max="60" step="0.5" class="in" style="width:62px;padding:4px 6px" value="${sg[s] ?? ''}" placeholder="–" data-ch="gSecGoal" data-ws="${ws}" data-s="${s}" aria-label="${s} hours">`).join('')}<span class="muted">h</span></div><div class="row small"><button class="btn sm" data-act="mixOpen" data-ws="${ws}">Paste calculator results</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<button class="btn sm" data-act="impOpen">Plan my week</button>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
   openSheet(sheetHead('Weekly Scaffold', `<span class="lab">${n}/${SCAF.length}</span>`) + `
     <p class="small muted">For the week of <b>${fmtLong(ws)}</b>. Your course treats this as non-negotiable before each week starts.</p>
