@@ -1108,19 +1108,27 @@ function vTasks() {
   const T = today(), all = S.tasks.list;
   const f = UI.taskFilter, q = UI.taskQ.toLowerCase(), cf = UI.taskCat;
   const match = t => (!cf || t.cat === cf || (cf === '_gamsat' && isGamsat(t))) && (!q || t.title.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q));
+  const slotted = new Set(); for (const m of Object.values(S.months)) for (const dd of Object.values(m.days || {})) for (const b of (dd.blocks || [])) if (b.taskId) slotted.add(b.taskId);
   const groups = {
     overdue: all.filter(t => isLate(t, T)),
     today: all.filter(t => t.date === T),
+    unsched: all.filter(t => !t.done && !t.skipped && !slotted.has(t.id)),
     upcoming: all.filter(t => !t.done && t.date && t.date > T),
     someday: all.filter(t => !t.done && !t.date),
     orphans: orphans(),
     done: all.filter(did).sort((a, b) => b.doneAt - a.doneAt).slice(0, 80),
     skipped: all.filter(t => t.skipped).sort((a, b) => (b.skippedAt || 0) - (a.skippedAt || 0)).slice(0, 80),
   };
-  const labels = { overdue: 'Overdue', today: 'Today', upcoming: 'Upcoming', someday: 'No date', done: 'Done', skipped: 'Skipped' }; if (f === 'orphans' && !groups.orphans.length) UI.taskFilter = 'overdue';
+  const labels = { overdue: 'Overdue', today: 'Due today', unsched: 'Unscheduled', upcoming: 'Upcoming', someday: 'No date', done: 'Done', skipped: 'Skipped' }; if (f === 'orphans' && !groups.orphans.length) UI.taskFilter = 'overdue';
   let list = groups[f].filter(match);
   let body;
-  if (f === 'someday') {
+  if (f === 'today') {
+    const rows = l => `<ul class="tasks">${sortTasks(l).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)), dn = list.filter(t => t.done);
+    body = [[un, 'Not scheduled yet (no time)'], [sc, 'Scheduled (has a time)'], [dn, 'Done']].filter(([l]) => l.length).map(([l, h]) => `<div class="field" style="gap:2px"><span class="lab">${h} · ${l.length}</span>${rows(l)}</div>`).join('') || '<p class="empty">Nothing due today.</p>';
+  } else if (f === 'unsched') {
+    const by = {}; for (const t of sortTasks(list)) { const k = !t.date ? 'z' : t.date < T ? 'a' : t.date; (by[k] = by[k] || []).push(t); }
+    body = `<p class="small muted">Tasks without a time slot yet, whether they have a date or not. Drag them onto the calendar in Week &amp; month to give them a time.</p>` + Object.keys(by).sort().map(k => `<div class="field" style="gap:2px"><span class="lab">${k === 'a' ? 'Overdue' : k === 'z' ? 'No date' : k === T ? 'Today' : fmt(k, { weekday: 'short', day: 'numeric', month: 'short' })} · ${by[k].length}</span><ul class="tasks">${by[k].map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">Everything has a time slot.</p>';
+  } else if (f === 'someday') {
     const L = bySec(list); const groupsS = ['S1', 'S2', 'S3', 'All', ''].map(k => [k, L.filter(t => secOf(t) === k)]).filter(([, l]) => l.length);
     body = groupsS.map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${l.map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No undated tasks.</p>';
   } else if (f === 'upcoming') {
