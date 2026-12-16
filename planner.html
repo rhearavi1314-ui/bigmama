@@ -1556,7 +1556,7 @@ function parseMix(text) {
     if (sm) { cur = 'S' + sm[1]; pending = ''; if (isDur(sm[2] || '')) res.tot[cur] = durMin(sm[2]); continue; }
     if (!cur) continue;
     if (isDur(l)) { if (pending) { res.rows.push({ sec: cur, name: pending, min: durMin(l) }); pending = ''; } else if (res.tot[cur] == null && !res.rows.some(r => r.sec === cur)) res.tot[cur] = durMin(l); continue; }
-    if (/of S[123] hours|time in phase|% of study|of study time/i.test(l)) continue;
+    if (/of S[123] hours|time in phase|% of|of study time|\d\s*\/\s*\d|\bof (the )?(S[123]|study|maths|science|section)\b/i.test(l)) continue;
     const tail = l.match(/^(.*?[A-Za-z)].*?)\s+(\d+\s*h(?:\s*\d+\s*m)?|\d+\s*m)$/);
     if (tail && !/^Section/i.test(tail[1])) { res.rows.push({ sec: cur, name: tail[1].replace(/\s+/g, ' '), min: durMin(tail[2]) }); pending = ''; continue; }
     pending = l;
@@ -1613,8 +1613,8 @@ function mixSheet(ws) {
   openSheet(sheetHead('Paste calculator results') + `
     <p class="small muted">On the calculator's results page: select all, copy, paste here.</p>
     <div class="field"><span class="lab">Week starting (Monday)</span><input type="date" class="in" id="mix-ws" value="${ws}"></div>
-    <textarea class="in" id="mix-text" rows="9" placeholder="Section 1&#10;5h 20m&#10;Practice questions&#10;All S1 time in Phase 1&#10;5h 20m&#10;Section 2 …"></textarea>
-    <p class="small" id="mix-msg"></p>
+    <textarea class="in" id="mix-text" data-inp="mixPrev" rows="9" placeholder="Section 1&#10;5h 20m&#10;Practice questions&#10;All S1 time in Phase 1&#10;5h 20m&#10;Section 2 …"></textarea>
+    <div class="small" id="mix-msg"></div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="mixSave">Use these targets</button></div>`);
 }
 
@@ -3115,7 +3115,7 @@ const ACT = {
   mixSave: () => {
     const ws = mondayOf(val('mix-ws') || mixWeek()); const r = parseMix(val('mix-text'));
     if (!r.rows.length) { $('#mix-msg').className = 'small over'; $('#mix-msg').textContent = "I couldn't find any “Section 1 / 2 / 3” task types in that. Copy from the S1/S2/S3 boxes down to the day distribution and try again."; return; }
-    const g = S.core.settings.gamsat; g.mix = g.mix || {}; g.mix[ws] = r;
+    const g = S.core.settings.gamsat; g.mix = g.mix || {}; r.raw = String(val('mix-text')).slice(0, 20000); g.mix[ws] = r;
     g.secGoals = g.secGoals || {}; const cur = g.secGoals[ws] = g.secGoals[ws] || {}; ['S1', 'S2', 'S3'].forEach(k => { if (r.tot[k] != null) cur[k] = Math.round(r.tot[k] / 60 * 100) / 100; });
     touch('core'); closeSheet(); render(); toast(`Targets set: ${r.rows.length} task types${Object.keys(r.days).length ? ', ' + Object.keys(r.days).length + ' days' : ''}`);
   },
@@ -3322,6 +3322,8 @@ const INP = {
   weekly: el => { const d = day(el.dataset.date, true); d.weekly = d.weekly || {}; d.weekly[el.dataset.k] = el.value; touch(dayKey(el.dataset.date)); autosize(el); },
   tnotes: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (t) { t.notes = el.value; touch('tasks'); } },
   projNotes: el => { const p = S.core.projects.find(x => x.id === el.dataset.id); if (p) { p.notes = el.value; touch('core'); } },
+  mixPrev: el => { const r = parseMix(el.value); const m = $('#mix-msg'); if (!m) return; m.className = 'small';
+    m.innerHTML = el.value.trim() ? (r.rows.length ? `<b>It found:</b><ul style="margin:4px 0;padding-left:18px">${r.rows.map(x => `<li>${x.sec} ${esc(x.name)} · ${fmtMin(x.min)}</li>`).join('')}</ul>${Object.keys(r.days).length ? `<span class="muted">Days: ${Object.keys(r.days).join(', ')}</span>` : ''}<p class="muted">Anything missing or wrong? Save it anyway and tell Claude; it keeps a copy of what you pasted to fix the reader.</p>` : '<span class="over">Nothing found yet.</span>') : ''; },
   taskQ: el => { UI.taskQ = el.value; clearTimeout(INP._q); INP._q = setTimeout(() => { const pos = el.selectionStart; render(); const n = $('#task-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
 };
 let inpTimers = new WeakMap();
