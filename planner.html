@@ -535,7 +535,7 @@ function defaultSettings() {
 }
 function blankCore() {
   return { _u: Date.now(), settings: defaultSettings(),
-    cats: [{ id: 'gamsat', name: 'General', h: 30 }, ...GLISTS.map(([id, name, h]) => ({ id, name, h }))], lists2: true,
+    cats: [{ id: 'gamsat', name: 'General', h: 30 }, ...GLISTS.map(([id, name, h]) => ({ id, name, h }))], lists2: true, gOnly: true,
     habits: [], projects: [], recBlocks: [], scores: [], essays: [], topics: [], mistakes: [], drills: [], sdrills: [], ideas: [], schools: [], mmi: [] };
 }
 const EMPTY = Object.freeze({});
@@ -668,6 +668,8 @@ function undate(t) {
 const secOf = t => t.sec || ((t.title.match(/\bS([123])\b/) || [])[1] ? 'S' + t.title.match(/\bS([123])\b/)[1] : '');
 const SEC_ORDER = { S1: 0, S2: 1, S3: 2, '': 3 };
 const bySec = list => sortTasks(list).sort((a, b) => SEC_ORDER[secOf(a)] - SEC_ORDER[secOf(b)]);
+/* a task's time: its own estimate, or what's left of its steps' estimates */
+const taskEst = t => t.est || (t.subs || []).filter(s => !s.done).reduce((m, s) => m + (+s.est || 0), 0);
 /* did = actually done (a skipped task is closed but not done) */
 const did = t => t.done && !t.skipped;
 function spawnNext(t) {
@@ -1001,16 +1003,16 @@ function taskRow(t, o = {}) {
   const subsDone = t.subs.filter(s => s.done).length;
   const proj = t.projectId && S.core.projects.find(p => p.id === t.projectId);
   const slot = taskSlot(t);
-  const meta = [t.skipped ? `<span class="due-chip">skipped${t.skipReason ? ' · ' + esc(t.skipReason) : ''}</span>` : '', slot && !t.done ? `<span title="Scheduled">⏱ ${slot}</span>` : '', t.td ? '<span title="Also in Todoist">↗ Todoist</span>' : '', catChip(t.cat), secPill(t.sec), od ? `<span class="over">${t.date ? `from ${fmtShort(t.date)}` : `was due ${fmtShort(t.due)}`}</span>` : '', t.due && !t.done && !(od && !t.date) ? `<span class="${t.date && t.date > t.due ? 'over' : ''}" title="Due by">due ${t.due === T ? 'today' : fmtShort(t.due)}</span>` : '', o.date && t.date && !od ? `<span>${t.date === T ? 'Today' : fmtShort(t.date)}</span>` : '', t.est ? `<span>${fmtMin(t.est)}</span>` : '',  t.repeat ? `<span title="${repLabel(t.repeat)}">↻ ${repLabel(t.repeat).replace('Every ', '')}</span>` : '', proj && !o.noProj ? `<span>▸ ${esc(proj.title)}</span>` : '', t.ex ? '<span class="ex">example</span>' : ''].join('');
+  const meta = [t.skipped ? `<span class="due-chip">skipped${t.skipReason ? ' · ' + esc(t.skipReason) : ''}</span>` : '', slot && !t.done ? `<span title="Scheduled">⏱ ${slot}</span>` : '', t.td ? '<span title="Also in Todoist">↗ Todoist</span>' : '', catChip(t.cat), secPill(t.sec), od ? `<span class="over">${t.date ? `from ${fmtShort(t.date)}` : `was due ${fmtShort(t.due)}`}</span>` : '', t.due && !t.done && !(od && !t.date) ? `<span class="${t.date && t.date > t.due ? 'over' : ''}" title="Due by">due ${t.due === T ? 'today' : fmtShort(t.due)}</span>` : '', o.date && t.date && !od ? `<span>${t.date === T ? 'Today' : fmtShort(t.date)}</span>` : '', taskEst(t) ? `<span title="${t.est ? 'Estimate' : 'From its steps'}">${fmtMin(taskEst(t))}</span>` : '',  t.repeat ? `<span title="${repLabel(t.repeat)}">↻ ${repLabel(t.repeat).replace('Every ', '')}</span>` : '', proj && !o.noProj ? `<span>▸ ${esc(proj.title)}</span>` : '', t.ex ? '<span class="ex">example</span>' : ''].join('');
   const open = UI.openSubs && UI.openSubs[t.id];
-  const subsHtml = open ? `<li class="subs"><ul>${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subTick" data-id="${t.id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><button class="star" data-act="subRm" data-id="${t.id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul><input class="in" placeholder="+ Add a step, press Enter" data-enter="subAddInline" data-id="${t.id}" id="sa-${t.id}"></li>` : '';
+  const subsHtml = open ? `<li class="subs"><ul>${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subTick" data-id="${t.id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span>${s.est ? `<span class="tmeta"><span>${fmtMin(s.est)}</span></span>` : ''}</span><button class="star" data-act="subRm" data-id="${t.id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul><input class="in" placeholder="+ Add a step, press Enter" data-enter="subAddInline" data-id="${t.id}" id="sa-${t.id}"></li>` : '';
   return `<li class="task ${t.done ? 'done' : ''} ${t.skipped ? 'skipped' : ''} pri${t.pri || 0}"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.skipped ? 'Restore (put back on your list)' : t.done ? 'Mark not done' : 'Mark done'}" title="${t.skipped ? 'Skipped · tap to restore' : ''}"></button><button class="tmain" data-act="edit" data-id="${t.id}"><span class="ttitle">${o.num ? '' : ''}${esc(t.title)}</span><span class="tmeta">${meta}</span></button>${t.subs.length || o.steps ? `<button class="subtog ${UI.openSubs && UI.openSubs[t.id] ? 'open' : ''}" data-act="subOpen" data-id="${t.id}" aria-expanded="${!!(UI.openSubs && UI.openSubs[t.id])}" title="Steps">${t.subs.length ? `${subsDone}/${t.subs.length}` : '+'}<span class="sr"> steps</span></button>` : ''}${o.star !== false ? `<button class="star ${t.top ? 'on' : ''}" data-act="star" data-id="${t.id}" aria-label="Top priority" title="Top 3">★</button>` : ''}</li>${subsHtml}`;
 }
 const CARD = {
   top3(D) {
     const tops = sortTasks(tasksOn(D).filter(t => t.top)).slice(0, 3);
     return `<section class="card"><div class="chead"><h3>Top 3</h3><span class="lab">priorities</span></div>
-      <ul class="tasks">${tops.map((t, i) => `<li class="task ${t.done ? 'done' : ''}"><span class="num">${i + 1}</span><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Done"></button><button class="tmain" data-act="edit" data-id="${t.id}"><span class="ttitle">${esc(t.title)}</span><span class="tmeta">${catChip(t.cat)}${secPill(t.sec)}${t.est ? `<span>${fmtMin(t.est)}</span>` : ''}${t.ex ? '<span class="ex">example</span>' : ''}</span></button><button class="star on" data-act="star" data-id="${t.id}" aria-label="Remove from top 3">★</button></li>`).join('')}</ul>
+      <ul class="tasks">${tops.map((t, i) => `<li class="task ${t.done ? 'done' : ''}"><span class="num">${i + 1}</span><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Done"></button><button class="tmain" data-act="edit" data-id="${t.id}"><span class="ttitle">${esc(t.title)}</span><span class="tmeta">${catChip(t.cat)}${secPill(t.sec)}${taskEst(t) ? `<span>${fmtMin(taskEst(t))}</span>` : ''}${t.ex ? '<span class="ex">example</span>' : ''}</span></button><button class="star on" data-act="star" data-id="${t.id}" aria-label="Remove from top 3">★</button></li>`).join('')}</ul>
       ${tops.length < 3 ? `<div class="addrow"><input class="in" id="top-add" placeholder="What matters most today?" data-enter="addTop"><button class="btn sm" data-act="addTop">Add</button></div>` : ''}
       ${!tops.length ? `<p class="small muted">Tip: star ★ any task to pin it here.</p>` : ''}</section>`;
   },
@@ -1190,7 +1192,7 @@ function vCalendar(days) {
   return `<div class="cal-wrap">
     <aside class="tray"><div class="chead"><b>To schedule</b><span class="small muted">${tray.length}</span></div>
       <div class="chip-row">${[['range', days.length === 1 ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
-      <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${c ? c.h : 260}" data-drag="task" data-id="${t.id}" data-dur="${t.est || 60}" data-act="pick" title="Drag onto the calendar">${secPill(t.sec)} ${esc(t.title)}<small>${t.date && t.date < T ? `<span class="over">from ${fmtShort(t.date)}</span> · ` : t.date && days.length > 1 ? fmt(t.date, { weekday: 'short' }) + ' · ' : ''}${fmtMin(t.est || 60)}</small></button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
+      <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${c ? c.h : 260}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar">${secPill(t.sec)} ${esc(t.title)}<small>${t.date && t.date < T ? `<span class="over">from ${fmtShort(t.date)}</span> · ` : t.date && days.length > 1 ? fmt(t.date, { weekday: 'short' }) + ' · ' : ''}${fmtMin(taskEst(t) || 60)}</small></button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
       <p class="small muted">${picked ? `<b>Now tap a time</b> on the calendar to place “${esc(picked.title.slice(0, 40))}”. <button class="link" data-act="pick" data-id="${picked.id}">Cancel</button>` : 'Drag a task onto a time. On a phone: tap a task, then tap a time. Tap an empty slot to add a block.'}</p></aside>
     <div class="cal" id="cal"><div class="cal-grid" style="--cols:${days.length};--minc:${days.length === 1 ? 200 : 84}px">
       <div class="cal-h gut"></div>${days.map(d => `<button class="cal-h ${d === T ? 'today' : ''}" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b> <span class="lab">${DOW[wd(d)]}</span>${(day(d).events || []).map(e => `<span class="ev" style="display:block;margin-top:3px">${esc(e.t)}</span>`).join('')}${S.core.projects.filter(p => p.due === d && !p.done).map(p => `<span class="due" style="display:block">Due: ${esc(p.title)}</span>`).join('')}</button>`).join('')}
@@ -1199,7 +1201,7 @@ function vCalendar(days) {
 }
 function scheduleTask(id, date, min) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
-  const dur = t.est || 60; const s = Math.max(0, Math.min(min, 24 * 60 - 15));
+  const dur = taskEst(t) || 60; const s = Math.max(0, Math.min(min, 24 * 60 - 15));
   for (const d of [t.date, date]) if (d) { const dd = day(d); if (dd.blocks && dd.blocks.some(b => b.taskId === id)) { dd.blocks = dd.blocks.filter(b => b.taskId !== id); touch(dayKey(d)); } }
   const dd = day(date, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: toTime(s), e: toTime(Math.min(s + dur, 23 * 60 + 59)), t: t.title, cat: t.cat, taskId: t.id });
   if (t.date !== date) { t.date = date; touch('tasks'); }
@@ -2193,7 +2195,7 @@ function tdPicksToItems() {
     items.push({ tdId: id, tdAt: d, date: inWeek ? d : null, sec, cat: lc ? lc.id : '',
       title: `${sec && !new RegExp('^' + sec + '\\b', 'i').test(path[0] || x.content) ? sec + ' ' : ''}${sj ? sj + ': ' : ''}${[...path, x.content].join(' › ')}`,
       est: tdMins(x.duration) || desc.reduce((m, c) => m + tdMins(c.duration), 0),
-      steps: desc.map(c => ({ t: c.content, tdId: String(c.id) })) });
+      steps: desc.map(c => ({ t: c.content, tdId: String(c.id), est: tdMins(c.duration) })) });
   }
   return items;
 }
@@ -2231,7 +2233,7 @@ function tdSyncRows() {
 }
 function tdSoloAdd() {
   const items = tdPicksToItems(); let n = 0;
-  for (const it of items) { n++; S.tasks.list.push(newTask({ title: it.title, date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId })) })); }
+  for (const it of items) { n++; S.tasks.list.push(newTask({ title: it.title, date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
   touch('tasks'); closeSheet(); toast(`${n} added from Todoist${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
 }
 const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
@@ -2606,7 +2608,7 @@ function impCreate() {
     else if (r.kind === 'block') { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: r.s, e: r.e, t: r.title, cat: r.cat || '', imp: ws }); keys.add(dayKey(d)); nB++; }
     else {
       const t = newTask({ title: r.title, date: nd ? null : d, cat: r.study ? (r.cat || '') : (gamsatCat() ? gamsatCat().id : ''), sec: r.sec || '', est: r.est || 0, pri: r.pri || 0, imp: ws, due: nd && IMP.due !== false ? addDays(ws, 6) : null });
-      if (r.td) { if (tdLinked(r.td)) continue; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId })); }
+      if (r.td) { if (tdLinked(r.td)) continue; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
       S.tasks.list.push(t); nT++;
       if (!nd && P.times[r.id]) { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: P.times[r.id][0], e: P.times[r.id][1], t: r.title, cat: t.cat, imp: ws, taskId: t.id }); keys.add(dayKey(d)); nB++; }
     }
@@ -2643,11 +2645,11 @@ function taskSheet(id) {
     <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
     <div class="field"><span class="lab">Priority</span><select class="in" data-ch="tf" data-f="pri" data-id="${id}">${opt({ 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }, t.pri || 0)}</select></div>
-    <div class="field"><span class="lab">Time estimate (min)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
+    <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
     </div>
-    <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
+    <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><input type="number" min="0" step="5" class="in" style="width:72px;padding:3px 6px;flex:none" value="${s.est || ''}" placeholder="min" data-ch="subEst" data-id="${id}" data-s="${s.id}" aria-label="Minutes for this step"><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
       <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>
       
     <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
@@ -2656,7 +2658,7 @@ function taskSheet(id) {
     ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Remove from Todoist</button></div>`
       : `<button class="btn sm soft" style="align-self:flex-start" data-act="tdSend" data-id="${id}" ${TDX.busy || !t.date ? 'disabled' : ''}>${TDX.busy ? 'Sending…' : t.date ? `Send to Todoist${taskSlot(t) ? ` · ${fmtShort(t.date)} ${taskSlot(t)}` : ` · ${fmtShort(t.date)}, no time`}` : 'Send to Todoist (set a date first)'}</button>${S.core.settings.tdLayout ? `<span class="small muted">Goes to ${esc(tdDest(t, S.core.settings.tdLayout).label)}</span>` : ''}`}
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
-      return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(t.est || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
+      return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
     <div class="row" style="justify-content:space-between"><button class="btn danger" data-act="taskDel" data-id="${id}">Delete</button><div class="row"><button class="btn" data-act="taskTmr" data-id="${id}">Move to tomorrow</button><button class="btn pri" data-act="close">Done</button></div></div>`);
 }
 function blockSheet(date, id, rec, at) {
@@ -2909,7 +2911,7 @@ const ACT = {
   },
   schedToggle: el => { UI.schedOpen = UI.schedOpen === el.dataset.id ? null : el.dataset.id; taskSheet(el.dataset.id); if (UI.schedOpen) { const n = $('#tb-at'); if (n) n.focus(); } },
   taskUnblock: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const dd = day(t.date, true); dd.blocks = (dd.blocks || []).filter(b => b.taskId !== t.id); touch(dayKey(t.date)); taskSheet(t.id); toast('Unscheduled. The task stays on its day.'); },
-  taskBlock: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const d = t.date || today(); const s = val('tb-at'); if (!s) { toast('Pick a time first'); return; } UI.schedOpen = null; const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e: toTime(Math.min(toMin(s) + (t.est || 60), 23 * 60 + 59)), t: t.title, cat: t.cat, taskId: t.id }); if (!t.date) { t.date = d; touch('tasks'); } touch(dayKey(d)); taskSheet(t.id); toast(`Scheduled ${s} on ${fmtShort(d)}`); },
+  taskBlock: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const d = t.date || today(); const s = val('tb-at'); if (!s) { toast('Pick a time first'); return; } UI.schedOpen = null; const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e: toTime(Math.min(toMin(s) + (taskEst(t) || 60), 23 * 60 + 59)), t: t.title, cat: t.cat, taskId: t.id }); if (!t.date) { t.date = d; touch('tasks'); } touch(dayKey(d)); taskSheet(t.id); toast(`Scheduled ${s} on ${fmtShort(d)}`); },
   tdSend: el => tdSend(el.dataset.id), tdRemove: el => tdRemove(el.dataset.id),
   taskDel: el => { const dt = S.tasks.list.find(t => t.id === el.dataset.id); if (dt && dt.td) { const tid = dt.td.id, aid = dt.id; setTimeout(() => { if (!S.tasks.list.some(t => t.id === aid)) tdCall('delete-object', { type: 'task', id: tid }).catch(() => {}); }, 6000); } closeSheet(); withUndo('Task deleted', ['tasks'], () => { S.tasks.list = S.tasks.list.filter(t => t.id !== el.dataset.id); commit('tasks'); }); },
   taskTmr: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.date = addDays(t.date && t.date > today() ? t.date : today(), 1); touch('tasks'); closeSheet(); toast(`Moved to ${fmtShort(t.date)}`); },
@@ -3126,6 +3128,7 @@ const CH = {
   gWeekGoal: el => { const g = S.core.settings.gamsat; g.weekGoals = g.weekGoals || {}; g.weekGoals[el.dataset.ws] = clamp(+el.value || 0, 0, 80); commit('core'); },
   impOn: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.on = el.checked; shareMinutes(); importSheet(); },
   impDay: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.day = el.value === '' ? null : el.value === 'none' ? 'none' : +el.value; importSheet(); },
+  subEst: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.est = Math.max(0, Math.round(+el.value || 0)); touch('tasks'); pendingRender = true; },
   tdPick: el => { el.checked ? TDP.picked.add(el.dataset.id) : TDP.picked.delete(el.dataset.id); if (TDP.mode === 'imp') tdSyncRows(); tdRenderPicker(); },
   impAuto: el => { IMP.auto = el.checked; importSheet(); },
   impEst: el => { const r = IMP.rows.find(x => x.id === el.dataset.id); r.est = Math.max(0, +el.value || 0); r.estLocked = true; shareMinutes(); importSheet(); },
