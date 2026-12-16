@@ -1530,41 +1530,97 @@ function mixGuess(name) {
   if (/question|practice/.test(n)) return 'questions';
   return 'content';
 }
-const durMin = str => { const h = /(\d+)\s*h/.exec(str), m = /(\d+)\s*m/.exec(str); return (h ? +h[1] * 60 : 0) + (m ? +m[1] : 0); };
-const isDur = l => /^\d+\s*h(\s*\d+\s*m)?$|^\d+\s*m$/i.test(l.trim());
-/* split "4h 45m 50m 2h 25m" into [total, S1, S2, S3] so S1+S2+S3 = total */
+/* durations the way calculators write them: 1h 30m, 1.5h, 1 hr 30 mins, 2 hours, 45 min, 1:30 */
+const DUR_SRC = '(?<![A-Za-z\\d.])(?:(\\d+(?:\\.\\d+)?)\\s*(?:hours?|hrs?|h)(?:\\s*,?\\s*(?:and\\s*)?(\\d+)\\s*(?:minutes?|mins?|m))?|(\\d+)\\s*(?:minutes?|mins?|m))(?![a-z])';
+const durRe = () => new RegExp(DUR_SRC, 'gi');
+const durMin = str => { const s = String(str || '').trim(); const c = s.match(/^(\d{1,2}):([0-5]\d)$/); if (c) return +c[1] * 60 + +c[2]; let t = 0; for (const m of s.matchAll(durRe())) t += m[1] ? parseFloat(m[1]) * 60 + (+m[2] || 0) : +m[3]; return Math.round(t); };
+const durTrim = l => String(l || '').trim().replace(/^(?:about|approx\.?|~|≈)\s*/i, '').replace(/^[\s:=–—\-·|(]+|[\s:=–—\-·|)]+$/g, '');
+const isDur = l => { const s = durTrim(l); if (/^\d{1,2}:[0-5]\d$/.test(s)) return true; const m = [...s.matchAll(durRe())]; return m.length === 1 && m[0][0].length === s.length; };
+const DAY_RE = /^(Mon(?:day)?|Tue(?:s|sday)?|Wed(?:nesday)?|Thu(?:r|rs|rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?)\b\.?[\s:,|]*(?:[–—-]\s+(?=\d))?(.*)$/i;
+const dayKeyOf = s => s.slice(0, 1).toUpperCase() + s.slice(1, 3).toLowerCase();
+/* the numbers in one day's cells: "2h 30m 30m 1h 1h" → tokens; a dash or a lone 0 is an empty cell */
+function dayToks(seg) {
+  seg = String(seg || '').replace(/(^|\s)(?:[–—-]|0)(?=\s|$)/g, '$10m');
+  const out = []; const re = /(?<![A-Za-z\d.])(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)(?![a-z])|(?<![\d:])(\d{1,2}):([0-5]\d)(?![\d:])/gi; let m;
+  while ((m = re.exec(seg))) out.push(m[4] != null ? { v: +m[3] * 60 + +m[4], h: false } : /^h/i.test(m[2]) ? { v: parseFloat(m[1]) * 60, h: true } : { v: +m[1], h: false, m: true });
+  return out;
+}
+/* split a day's times into [total, S1, S2, S3]. "1h 30m" can be one cell or two, so try every grouping that uses all the
+   times and keep the one where the total (first or last column) matches S1+S2+S3. With three times, there's no total column. */
 function dayDurs(str) {
-  const tok = str.match(/\d+\s*[hm]/gi) || []; const out = [];
+  const tok = dayToks(str); if (!tok.length) return null; const cands = [];
   const go = (i, acc) => {
-    if (acc.length === 4) { if (i === tok.length && Math.abs(acc[0] - acc[1] - acc[2] - acc[3]) <= 5) out.push(acc.slice()); return; }
-    if (i >= tok.length || out.length) return;
-    const a = tok[i], v = durMin(a);
-    go(i + 1, [...acc, v]);
-    if (/h/i.test(a) && tok[i + 1] && /m/i.test(tok[i + 1])) go(i + 2, [...acc, v + durMin(tok[i + 1])]);
+    if (i === tok.length) { if (acc.length === 3 || acc.length === 4) cands.push(acc.slice()); return; }
+    if (acc.length === 4 || cands.length > 400) return;
+    go(i + 1, [...acc, tok[i].v]);
+    if (tok[i].h && tok[i + 1] && tok[i + 1].m && tok[i + 1].v < 60) go(i + 2, [...acc, tok[i].v + tok[i + 1].v]);
   };
   go(0, []);
-  if (out.length) return out[0];
-  const loose = (str.match(/\d+\s*h(?:\s*\d+\s*m)?|\d+\s*m/gi) || []).map(durMin); return loose.length >= 4 ? loose.slice(0, 4) : null;
+  let best = null, bs = Infinity;
+  for (const c of cands) { if (c.length !== 4) continue;
+    const a = Math.abs(c[0] - c[1] - c[2] - c[3]), z = Math.abs(c[3] - c[0] - c[1] - c[2]);
+    if (a < bs) { bs = a; best = c; } if (z < bs) { bs = z; best = [c[3], c[0], c[1], c[2]]; } }
+  if (best && bs <= Math.max(5, best[0] * 0.05)) return best;
+  const three = cands.find(c => c.length === 3); if (three) return [three[0] + three[1] + three[2], ...three];
+  /* nothing adds up: read "Xh Ym" as one time and take the first four */
+  const loose = []; for (let i = 0; i < tok.length; i++) { if (tok[i].h && tok[i + 1] && tok[i + 1].m && tok[i + 1].v < 60) { loose.push(tok[i].v + tok[i + 1].v); i++; } else loose.push(tok[i].v); }
+  return loose.length >= 4 ? loose.slice(0, 4) : loose.length === 3 ? [loose[0] + loose[1] + loose[2], ...loose] : null;
 }
+const MIX_SKIP = /of S[123] hours|time in phase|% of|of study time|\d\s*\/\s*\d|\bof (the )?(S[123]|study|maths|science|section)\b|^\(?\d+(?:\.\d+)?\s*%\)?$|^phase\s*\d+\b|^(task( type)?|type|hours?|time|share|percent(age)?|split|day|total|s1|s2|s3)$/i;
+const MIX_TITLE = /reason|written|communicat|humanit|social|science|biolog|physic|chemi|^(hours?|time|total|study|weekly|this week)\b/i;
 function parseMix(text) {
-  const lines = (text || '').replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean);
-  const res = { rows: [], tot: {}, days: {} }; let cur = '', pending = '', i = 0;
+  const lines = (text || '').replace(/\r/g, '').replace(/\u00a0/g, ' ').replace(/\s+[·•|;]\s+(?=(?:Section|S)\s*[123]\b)/gi, '\n').split('\n').map(l => l.trim()).filter(Boolean);
+  const res = { rows: [], tot: {}, days: {} }; let cur = '', cands = [], i = 0;
+  const clean = s => String(s || '').replace(/\(\s*\d+(?:\.\d+)?\s*%[^)]*\)|\b\d+(?:\.\d+)?\s*%(\s*of\s+(?:the\s+)?(?:S[123]|study|section|week)\w*(\s+(?:hours|time))?)?/gi, ' ').replace(/^[\s:=–—\-·|•*]+|[\s:=–—\-·|•*(]+$/g, '').replace(/\s+/g, ' ').trim();
+  const words = s => s.split(' ').length;
+  const pick = () => cands.length ? cands.reduce((a, b) => words(b) < words(a) ? b : a) : '';
+  const add = (name, min) => { name = clean(name); cands = []; if (!name) return false;
+    const ex = res.rows.find(r => r.sec === cur && r.name.toLowerCase() === name.toLowerCase());
+    if (ex) { ex.parts.push(min); ex.min += min; } else res.rows.push({ sec: cur, name, min, parts: [min] }); return true; };
+  const onDur = min => { const n = pick(); if (n) add(n, min); else if (res.tot[cur] == null && !res.rows.some(r => r.sec === cur)) res.tot[cur] = min; };
+  const tailRe = new RegExp('^(.*?[A-Za-z)].*?)[\\s:=–—|-]*(' + DUR_SRC.replace(/\((?!\?)/g, '(?:') + ')\\s*\\)?$', 'i');
   for (; i < lines.length; i++) {
     const l = lines[i];
-    if (/day distribution/i.test(l)) break;
-    const sm = l.match(/^Section\s*([123])\b\s*(.*)$/i);
-    if (sm) { cur = 'S' + sm[1]; pending = ''; if (isDur(sm[2] || '')) res.tot[cur] = durMin(sm[2]); continue; }
+    if (/day distribution|daily (breakdown|distribution|split|plan|schedule|hours|targets?|time)|per day|by day|each day|day[- ]by[- ]day/i.test(l)) { i++; break; }
+    const dm = l.match(DAY_RE); if (dm && (!dm[2] || dayToks(dm[2]).length >= 2 || /\b(Tue|Wed|Thu|Fri|Sat|Sun)/i.test(dm[2]))) break;
+    const sm = l.match(/^(?:Section|Sec\.?|S)\s*([123])(?![\d.%])[\s:·—–\-|)]*(.*)$/i);
+    if (sm) {
+      cur = 'S' + sm[1]; cands = []; const rest = sm[2].trim(); if (!rest) continue;
+      if (isDur(rest)) { res.tot[cur] = durMin(rest); continue; }
+      const tl = rest.match(tailRe), txt = clean(tl ? tl[1] : rest);
+      if (!txt || MIX_TITLE.test(txt)) { if (tl) res.tot[cur] = durMin(tl[2]); continue; }
+      if (tl) add(txt, durMin(tl[2])); else cands.push(txt);
+      continue;
+    }
     if (!cur) continue;
-    if (isDur(l)) { if (pending) { res.rows.push({ sec: cur, name: pending, min: durMin(l) }); pending = ''; } else if (res.tot[cur] == null && !res.rows.some(r => r.sec === cur)) res.tot[cur] = durMin(l); continue; }
-    if (/of S[123] hours|time in phase|% of|of study time|\d\s*\/\s*\d|\bof (the )?(S[123]|study|maths|science|section)\b/i.test(l)) continue;
-    const tail = l.match(/^(.*?[A-Za-z)].*?)\s+(\d+\s*h(?:\s*\d+\s*m)?|\d+\s*m)$/);
-    if (tail && !/^Section/i.test(tail[1])) { res.rows.push({ sec: cur, name: tail[1].replace(/\s+/g, ' '), min: durMin(tail[2]) }); pending = ''; continue; }
-    pending = l;
+    if (isDur(l)) { onDur(durMin(l)); continue; }
+    const tot = l.match(/^(?:section\s+|sub)?total\b(.*)$/i); if (tot) { if (res.tot[cur] == null && durMin(tot[1])) res.tot[cur] = durMin(tot[1]); continue; }
+    if (MIX_SKIP.test(l)) { const pre = clean(l.replace(/(\t|\s{2,}|\s+[–—(-]\s*|\s+)(\d+\s*\/\s*\d+|\d+(?:\.\d+)?\s*%|all\b).*$/i, '')); if (pre && pre !== clean(l) && /[A-Za-z]/.test(pre) && !MIX_SKIP.test(pre)) cands.push(pre); continue; }
+    const tail = l.match(tailRe);
+    if (tail) { if (!add(tail[1], durMin(tail[2]))) onDur(durMin(tail[2])); continue; }
+    const c = clean(l); if (c && /[A-Za-z]/.test(c)) cands.push(c);
   }
-  const rest = lines.slice(i + 1).join('\n');
-  const re = /\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b/gi; const hits = [...rest.matchAll(re)];
-  hits.forEach((h, k) => { const seg = rest.slice(h.index + h[0].length, k + 1 < hits.length ? hits[k + 1].index : undefined); const d = dayDurs(seg); if (d) res.days[h[1].slice(0, 1).toUpperCase() + h[1].slice(1, 3).toLowerCase()] = { tot: d[0], S1: d[1], S2: d[2], S3: d[3] }; });
-  res.rows.forEach(r => { r.match = mixGuess(r.name); });
+  /* a type listed twice with the same time (a summary repeated on the page) counts once if the section's total says so */
+  ['S1', 'S2', 'S3'].forEach(k => { const t = res.tot[k], rs = res.rows.filter(r => r.sec === k); if (t == null || rs.reduce((a, r) => a + r.min, 0) <= t + 5) return;
+    rs.forEach(r => { if (r.parts.length > 1 && r.parts.every(p => p === r.parts[0])) r.min = r.parts[0]; }); });
+  res.rows.forEach(r => { delete r.parts; r.name = r.name[0].toUpperCase() + r.name.slice(1); r.match = mixGuess(r.name); });
+  /* days: "Mon 2h 30m 1h 45m 45m" on one line, or each cell on its own line, or days across the top */
+  for (let j = i; j < lines.length; j++) {
+    const l = lines[j]; const across = (l.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\b/gi) || []);
+    if (across.length >= 3 && !dayToks(l).length) {
+      const ds = across.map(dayKeyOf); const cols = {};
+      for (let k = j + 1; k < lines.length; k++) { const m = lines[k].match(/^(Total|S\s*[123]|Section\s*[123])\b[\s:]*(.*)$/i); if (!m) { if (DAY_RE.test(lines[k])) break; continue; }
+        const key = /total/i.test(m[1]) ? 'tot' : 'S' + m[1].replace(/\D/g, '');
+        const cells = /\t|\s{2,}/.test(m[2]) ? m[2].split(/\t|\s{2,}/).map(c => dayToks(c).reduce((a, x) => a + x.v, 0)) : (() => { const tk = dayToks(m[2]), o = []; for (let q = 0; q < tk.length; q++) { if (tk[q].h && tk[q + 1] && tk[q + 1].m && tk[q + 1].v < 60) { o.push(tk[q].v + tk[q + 1].v); q++; } else o.push(tk[q].v); } return o; })();
+        if (cells.length === ds.length) cols[key] = cells; }
+      if (cols.S1 || cols.S2 || cols.S3) ds.forEach((d, q) => { const o = { S1: (cols.S1 || [])[q] || 0, S2: (cols.S2 || [])[q] || 0, S3: (cols.S3 || [])[q] || 0 }; o.tot = cols.tot ? cols.tot[q] : o.S1 + o.S2 + o.S3; res.days[d] = o; });
+      continue;
+    }
+    const dm = l.match(DAY_RE); if (!dm) continue;
+    let seg = dm[2] || '';
+    if (!dayToks(seg).length) for (let k = j + 1; k < lines.length && !DAY_RE.test(lines[k]) && (isDur(lines[k]) || /^([–—-]|0)$/.test(lines[k]) || (/\t/.test(lines[k]) && dayToks(lines[k]).length)); k++) seg += ' ' + lines[k];
+    const d = dayDurs(seg); if (d) res.days[dayKeyOf(dm[1])] = { tot: d[0], S1: d[1], S2: d[2], S3: d[3] };
+  }
   ['S1', 'S2', 'S3'].forEach(k => { if (res.tot[k] == null) { const m = res.rows.filter(r => r.sec === k).reduce((a, r) => a + r.min, 0); if (m) res.tot[k] = m; } });
   return res;
 }
@@ -1586,10 +1642,14 @@ function mixItems(ws) {
 const weekTasks = ws => mixItems(ws).map(x => x.t);
 function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
-  if (t.mtype) { const r = rows.find(x => x.name.toLowerCase() === t.mtype.toLowerCase()); if (r) return r; }
+  /* a picked type is its name, or "S3|name" when two sections have a type with the same name; otherwise prefer the task's own section */
+  if (t.mtype) { const sp = /^S[123]\|/.test(t.mtype), mn = (sp ? t.mtype.slice(3) : t.mtype).toLowerCase(); const hits = rows.filter(x => x.name.toLowerCase() === mn);
+    const r = (sp && hits.find(x => x.sec === t.mtype.slice(0, 2))) || hits.find(x => x.sec === secOf(t)) || hits[0]; if (r) return r; }
   const lc = cats().find(c => c.id === t.cat); const mathList = !!(lc && /math/i.test(lc.name));
   const sec = secOf(t) || (mathList ? 'S3' : ''); const rs = rows.filter(r => r.sec === sec);
-  return rs.find(r => r.match === 'math' && (mathList || /math/i.test(t.title + ' ' + (t.ctx || '')))) || rs.find(r => r.match !== 'math' && r.match === t.cat) || null;
+  /* two rows can share a list (e.g. "Maths content review" and "Maths skills practice"): pick the one whose name shares most words with the task */
+  const tw = new Set(((t.title || '') + ' ' + (t.ctx || '')).toLowerCase().match(/[a-z]{4,}/g) || []), best = list => list.length < 2 ? list[0] : list.map((r, i) => [(r.name.toLowerCase().match(/[a-z]{4,}/g) || []).filter(w => w !== 'maths' && (tw.has(w) || tw.has(w.replace(/s$/, '')) || [...tw].some(x => x.startsWith(w.slice(0, 5))))).length, -i, r]).sort((a, b) => b[0] - a[0] || b[1] - a[1])[0][2];
+  return best(rs.filter(r => r.match === 'math' && (mathList || /math/i.test(t.title + ' ' + (t.ctx || ''))))) || best(rs.filter(r => r.match !== 'math' && r.match === t.cat)) || null;
 }
 function mixTally(ws, mix) {
   const out = new Map(mix.rows.map(r => [r, { plan: 0, done: 0, n: 0 }])); const other = { S1: { plan: 0, done: 0 }, S2: { plan: 0, done: 0 }, S3: { plan: 0, done: 0 } };
@@ -1623,15 +1683,18 @@ function mixCard(ws) {
       return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const tg = mix.days[d][k] || 0, pl = dayPlan(i, k); return `<td style="white-space:nowrap"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span></td>`; }).join('')}</tr>`).join('')}</tbody></table></div><span class="small muted">Planned / target for each day. Red = more than 15 min short.</span>`; })()}
     <details class="small"><summary class="muted" style="cursor:pointer">How this counts · change</summary>
       <p class="muted">Each line adds up tasks with a time slot this week (the slot's length) plus tasks ticked off this week (their estimate). Unscheduled tasks don't count.</p>
-      ${mix.rows.map((r, i) => `<label class="row" style="justify-content:space-between;gap:8px"><span>${r.sec} ${esc(r.name)}</span><select class="in" style="padding:2px 22px 2px 6px;font-size:12px;width:auto" data-ch="mixMatch" data-ws="${ws}" data-i="${i}">${opt.map(([k, n]) => `<option value="${k}" ${r.match === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}
+      ${mix.rows.map((r, i) => `<label class="row" style="justify-content:space-between;gap:8px"><span>${r.sec} ${esc(r.name)}</span><select class="in" style="padding:2px 22px 2px 6px;font-size:12px;width:auto" data-ch="mixMatch" data-ws="${ws}" data-i="${i}">${opt.map(([k, n]) => `<option value="${k}" ${r.match === k ? 'selected' : ''}>${n}</option>`).join('')}${opt.some(([k]) => k === r.match) ? '' : '<option value="" selected>No list (pick one)</option>'}</select></label>`).join('')}
       <div class="row"><button class="link" data-act="mixOpen" data-ws="${ws}">Paste new results</button><button class="link" data-act="mixClear" data-ws="${ws}">Clear</button></div></details>
     <div class="row"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Edit targets</button></div></section>`;
 }
 /* the type a task counts towards: its own pick, else a guess from its list and section */
 function typeSel(t, mix, extra = '') {
-  const g = mix ? mixRowOf({ ...t, mtype: '' }, mix.rows) : null;
-  const names = [...new Set([...(mix ? mix.rows : []).map(r => r.name), ...(t.mtype && t.mtype !== '-' ? [t.mtype] : [])])];
-  return `<select class="in" style="width:auto;max-width:100%;padding:3px 24px 3px 8px;font-size:13px" data-ch="tf" data-f="mtype" data-id="${t.id}" ${extra} aria-label="Counts towards"><option value="" ${!t.mtype ? 'selected' : ''}>${g ? 'Auto: ' + esc(g.name) : 'Pick a type…'}</option>${names.map(n => `<option value="${esc(n)}" ${t.mtype && t.mtype.toLowerCase() === n.toLowerCase() ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="-" ${t.mtype === '-' ? 'selected' : ''}>Don't count</option></select>`;
+  const rows = mix ? mix.rows : []; const g = mix ? mixRowOf({ ...t, mtype: '' }, rows) : null;
+  const dup = r => rows.filter(x => x.name.toLowerCase() === r.name.toLowerCase()).length > 1, lab = r => dup(r) ? r.sec + ' ' + r.name : r.name;
+  const mn = (t.mtype || '').replace(/^S[123]\|/, '').toLowerCase(); const picked = t.mtype && t.mtype !== '-' && rows.some(r => r.name.toLowerCase() === mn) ? mixRowOf(t, rows) : null; const seen = new Set();
+  const opts = rows.filter(r => { const k = r.sec + '|' + r.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).map(r => `<option value="${esc(dup(r) ? r.sec + '|' + r.name : r.name)}" ${picked === r ? 'selected' : ''}>${esc(lab(r))}</option>`).join('');
+  const gone = t.mtype && t.mtype !== '-' && !picked ? `<option value="${esc(t.mtype)}" selected>${esc(t.mtype.replace(/^S[123]\|/, ''))} (not this week)</option>` : '';
+  return `<select class="in" style="width:auto;max-width:100%;padding:3px 24px 3px 8px;font-size:13px" data-ch="tf" data-f="mtype" data-id="${t.id}" ${extra} aria-label="Counts towards"><option value="" ${!t.mtype ? 'selected' : ''}>${g ? 'Auto: ' + esc(lab(g)) : 'Pick a type…'}</option>${opts}${gone}<option value="-" ${t.mtype === '-' ? 'selected' : ''}>Don't count</option></select>`;
 }
 const MIX_DEFAULT = [['S1', 'Practice questions'], ['S2', 'Essays'], ['S2', 'Essay plans'], ['S3', 'Content review'], ['S3', 'Maths']];
 let MIXE = null;
@@ -1639,7 +1702,7 @@ function mixEdit(ws) {
   ws = ws || mixWeek(); const g = S.core.settings.gamsat; const cur = mixFor(ws);
   if (!MIXE || MIXE.ws !== ws) { const prev = Object.keys(g.mix || {}).filter(k => k < ws).sort().pop();
     const src = cur ? cur.rows : prev ? g.mix[prev].rows : MIX_DEFAULT.map(([sec, name]) => ({ sec, name, min: 0 }));
-    MIXE = { ws, rows: src.map(r => ({ sec: r.sec, name: r.name, min: cur ? r.min : 0, match: r.match })), days: JSON.parse(JSON.stringify((cur && cur.days) || {})) }; }
+    MIXE = { ws, rows: src.map(r => ({ sec: r.sec, name: r.name, orig: r.name, min: cur ? r.min : 0, match: r.match })), days: JSON.parse(JSON.stringify((cur && cur.days) || {})) }; }
   openSheet(sheetHead('Task targets') + `
     <p class="small muted">Type the hours for each type of task from your calculator's results.</p>
     <div class="field"><span class="lab">Week starting (Monday)</span><input type="date" class="in" id="me-ws" value="${ws}" data-ch="meWs"></div>
@@ -1649,7 +1712,15 @@ function mixEdit(ws) {
       <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th style="padding:4px 2px"></th><th style="padding:4px 2px">Total</th><th style="padding:4px 2px">S1</th><th style="padding:4px 2px">S2</th><th style="padding:4px 2px">S3</th></tr></thead><tbody>${DAYN.map(d => { const v = MIXE.days[d] || {}; return `<tr><td style="padding:3px 2px">${d}</td>${['tot', 'S1', 'S2', 'S3'].map(k => `<td style="padding:3px 2px"><input class="in" id="me-d-${d}-${k}" style="width:100%;min-width:0;max-width:90px;padding:4px 5px;font-size:13px" value="${v[k] ? fmtMin(v[k]) : ''}" placeholder="–" aria-label="${d} ${k}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="meSave">Save targets</button></div>`);
 }
-const parseHM = v => { v = String(v || '').trim(); if (!v) return 0; if (/[hm]/i.test(v)) return durMin(v); const n = parseFloat(v); return isNaN(n) ? 0 : Math.round(n * 60); };
+/* a typed time: 1h 30m, 1.5h, 1:30, 45m; a bare number is hours up to 12 (1.5 = 1h 30m), minutes above that (45 = 45m) */
+/* share a number of minutes between keys in proportion to weights, in 5-minute steps where it divides evenly; never below 0 and always adds up */
+function splitBy(total, ks, wts) {
+  const step = total % 5 ? 1 : 5, units = Math.round(total / step), W = wts.reduce((a, x) => a + x, 0) || 1;
+  const raw = wts.map(x => units * x / W), base = raw.map(Math.floor); let left = units - base.reduce((a, x) => a + x, 0);
+  raw.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { base[i]++; left--; } });
+  return Object.fromEntries(ks.map((k, i) => [k, base[i] * step]));
+}
+const parseHM = v => { v = String(v || '').trim(); if (!v || /^[–—-]$/.test(v)) return 0; if (/[a-z:]/i.test(v)) return durMin(v); const n = parseFloat(v); return isNaN(n) || n < 0 ? 0 : n > 12 ? Math.round(n) : Math.round(n * 60); };
 function meGather() { DAYN.forEach(d => { if (!$('#me-d-' + d + '-tot')) return; const o = {}; ['tot', 'S1', 'S2', 'S3'].forEach(k => { const m = parseHM(val(`me-d-${d}-${k}`)); if (m) o[k] = m; }); MIXE.days[d] = o; }); MIXE.rows = MIXE.rows.map((r, i) => { const box = $('#me-hm-' + i); const h = box ? hmVal(box.querySelector('input')) : ''; return { ...r, sec: val('me-sec-' + i) || r.sec, name: (val('me-name-' + i) || '').trim(), min: h === '' ? 0 : Math.round(h * 60) }; }); }
 function mixSheet(ws) {
   ws = ws || mixWeek();
@@ -3160,7 +3231,7 @@ const ACT = {
   meSave: () => { meGather(); const ws = mondayOf(val('me-ws') || MIXE.ws); const rows = MIXE.rows.filter(r => r.name);
     if (!rows.length) { toast('Add at least one type'); return; }
     const g = S.core.settings.gamsat; const old = mixFor(ws);
-    const r = { rows: rows.map(x => ({ sec: x.sec, name: x.name, min: x.min, match: x.match || mixGuess(x.name) })), tot: {}, days: {} };
+    const r = { rows: rows.map(x => ({ sec: x.sec, name: x.name, min: x.min, match: x.match && (x.orig || '').toLowerCase() === x.name.toLowerCase() ? x.match : mixGuess(x.name) })), tot: {}, days: {} };
     ['S1', 'S2', 'S3'].forEach(k => { const m = r.rows.filter(x => x.sec === k).reduce((a, x) => a + x.min, 0); if (m) r.tot[k] = m; });
     const off = [];
     DAYN.forEach(d => { const v = MIXE.days[d] || {}; const SK = ['S1', 'S2', 'S3']; const given = SK.filter(k => v[k]); const gsum = given.reduce((a, k) => a + v[k], 0);
@@ -3168,7 +3239,7 @@ const ACT = {
       /* sections you typed are kept; whatever is left of the day's total is shared between the empty sections in proportion to the week */
       const o = r.days[d] = { S1: v.S1 || 0, S2: v.S2 || 0, S3: v.S3 || 0 };
       const left = (v.tot || 0) - gsum, ks = SK.filter(k => !v[k] && r.tot[k]), w = ks.reduce((a, k) => a + r.tot[k], 0);
-      if (left > 0 && w) ks.forEach((k, j) => { o[k] = j === ks.length - 1 ? left - ks.slice(0, -1).reduce((a, x) => a + o[x], 0) : Math.round(left * r.tot[k] / w / 5) * 5; });
+      if (left > 0 && w) Object.assign(o, splitBy(left, ks, ks.map(k => r.tot[k])));
       o.tot = o.S1 + o.S2 + o.S3;
       if (v.tot && Math.abs(o.tot - v.tot) > 5) off.push(`${d} (${fmtMin(o.tot)}, not ${fmtMin(v.tot)})`); });
     g.mix = g.mix || {}; g.mix[ws] = r; g.secGoals = g.secGoals || {}; const cur = g.secGoals[ws] = g.secGoals[ws] || {}; ['S1', 'S2', 'S3'].forEach(k => { if (r.tot[k]) cur[k] = Math.round(r.tot[k] / 60 * 100) / 100; });
@@ -3388,7 +3459,7 @@ const INP = {
   tnotes: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (t) { t.notes = el.value; touch('tasks'); } },
   projNotes: el => { const p = S.core.projects.find(x => x.id === el.dataset.id); if (p) { p.notes = el.value; touch('core'); } },
   mixPrev: el => { const r = parseMix(el.value); const m = $('#mix-msg'); if (!m) return; m.className = 'small';
-    m.innerHTML = el.value.trim() ? (r.rows.length ? `<b>It found:</b><ul style="margin:4px 0;padding-left:18px">${r.rows.map(x => `<li>${x.sec} ${esc(x.name)} · ${fmtMin(x.min)}</li>`).join('')}</ul>${Object.keys(r.days).length ? `<span class="muted">Days: ${Object.keys(r.days).join(', ')}</span>` : ''}<p class="muted">Anything missing or wrong? Save it anyway and tell Claude; it keeps a copy of what you pasted to fix the reader.</p>` : '<span class="over">Nothing found yet.</span>') : ''; },
+    m.innerHTML = el.value.trim() ? (r.rows.length ? `<b>It found:</b><ul style="margin:4px 0;padding-left:18px">${r.rows.map(x => `<li>${x.sec} ${esc(x.name)} · ${fmtMin(x.min)}</li>`).join('')}</ul>${Object.keys(r.days).length ? `<span class="muted">Each day (S1 / S2 / S3):</span><ul style="margin:4px 0;padding-left:18px">${DAYN.filter(d => r.days[d]).map(d => `<li>${d} · ${['S1', 'S2', 'S3'].map(k => fmtMin(r.days[d][k] || 0)).join(' / ')}</li>`).join('')}</ul>` : '<span class="muted">No day-by-day split found (optional).</span>'}<p class="muted">Anything missing or wrong? Save it anyway and tell Claude; it keeps a copy of what you pasted to fix the reader.</p>` : '<span class="over">Nothing found yet.</span>') : ''; },
   taskQ: el => { UI.taskQ = el.value; clearTimeout(INP._q); INP._q = setTimeout(() => { const pos = el.selectionStart; render(); const n = $('#task-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
 };
 let inpTimers = new WeakMap();
