@@ -809,25 +809,20 @@ function seedExamples() {
     if (r() < .6) (dd.focus = dd.focus || []).push({ id: uid(), min: [25, 45, 60][Math.floor(r() * 3)], sec: ['S1', 'S2', 'S3', 'S3'][Math.floor(r() * 4)], label: 'Practice', at: 0, ex: true });
   }
   const y = day(addDays(T, -1), true);
-  y.refl = { wins: 'Finished the organic chem MCQ set and understood why I got the SN1/SN2 ones wrong.', hard: 'Lost an hour on my phone after placement. Put it in the other room tonight.', grateful: 'Supervisor gave really clear feedback on my session plan.', exR: true };
+  y.refl = { wins: 'Finished the organic chem MCQ set and understood why I got the SN1/SN2 ones wrong.', hard: 'Lost an hour on my phone after lunch. Put it in the other room tonight.', grateful: 'Got really specific feedback on my Task B thesis.', exR: true };
   const tk = p => S.tasks.list.push(newTask({ ...p, ex: true }));
-  tk({ title: 'S3: 20 MCQs on organic reaction mechanisms, then review every wrong answer', date: T, cat: 'gamsat', sec: 'S3', est: 60, top: true, pri: 3 });
-  tk({ title: 'S2: Timed Task B essay (30 min) on "The cost of progress"', date: T, cat: 'gamsat', sec: 'S2', est: 35, top: true });
-  tk({ title: 'Write session plan for Thursday client (/s/ clusters)', date: T, cat: 'clinic', est: 45, top: true, subs: [{ id: uid(), t: 'Pick 10 target words', done: true }, { id: uid(), t: 'Choose a game for drill', done: false }, { id: uid(), t: 'Write data-collection sheet', done: false }] });
-  tk({ title: 'S1: Two poetry passages + note what tone words tripped me up', date: addDays(T, 1), cat: 'gamsat', sec: 'S1', est: 40 });
-  tk({ title: 'Submit placement hours log', date: addDays(T, -2), cat: 'clinic', pri: 2 });
-  tk({ title: 'Email tutor about extension policy', date: addDays(T, -1), cat: 'uni' });
-  tk({ title: 'Grocery shop', date: T, cat: 'life', repeat: 'weekly' });
-  tk({ title: 'Book GP check-up', date: null, cat: 'health' });
-  tk({ title: 'Physics: kinematics equations flashcards', date: addDays(T, 2), cat: 'gamsat', sec: 'S3', est: 30 });
-  const p = { id: uid(), title: 'Literature review: AAC for adolescents', cat: 'uni', due: addDays(T, 18), notes: '2,500 words. Rubric weights synthesis at 40%.', created: Date.now(), ex: true };
-  c.projects.push(p);
-  const steps = TEMPLATES.litreview.steps.map(([t, est]) => ({ t, est }));
-  const dates = spreadDates(steps, T, p.due, [], 1);
-  steps.forEach((s, i) => S.tasks.list.push(newTask({ title: s.t, est: s.est, date: dates[i], cat: 'uni', projectId: p.id, done: i < 2, doneAt: i < 2 ? Date.now() : null, ex: true })));
+  tk({ title: 'S3: 20 MCQs on organic reaction mechanisms, then review every wrong answer', date: T, cat: 'questions', sec: 'S3', est: 60, top: true, pri: 3 });
+  tk({ title: 'S2: Timed Task B essay (30 min) on "The cost of progress"', date: T, cat: 'essays', sec: 'S2', est: 35, top: true });
+  tk({ title: 'S1: Strategy guide chapter on argument structure', date: T, cat: 'strategy', sec: 'S1', est: 45, top: true, subs: [{ id: uid(), t: 'Read the chapter', done: true }, { id: uid(), t: 'Do the worked examples', done: false }, { id: uid(), t: 'Write 3 takeaways in the error tracker', done: false }] });
+  tk({ title: 'S1: Two poetry passages + note what tone words tripped me up', date: addDays(T, 1), cat: 'questions', sec: 'S1', est: 40 });
+  tk({ title: 'Analyse last practice set: tag every wrong answer', date: addDays(T, -2), cat: 'analysis', sec: 'S3', est: 40, pri: 2 });
+  tk({ title: 'Redo flagged S1 retries from last week', date: addDays(T, -1), cat: 'questions', sec: 'S1', est: 30 });
+  tk({ title: 'Weekly Scaffold: plan next week', date: T, cat: 'planning', est: 20, repeat: 'weekly' });
+  tk({ title: 'Pick a date for the next full-length mock', date: null, cat: 'mocks' });
+  tk({ title: 'Physics: kinematics equations flashcards', date: addDays(T, 2), cat: 'content', sec: 'S3', est: 30 });
   const today0 = day(T, true);
-  today0.blocks = [{ id: uid(), s: '07:30', e: '09:00', t: 'GAMSAT S3 deep work', cat: 'gamsat', ex: true }, { id: uid(), s: '13:00', e: '16:00', t: 'Clinic placement', cat: 'clinic', ex: true }, { id: uid(), s: '17:00', e: '17:45', t: 'Pilates', cat: 'health', ex: true }, { id: uid(), s: '19:30', e: '20:05', t: 'S2 timed essay', cat: 'gamsat', ex: true }];
-  c.recBlocks.push({ id: uid(), days: [1, 3], s: '10:00', e: '12:00', t: 'Dysphagia lecture', cat: 'uni', from: addDays(T, -30), until: '', skip: [], ex: true });
+  today0.blocks = [{ id: uid(), s: '07:30', e: '09:00', t: 'GAMSAT S3 deep work', cat: 'content', ex: true }, { id: uid(), s: '13:00', e: '14:00', t: 'S1 timed passages', cat: 'questions', ex: true }, { id: uid(), s: '17:00', e: '17:45', t: 'Pilates', cat: '', ex: true }, { id: uid(), s: '19:30', e: '20:05', t: 'S2 timed essay', cat: 'essays', ex: true }];
+  c.recBlocks.push({ id: uid(), days: [1, 3], s: '10:00', e: '12:00', t: 'S3 content review', cat: 'content', from: addDays(T, -30), until: '', skip: [], ex: true });
   c.topics.push(...[['S3', 'Acid–base equilibria & buffers', 2], ['S3', 'Kinematics & projectile motion', 3], ['S3', 'SN1 vs SN2 mechanisms', 2], ['S1', 'Poetry: tone & imagery', 2], ['S1', 'Graph & table interpretation', 4], ['S2', 'Counter-argument paragraph', 3]]
     .map(([sec, name, conf], i) => ({ id: uid(), sec, area: sec === 'S3' ? (i === 2 ? 'Organic chemistry' : i === 1 ? 'Physics' : 'General chemistry') : sec === 'S1' ? 'Humanities' : 'Writing', name, conf, status: 'reviewed', reviewedAt: addDays(T, -(i + 2)), last: addDays(T, -(i + 2)), notes: '', misses: i === 2 ? 2 : 0, gap: i === 2, ex: true })));
   c.mistakes.push({ id: uid(), date: addDays(T, -1), sec: 'S3', topicId: c.topics[c.topics.length - 4].id, src: 'Des chp 2 Q14', reason: 'gap', note: 'Tertiary carbocation → SN1', ex: true }, { id: uid(), date: addDays(T, -2), sec: 'S3', topicId: c.topics[c.topics.length - 5].id, src: 'Des chp 2 Q9', reason: 'misread', note: '', ex: true });
@@ -1650,7 +1645,7 @@ function mixEdit(ws) {
     <div class="field"><span class="lab">Week starting (Monday)</span><input type="date" class="in" id="me-ws" value="${ws}" data-ch="meWs"></div>
     ${MIXE.rows.map((r, i) => `<div class="row" style="flex-wrap:nowrap;gap:6px"><select class="in" id="me-sec-${i}" style="flex:0 0 62px;width:62px;padding:4px 20px 4px 8px">${['S1', 'S2', 'S3'].map(k => `<option ${r.sec === k ? 'selected' : ''}>${k}</option>`).join('')}</select><input class="in" id="me-name-${i}" value="${esc(r.name)}" placeholder="Type, e.g. Drills" style="flex:1 1 auto;min-width:90px;width:auto"><span id="me-hm-${i}">${hmIn(r.min ? r.min / 60 : '', 'meNoop', '', r.name)}</span><button class="icon-btn" data-act="meDel" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}
     <button class="link" style="align-self:flex-start" data-act="meAdd">+ Add a type</button>
-    <div class="field"><span class="lab">Each day (optional)</span><span class="small muted">Type times like 1h 30m or 45m. Fill S1/S2/S3 yourself, or just the day's total and it splits it the way your calculator does (in proportion to the week).</span>
+    <div class="field"><span class="lab">Each day (optional)</span><span class="small muted">Type times like 1h 30m or 45m. Fill S1/S2/S3 yourself, or just the day's total and it splits it the way your calculator does (in proportion to each section's hours for the week). Fill the total and some sections, and the rest of the total is shared between the empty ones.</span>
       <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th style="padding:4px 2px"></th><th style="padding:4px 2px">Total</th><th style="padding:4px 2px">S1</th><th style="padding:4px 2px">S2</th><th style="padding:4px 2px">S3</th></tr></thead><tbody>${DAYN.map(d => { const v = MIXE.days[d] || {}; return `<tr><td style="padding:3px 2px">${d}</td>${['tot', 'S1', 'S2', 'S3'].map(k => `<td style="padding:3px 2px"><input class="in" id="me-d-${d}-${k}" style="width:100%;min-width:0;max-width:90px;padding:4px 5px;font-size:13px" value="${v[k] ? fmtMin(v[k]) : ''}" placeholder="–" aria-label="${d} ${k}"></td>`).join('')}</tr>`; }).join('')}</tbody></table></div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="meSave">Save targets</button></div>`);
 }
@@ -3167,10 +3162,17 @@ const ACT = {
     const g = S.core.settings.gamsat; const old = mixFor(ws);
     const r = { rows: rows.map(x => ({ sec: x.sec, name: x.name, min: x.min, match: x.match || mixGuess(x.name) })), tot: {}, days: {} };
     ['S1', 'S2', 'S3'].forEach(k => { const m = r.rows.filter(x => x.sec === k).reduce((a, x) => a + x.min, 0); if (m) r.tot[k] = m; });
-    const all = ['S1', 'S2', 'S3'].reduce((a, k) => a + (r.tot[k] || 0), 0);
-    DAYN.forEach(d => { const v = MIXE.days[d] || {}; if (v.S1 || v.S2 || v.S3) { r.days[d] = { S1: v.S1 || 0, S2: v.S2 || 0, S3: v.S3 || 0 }; r.days[d].tot = r.days[d].S1 + r.days[d].S2 + r.days[d].S3; return; } const h = v.tot; if (h && all) { r.days[d] = { tot: h }; const ks = ['S1', 'S2', 'S3'].filter(k => r.tot[k]); ks.forEach((k, j) => { r.days[d][k] = j === ks.length - 1 ? h - ks.slice(0, -1).reduce((a, x) => a + r.days[d][x], 0) : Math.round(h * r.tot[k] / all / 5) * 5; }); } });
+    const off = [];
+    DAYN.forEach(d => { const v = MIXE.days[d] || {}; const SK = ['S1', 'S2', 'S3']; const given = SK.filter(k => v[k]); const gsum = given.reduce((a, k) => a + v[k], 0);
+      if (!given.length && !(v.tot && ['S1', 'S2', 'S3'].some(k => r.tot[k]))) return;
+      /* sections you typed are kept; whatever is left of the day's total is shared between the empty sections in proportion to the week */
+      const o = r.days[d] = { S1: v.S1 || 0, S2: v.S2 || 0, S3: v.S3 || 0 };
+      const left = (v.tot || 0) - gsum, ks = SK.filter(k => !v[k] && r.tot[k]), w = ks.reduce((a, k) => a + r.tot[k], 0);
+      if (left > 0 && w) ks.forEach((k, j) => { o[k] = j === ks.length - 1 ? left - ks.slice(0, -1).reduce((a, x) => a + o[x], 0) : Math.round(left * r.tot[k] / w / 5) * 5; });
+      o.tot = o.S1 + o.S2 + o.S3;
+      if (v.tot && Math.abs(o.tot - v.tot) > 5) off.push(`${d} (${fmtMin(o.tot)}, not ${fmtMin(v.tot)})`); });
     g.mix = g.mix || {}; g.mix[ws] = r; g.secGoals = g.secGoals || {}; const cur = g.secGoals[ws] = g.secGoals[ws] || {}; ['S1', 'S2', 'S3'].forEach(k => { if (r.tot[k]) cur[k] = Math.round(r.tot[k] / 60 * 100) / 100; });
-    MIXE = null; touch('core'); closeSheet(); render(); toast('Targets saved'); },
+    MIXE = null; touch('core'); closeSheet(); render(); toast(off.length ? `Saved. S1 + S2 + S3 doesn't match the total on ${off.join(', ')}, so the sections were used.` : 'Targets saved'); },
   carryClear: () => { const ws = IMP.week && IMP.week.start; S.core.settings.gamsat.carry = (S.core.settings.gamsat.carry || []).filter(c => ws && c.from >= ws); IMP.rows = IMP.rows.filter(r => r.group !== 'Left over'); touch('core'); importSheet(); },
   mixClear: el => { const g = S.core.settings.gamsat; if (g.mix) delete g.mix[el.dataset.ws]; commit('core'); },
   mixSave: () => {
