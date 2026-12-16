@@ -1004,7 +1004,8 @@ function vToday() {
   const ex = S.core.settings.hasExamples ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);border-color:transparent"><span class="small">You're looking at <b>example content</b> so you can see how everything works. Items marked <span class="ex">example</span> go away in one tap.</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>` : '';
   const nextMon = addDays(mondayOf(T), 7), gs = S.core.settings.gamsat;
   const planBanner = isT && (wd(T) === 0 || wd(T) === 6) && !(gs.imported && gs.imported[nextMon]) ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>It's the weekend.</b> <span class="muted">Plan next week (from ${fmtShort(nextMon)})${gs.planDoc ? ' from your Game Plan' : ''}.</span></span><button class="btn pri sm" data-act="scaffold">Start weekly Scaffold</button></div>` : '';
-  const cards = S.core.settings.cards.filter(c => c.on).map(c => CARD[c.id](D)).join('');
+  const onCards = S.core.settings.cards.filter(c => c.on), topSched = onCards.some(c => c.id === 'schedule') ? CARD.schedule(D) : ''; /* time blocks first, full width */
+  const cards = onCards.filter(c => c.id !== 'schedule').map(c => CARD[c.id](D)).join('');
   const odN = isT ? overdue().length : 0, wk = mondayOf(D), gl = goalFor(wk), wm = focusIn(wk, addDays(wk, 6), f => !!f.sec);
   const rq = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const nextBlock = isT ? blocksOn(D).find(b => toMin(b.e) > new Date().getHours() * 60 + new Date().getMinutes()) : null;
@@ -1019,7 +1020,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + glance + planBanner + ex + `<div class="cols">${cards}</div>`;
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + topSched + glance + planBanner + ex + `<div class="cols">${cards}</div>`;
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
