@@ -2436,7 +2436,7 @@ const mondayOf = s => addDays(s, -((wd(s) + 6) % 7));
 let IMP = null;          // import sheet state
 let PLAN_CACHE = null;   // { id, title, text, weeks } for this visit
 
-function planClean(c) { return c.replace(/\\/g, '').replace(/~/g, '').replace(/\*\*/g, '').replace(/&#10;/g, '\n').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
+function planClean(c) { return c.replace(/\\/g, '').replace(/~/g, '').replace(/\*+/g, '').replace(/&#10;/g, '\n').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
 function planItems(str) {
   return (str || '').split(/\n|(?:^|\s)-\s+/).map(x => x.replace(/^[\s\-–•]+/, '').trim()).filter(x => x.length > 1 && !/^(must do|do if time)\s*:?$/i.test(x));
 }
