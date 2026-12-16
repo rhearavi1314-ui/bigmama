@@ -1615,7 +1615,7 @@ function mixCard(ws) {
   const row = r => { const x = out.get(r); const gap = r.min - x.plan;
     return `<div class="field" style="gap:3px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span class="small">${secPill(r.sec)} ${esc(r.name)}</span><span class="small" style="white-space:nowrap;font-variant-numeric:tabular-nums">${fmtMin(x.plan)} <span class="muted">/ ${fmtMin(r.min)}</span></span></div><div class="bar"><i style="width:${r.min ? Math.min(100, x.plan / r.min * 100) : 0}%;background:var(--${r.sec.toLowerCase()})"></i></div>${gap > 15 ? `<span class="small over">plan ${fmtMin(gap)} more</span>` : ''}</div>`; };
   const T = today(), di = diffDays(ws, T), dt = di >= 0 && di < 7 ? mix.days[DAYN[di]] : null;
-  const opt = [['math', 'tasks with “maths” in the name'], ...GLISTS.map(([k, n]) => [k, n + ' list'])];
+  const opt = [['math', 'Maths list, or “maths” in the name'], ...cats().filter(c => !/math/i.test(c.name)).map(c => [c.id, c.name + ' list'])];
   return `<section class="card flat">${head}
     ${mix.rows.map(row).join('')}
     ${['S1', 'S2', 'S3'].filter(k => other[k].plan).map(k => `<p class="small muted">${secPill(k)} ${fmtMin(other[k].plan)} on other ${k} work (not one of the calculator's types)</p>`).join('')}
