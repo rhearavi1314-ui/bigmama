@@ -1107,7 +1107,7 @@ function projProgress(p) { const ts = S.tasks.list.filter(t => t.projectId === p
 function vTasks() {
   const T = today(), all = S.tasks.list;
   const f = UI.taskFilter, q = UI.taskQ.toLowerCase(), cf = UI.taskCat;
-  const match = t => (!cf || t.cat === cf || (cf === '_gamsat' && isGamsat(t))) && (!q || t.title.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q));
+  const sf = UI.taskSec || ''; const match = t => (!sf || (sf === '-' ? !secOf(t) : secOf(t) === sf)) && (!cf || t.cat === cf || (cf === '_gamsat' && isGamsat(t))) && (!q || t.title.toLowerCase().includes(q) || (t.notes || '').toLowerCase().includes(q));
   const slotted = new Set(); for (const m of Object.values(S.months)) for (const dd of Object.values(m.days || {})) for (const b of (dd.blocks || [])) if (b.taskId) slotted.add(b.taskId);
   const groups = {
     overdue: all.filter(t => isLate(t, T)),
@@ -1138,8 +1138,9 @@ function vTasks() {
   const archived = Object.values(S.archive).reduce((a, x) => a + x.list.length, 0);
   return header('Everything on your plate', 'Tasks', `<span><b>${groups.overdue.length}</b> overdue</span><span><b>${groups.today.filter(t => !t.done).length}</b> left today</span>${groups.skipped.length ? `<span><b>${groups.skipped.filter(t => t.skippedAt >= Date.now() - 7 * 864e5).length}</b> skipped this week</span>` : ''}<span><b>${groups.upcoming.length}</b> upcoming</span>`,
     `<input class="in" style="width:220px" placeholder="Search tasks" value="${esc(UI.taskQ)}" data-inp="taskQ" id="task-q">`) +
-    `<div class="chip-row">${Object.keys(labels).concat(groups.orphans.length ? ['orphans'] : []).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="tf" data-f="${k}">${labels[k] || 'Removed lists'}<span class="n">${groups[k].length}</span></button>`).join('')}</div>
-    ${cats().length > 1 ? `<div class="chip-row"><button class="fchip ${!cf ? 'on' : ''}" data-act="tc" data-c="">All lists</button>${cats().map(c => `<button class="fchip ${cf === c.id ? 'on' : ''}" data-act="tc" data-c="${c.id}"><span class="dot" style="--h:${c.h}"></span> ${esc(c.name)}</button>`).join('')}</div>` : ''}
+    `<div class="chip-row">${Object.keys(labels).concat(groups.orphans.length ? ['orphans'] : []).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="tf" data-f="${k}">${labels[k] || 'Removed lists'}<span class="n">${groups[k].filter(match).length}</span></button>`).join('')}</div>
+    <div class="chip-row"><span class="lab" style="align-self:center">Section</span>${[['', 'All'], ['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3'], ['All', 'General GAMSAT'], ['-', 'No section']].map(([k, l]) => `<button class="fchip ${sf === k ? 'on' : ''}" data-act="tsec" data-s="${k}">${/^S[123]$|^All$/.test(k) ? `<span class="dot" style="--h:${SEC_HUE[k]}"></span> ` : ''}${l}</button>`).join('')}</div>
+    ${cats().length > 1 ? `<div class="chip-row"><span class="lab" style="align-self:center">List</span><button class="fchip ${!cf ? 'on' : ''}" data-act="tc" data-c="">All lists</button>${cats().map(c => `<button class="fchip ${cf === c.id ? 'on' : ''}" data-act="tc" data-c="${c.id}"><span class="dot" style="--h:${c.h}"></span> ${esc(c.name)}</button>`).join('')}</div>` : ''}
     ${(() => { const n = orphans().length; return n ? `<div class="card flat row" style="justify-content:space-between;background:var(--sunk)"><span class="small"><b>${n} unfinished task${n > 1 ? 's' : ''}</b> from lists you removed (${esc((S.core.removedCats || []).join(', ') || 'old lists')}). Move ${n > 1 ? 'them' : 'it'} to Todoist, then clear ${n > 1 ? 'them' : 'it'} here.</span><span class="row"><button class="btn sm" data-act="tf" data-f="orphans">Show</button><button class="btn sm danger" data-act="orphanDel">Delete ${n > 1 ? 'them' : 'it'}</button></span></div>` : ''; })()}
     <section class="card flat"><div class="addrow"><input class="in" id="tasks-add" placeholder="Add a task… &quot;S3 organic chem notes fri !1 45m&quot;" data-enter="addTasks"><button class="btn pri sm" data-act="addTasks">Add</button></div>
     ${f === 'overdue' && groups.overdue.length ? `<div class="row"><button class="btn sm soft" data-act="moveAll">Move all ${groups.overdue.length} to today</button><button class="btn sm" data-act="moveAllTmr">Push all to tomorrow</button><button class="btn sm" data-act="undateAll">Remove all their dates</button></div>` : ''}
@@ -3084,6 +3085,7 @@ const ACT = {
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
   tf: el => { UI.taskFilter = el.dataset.f; saveUI(); render(); },
   tc: el => { UI.taskCat = el.dataset.c; render(); },
+  tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
   planNav: el => { const d = +el.dataset.d; if (d === 0) UI.planDate = today(); else if (UI.planMode === 'day') UI.planDate = addDays(UI.planDate, d); else if (UI.planMode !== 'month') UI.planDate = addDays(UI.planDate, 7 * d); else { const x = pd(UI.planDate.slice(0, 8) + '01'); x.setMonth(x.getMonth() + d); UI.planDate = ymd(x); } render(); },
   hm: el => { const d = +el.dataset.d; if (d === 0) UI.habitMonth = mkey(today()); else { const x = pd(UI.habitMonth + '-01'); x.setMonth(x.getMonth() + d); UI.habitMonth = mkey(ymd(x)); } render(); },
