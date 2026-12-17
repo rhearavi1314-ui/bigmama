@@ -2401,19 +2401,36 @@ function reviewCard() {
     ${show.map(row).join('')}
     <p class="small muted">${due.length > show.length ? `${due.length - show.length} more due · <button class="link" data-act="rvMore">show all</button> · ` : ''}Your rating sets the next check: Nil 1 day, Sub 4, At rec 14, Over 30.</p></section>`;
 }
+/* finds each S3 topic's Notion row by Topic # (once, then remembered). Ratings already in Notion are copied into topics not yet rated here. */
+async function sylLoad() {
+  const g = S.core.settings.gamsat, map = {}, rated = {}; let cur;
+  for (let i = 0; i < 5; i++) {
+    const p = await notionCall('notion-query-data-sources', { data: Object.assign({ mode: 'rows', data_source_url: SYL_DS, filter_properties: ['Concept', 'Topic #', 'Your understanding'], limit: 100 }, cur ? { start_cursor: cur } : {}) });
+    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n !== 'number' || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = n.toFixed(2); map[k] = r.url; const c = UNDER.indexOf(plainTxt(r['Your understanding'])); if (c > 0) rated[k] = c; }
+    if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
+  }
+  let got = 0;
+  for (const tp of S.core.topics) { const k = tp.sec === 'S3' && tp.num ? numKey(tp.num) : ''; if (k && rated[k] && tp.status === 'todo' && !tp.conf) { Object.assign(tp, { conf: rated[k], status: 'reviewed', reviewedAt: today(), last: today(), nsync: rated[k] }); got++; } }
+  g.nmap = map; g.nmapAt = today(); touch('core');
+  if (got) { toast(`Copied ${got} rating${got > 1 ? 's' : ''} from your Notion syllabus`); safeRender(); }
+}
 async function sylUrl(tp) {
   const g = S.core.settings.gamsat; const k = numKey(tp.num);
-  if (!g.nmap || (!g.nmap[k] && g.nmapAt !== today())) {
-    const map = {}; let cur;
-    for (let i = 0; i < 5; i++) {
-      const p = await notionCall('notion-query-data-sources', { data: Object.assign({ mode: 'rows', data_source_url: SYL_DS, filter_properties: ['Concept', 'Topic #'], limit: 100 }, cur ? { start_cursor: cur } : {}) });
-      for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n === 'number' && typeof r.url === 'string' && r.url.startsWith('https://')) map[n.toFixed(2)] = r.url; }
-      if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
-    }
-    g.nmap = map; g.nmapAt = today(); touch('core');
-  }
+  if (!g.nmap || (!g.nmap[k] && g.nmapAt !== today())) await sylLoad();
   return g.nmap[k] || '';
 }
+/* a rating made here is copied to the topic's Notion row: only "Your understanding" and "Studied?" are set */
+async function sylSync(tp) {
+  if (tp.sec !== 'S3' || !tp.num || !UNDER[tp.conf]) return;
+  tp.npend = true; touch('core');
+  try {
+    const url = await sylUrl(tp); if (!url) { tp.npend = false; return; }
+    await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: { 'Your understanding': UNDER[tp.conf], 'Studied?': '__YES__' } });
+    tp.npend = false; tp.nsync = tp.conf; touch('core'); toast(`Notion updated: ${UNDER[tp.conf]}`);
+  } catch (e) { toast('Rating saved here, not yet in Notion. It retries next time you open the planner. ' + notionErr(e).replace(/;? ?tap Refresh then\./, '.')); }
+}
+function sylRetry() { const ts = S.core.topics.filter(tp => tp.npend).slice(0, 10); (async () => { for (const tp of ts) await sylSync(tp); })(); }
+function sylBoot() { if (!(window.claude && window.claude.use) || !S.core) return; const g = S.core.settings.gamsat; if (S.core.topics.some(tp => tp.npend)) sylRetry(); else if (!g.nmapAt && S.core.topics.some(tp => tp.sec === 'S3' && tp.num)) sylLoad().catch(() => {}); }
 function sylDots(p) {
   let t = p && typeof p === 'object' ? (p.text || '') : String(p || '');
   const a = t.indexOf('<content>'), b = t.indexOf('</content>'); if (a >= 0 && b > a) t = t.slice(a + 9, b);
@@ -2488,6 +2505,8 @@ function quizSheet() {
       <p class="small muted">Claude can mark wrongly, especially calculations. If a mark looks off, check your notes and rate it yourself.</p>`; }
   openSheet(sheetHead('Quiz: ' + esc(tp.name)) + `<div class="qz">${body}</div>`, { wide: true, onClose: () => { QZ.open = false; if (QZ.ctl) QZ.ctl.abort(); } });
 }
+
+const TOPIC_CONF = el => { const tp = S.core.topics.find(x => x.id === el.dataset.id); tp.conf = +el.dataset.n; tp.last = today(); tp.gap = false; if (tp.status === 'todo') { tp.status = 'reviewed'; tp.reviewedAt = today(); } commit('core'); toast(`${UNDER[tp.conf]} · next check ${fmtShort(topicDue(tp))}`); };
 
 /* ============================== Todoist bridge ==============================
    "Send to Todoist" adds a task with the same day + time as its block here. The planner stays in charge of scheduling:
@@ -3409,6 +3428,7 @@ const ACT = {
   qzMark: () => quizMark(),
   qzStop: () => closeSheet(),
   qzRate: el => { ACT.topicConf(el); closeSheet(); },
+  topicConf: el => { TOPIC_CONF(el); const tp = S.core.topics.find(x => x.id === el.dataset.id); if (tp) sylSync(tp); },
   rdOk: el => rdMark(el.dataset.u, true),
   rdNo: el => rdMark(el.dataset.u, false),
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
@@ -3620,7 +3640,6 @@ const ACT = {
     if (id) Object.assign(S.core.drills.find(x => x.id === id), d); else { S.core.drills.push({ id: uid(), at: Date.now(), ...d }); if (d.min && $('#dr-log') && $('#dr-log').checked) logFocus(d.date, d.min, d.sec, 'Drill: ' + type); }
     touch('core'); closeSheet(); toast(`${Math.round(c / n * 100)}% · ${d.min ? (d.min / n).toFixed(2) + ' min/Q' : 'logged'}`); },
   drillDel: el => { closeSheet(); withUndo('Practice set deleted', ['core'], () => { S.core.drills = S.core.drills.filter(x => x.id !== el.dataset.id); commit('core'); }); },
-  topicConf: el => { const tp = S.core.topics.find(x => x.id === el.dataset.id); tp.conf = +el.dataset.n; tp.last = today(); tp.gap = false; if (tp.status === 'todo') { tp.status = 'reviewed'; tp.reviewedAt = today(); } commit('core'); toast(`${UNDER[tp.conf]} · next check ${fmtShort(topicDue(tp))}`); },
   topicSec: el => { UI.topicSec = el.dataset.s; render(); },
   topicEdit: el => topicSheet(el.dataset.id),
   topicSave: el => { const tp = S.core.topics.find(x => x.id === el.dataset.id); Object.assign(tp, { name: val('tp-n').trim() || tp.name, sec: val('tp-s'), area: val('tp-a').trim() || tp.area, last: val('tp-l') || tp.last, notes: val('tp-no') }); touch('core'); closeSheet(); },
@@ -3797,7 +3816,7 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week' }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
   if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); } else welcome();
