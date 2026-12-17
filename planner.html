@@ -1581,7 +1581,7 @@ const WORKBOOK = {
   },
   S2: { 'Essay rubric': [[1, 'Theme identification'], [2, 'POV quality'], [3, 'Analyser quality'], [4, 'Paragraph idea quality'], [5, 'Introduction'], [6, 'Body paragraphs'], [7, 'Conclusion'], [8, 'Style']] },
 };
-const NOTION_LINKS = { S1: 'https://app.notion.com/p/2ed7f52cc4ad82cfb17601457af66edb', S2: 'https://app.notion.com/p/5317f52cc4ad82b1821f81677126635a', S3: 'https://app.notion.com/p/9527f52cc4ad8277b0dd81326dc4e97f', syllabus: 'https://app.notion.com/p/dee7f52cc4ad82dd8c0f819c50b68b9b' };
+const NOTION_LINKS = { scaffold: 'https://app.notion.com/p/a057f52cc4ad8321bace81aed54d9701', S1: 'https://app.notion.com/p/2ed7f52cc4ad82cfb17601457af66edb', S2: 'https://app.notion.com/p/5317f52cc4ad82b1821f81677126635a', S3: 'https://app.notion.com/p/9527f52cc4ad8277b0dd81326dc4e97f', syllabus: 'https://app.notion.com/p/dee7f52cc4ad82dd8c0f819c50b68b9b' };
 const FREQ = { Minimal: 0, Low: 1, Moderate: 2, High: 3, 'Very high': 4 };
 const DEPTH = ['', 'L1 minimal', 'L2 intuitive', 'L3 recall'];
 const UNDER = ['', 'Nil', 'Sub-optimal', 'At recommended', 'Over-optimal'];
@@ -1992,18 +1992,14 @@ function paceCard() {
 /* the week the Weekly Scaffold plans: the coming Monday's week. On Monday itself it's still this week (a late Scaffold). */
 const scafWeek = (T = today()) => wd(T) === 1 ? T : addDays(mondayOf(T), 7);
 const SCAF = [
-  ['reflect', 'Weekly reflection', 'Take 3 deep breaths. Then: 3 words for how you feel, 3 dot points on how the week went, and a framework check. Add your top 3 for next week (it shows on Schedule ahead).', 'Weekly reflection'],
-  ['changes', 'Has your schedule changed?', 'Compare next week with your Game Plan. If uni, work or plans moved, update your Game Plan and My routine first.', 'Plan your week'],
-  ['sessions', 'Block general study time in Todoist', 'Add each study session, with its length, in Todoist so you can plan everything else around it. No sections yet.', 'Plan your week'],
-  ['evals', 'Add evaluation activities', 'Mocks or practice tests, on the day you want to do them, with their length.', 'Plan your week'],
-  ['goals', 'Run the section hours calculator', 'Type the hours for S1, S2 and S3 into Hours goals on this page.', 'Plan your week'],
-  ['blocks', 'Decide which section each session is for', 'Open the week calendar here, tap the time of each Todoist study session, and pick S1, S2 or S3 for it. Doing two sections in one session (say 1h S1, then 1h S3)? Add two, one after the other. Keep going until the hours below match your goals.', 'Plan your week'],
-  ['stamina', 'Pick your stamina sessions', 'Stamina = staying focused for a long time and switching between tasks, like on test day. Pick which sessions this week will train it (longer ones work best). In those, use one or more of these, from your Gameplan notes (Lesson 23):<br>• <b>Go longer</b>: study a bit longer than your current max with few or no breaks. Add a little each week until you can do a full GAMSAT-length block.<br>• <b>Drop comfort crutches</b>: no headphones, music or coffee.<br>• <b>Work on screen</b>: do questions on a screen, not paper, to get your eyes used to it.<br>Then add “stamina” to that session’s name in Todoist so you know on the day.', 'Plan your week'],
-  ['types', 'Run the S1, S3 and S2 calculators', 'Put the hours for each task type into Task mix on this page.', 'Section by section'],
-  ['import', 'Pull in this week\'s tasks', 'Your Game Plan weekly task list (or Todoist).', 'Section by section'],
-  ['s1', 'Section 1', 'Go down this list, giving each one S1 sessions in your calendar until its hours are used up:<ol style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px"><li><b>Hard-skills review (30–60m).</b> Check S1 analysis (Scaffold view) for the thinking skills you get wrong most, then add the task below.</li><li><b>Practice questions.</b> Spread this week\'s resources evenly across those sessions. Mark each one timed or untimed.</li><li><b>Drills.</b> Any S1 time left over.</li></ol>', 'Section by section'],
-  ['s3', 'Section 3', 'Go down this list, giving each one S3 sessions in your calendar until its hours are used up:<ol style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px"><li><b>Hard-skills review (30–60m).</b> Check S3 analysis (Scaffold view) for the thinking skills you get wrong most, then add the task below.</li><li><b>Maths.</b> Each maths session = the next topic down your maths syllabus.</li><li><b>Practice questions.</b> Spread this week\'s resources evenly across those sessions. Mark each one timed or untimed.</li><li><b>Drills.</b> Any S3 time left over.</li></ol>', 'Section by section'],
-  ['s2', 'Section 2', 'Go down this list, giving each one S2 sessions in your calendar until its hours are used up:<ol style="margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:3px"><li><b>Past essay/plan review (30–60m).</b> Your weakest ones in S2 analysis (Scaffold view), then add the task below.</li><li><b>Essays.</b> No more than 2 in one sitting.</li><li><b>Plans.</b></li><li><b>Drills.</b> Any S2 time left over.</li></ol>', 'Section by section'],
+  ['notion', 'Do your Weekly Scaffold in Notion', 'Reflection, goals check-in and planning all happen there. The box above shows how last week went, to help with the reflection. Wherever Notion says <b>“label it in your Game Plan”</b>, use this list instead: section hours, task types and review sessions go in below, and stamina sessions get “stamina” added to their name in Todoist.', 'In Notion'],
+  ['sessions', 'Put your study sessions in Todoist', 'Each session and how long it is, so you can plan everything else around it. No sections yet.', 'Then back here'],
+  ['goals', 'Type in your section hours', 'From the calculator: your S1, S2 and S3 hours go in Hours goals on this page.', 'Then back here'],
+  ['types', 'Type in your task-type hours', 'From the calculator: the hours for each type of task go in Task mix on this page.', 'Then back here'],
+  ['import', 'Pull in this week\'s tasks', 'From your Game Plan weekly task list, or from Todoist.', 'Then back here'],
+  ['blocks', 'Decide which section each session is for', 'Open the week calendar here, tap the time of each Todoist study session, and pick S1, S2 or S3 for it. Doing two sections in one session (say 1h S1, then 1h S3)? Add two, one after the other. Keep going until the hours below match your goals.', 'Then back here'],
+  ['reviews', 'Add your review sessions', 'The hard-skills (S1, S3) and past essays/plans (S2) you picked from your analysis in Notion. One 45m task each. Drag them onto a session after.', 'Then back here'],
+  ['top3', 'Copy your top 3 here', 'The goals that most need your focus this week, from your goals check-in. One per line. They show at the top of Schedule ahead.', 'Then back here'],
   ['queue', 'Plan your re-reviews', 'Don\'t do them now. Just make sure there\'s time for them this week.', 'Planner extras'],
   ['dates', 'Check dates coming up', 'Registration, tests, deadlines.', 'Planner extras'],
 ];
@@ -2020,19 +2016,18 @@ function scaffoldCard() {
   const cute = 'class="btn soft sm cute"', cal = `<button ${cute} data-act="scafCal" data-date="${ws}">${ICON.plan}Week calendar</button>`;
   const mx = mixFor(ws), lm2 = mixFor(last), lo = lm2 && lm2.rows.length ? mixTally(last, lm2).out : null;
   const behind = r => { if (!lo) return false; const lr = lm2.rows.find(x => x.sec === r.sec && x.name === r.name); return !!(lr && lr.min && lo.get(lr).done < lr.min); };
-  const prio = k => { const rs = mx && mx.rows ? mx.rows.filter(r => r.sec === k && r.min) : []; if (!rs.length) return `<div class="small muted">Put your ${k} calculator hours into Task mix and they'll show here.</div>`; const tot = rs.reduce((a, r) => a + r.min, 0), gl = Math.round((+sg[k] || 0) * 60), bh = rs.filter(behind);
-    return `<div class="small" style="display:flex;flex-direction:column;gap:2px"><span><span class="muted">Hours to place (from Task mix):</span> ${rs.map(r => `<span style="white-space:nowrap">${esc(r.name)} ${fmtMin(r.min)}</span>`).join(' · ')}</span>${gl && tot !== gl ? `<span class="over">These add up to ${fmtMin(tot)}, but your ${k} goal is ${fmtMin(gl)}. Fix one so they match.</span>` : ''}${bh.length ? `<span class="muted">Behind last week: ${bh.map(r => esc(r.name)).join(', ')}. If the week goes wrong, do these first.</span>` : ''}</div>`; };
-  const secBtns = (k, rv) => `<div class="row small">${prio(k)}</div><div class="row small"><button ${cute} data-act="scafRevTask" data-ws="${ws}" data-sec="${k}">${ICON.plus}${rv} (45m)</button><a class="link" href="${NOTION_LINKS[k]}" target="_blank" rel="noopener">${k} analysis ↗</a>${cal}</div>`;
   const sg2 = secGoalsFor(ws); const bm = k => { let m = 0; for (let i = 0; i < 7; i++) for (const b of blocksOn(addDays(ws, i))) if (!b.taskId && b.sec === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; };
   const btn = {
-    reflect: `<button ${cute} data-act="scafReflect" data-date="${last}">${ICON.reflect}Weekly reflection</button>`,
-    changes: `<button ${cute} data-act="scafGo" data-v="routine">${ICON.routine}My routine</button>`,
+    notion: `<div class="row small"><a class="btn soft sm cute" style="text-decoration:none" href="${NOTION_LINKS.scaffold}" target="_blank" rel="noopener">${ICON.reflect}Weekly Scaffold in Notion ↗</a></div>`,
     sessions: '',
-    evals: `<button ${cute} data-act="mockNew">${ICON.plus}Plan a mock</button>`,
-    goals: '', types: '', stamina: '',
+    goals: `<span class="small ${['S1', 'S2', 'S3'].some(k => +sg[k]) ? '' : 'muted'}">${['S1', 'S2', 'S3'].some(k => +sg[k]) ? ['S1', 'S2', 'S3'].map(k => `${secPill(k)} ${fmtMin(Math.round((+sg[k] || 0) * 60))}`).join(' &nbsp;') : 'Not set yet. Hours goals is on the right (below on a phone).'}</span>`,
+    types: (() => { const rows = mx && mx.rows ? mx.rows.filter(r => r.min) : []; if (!rows.length) return '<span class="small muted">Not set yet. Task mix is on the right (below on a phone).</span>';
+      return `<div class="small" style="display:flex;flex-direction:column;gap:2px">${['S1', 'S2', 'S3'].map(k => { const rs = rows.filter(r => r.sec === k); if (!rs.length) return ''; const tot = rs.reduce((a, r) => a + r.min, 0), gl = Math.round((+sg[k] || 0) * 60);
+        return `<span>${secPill(k)} ${rs.map(r => `<span style="white-space:nowrap">${esc(r.name)} ${fmtMin(r.min)}${behind(r) ? ' <span class="over">behind last week</span>' : ''}</span>`).join(' · ')}${gl && tot !== gl ? ` <span class="over">= ${fmtMin(tot)}, but your ${k} goal is ${fmtMin(gl)}. Fix one so they match.</span>` : ''}</span>`; }).join('')}</div>`; })(),
     blocks: `<div class="field" style="gap:3px;min-width:240px">${['S1', 'S2', 'S3'].map(k => { const m = bm(k), gl = Math.round((+sg2[k] || 0) * 60); return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span>${secPill(k)} in your calendar</span><span class="${gl && m >= gl ? 'good-t' : 'muted'}" style="font-variant-numeric:tabular-nums">${fmtMin(m)}${gl ? ' / ' + fmtMin(gl) + (m >= gl ? ' ✓' : '') : ' (no goal yet: set it in Hours goals)'}</span></div>`; }).join('')}<div>${cal}</div></div>`,
     import: `<div class="row small"><button ${cute} data-act="impOpen">${ICON.tasks}Plan my week</button><button ${cute} data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></div>`,
-    s1: secBtns('S1', 'Hard-skills review'), s3: secBtns('S3', 'Hard-skills review'), s2: secBtns('S2', 'Past essay review'),
+    reviews: `<div class="row small">${[['S1', 'S1 hard-skills'], ['S3', 'S3 hard-skills'], ['S2', 'S2 past essays']].map(([k, l]) => `<button ${cute} data-act="scafRevTask" data-ws="${ws}" data-sec="${k}">${ICON.plus}${l}</button>`).join('')}</div><div class="row small">${['S1', 'S2', 'S3'].map(k => `<a class="link" href="${NOTION_LINKS[k]}" target="_blank" rel="noopener">${k} analysis ↗</a>`).join('')}</div>`,
+    top3: `<textarea class="in" rows="3" style="min-width:min(320px,100%)" data-inp="weekly" data-date="${weekStartOf(last)}" data-k="next" placeholder="1. …&#10;2. …&#10;3. …">${esc(((day(weekStartOf(last)).weekly || {}).next) || '')}</textarea>`,
     queue: `<div class="row small"><span class="muted">${q} topic${q === 1 ? '' : 's'} due for re-review.</span>${q ? `<button ${cute} data-act="scafQueueTask" data-ws="${ws}" data-n="${q}">${ICON.gcontent}Add a re-review task</button>` : ''}<button class="link" data-act="goContent" data-scaf="1">See them</button></div>`,
     dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
@@ -2562,7 +2557,7 @@ function scaffoldTaskSync() {
   if (g.scafTask[nextMon]) return;
   const has = S.tasks.list.some(t => /scaffold/i.test(t.title) && t.date && t.date >= addDays(T, -1) && t.date <= nextMon);
   g.scafTask[nextMon] = 1;
-  if (!has) { const pc = cats().find(c => c.id === 'planning'); S.tasks.list.push(newTask({ title: 'Weekly Scaffold', date: T, sec: 'All', cat: pc ? pc.id : '', est: 60, auto: 'scaffold', notes: 'Plan next week: reflect, set hours, pull in tasks, schedule. Tap “Open the Scaffold checklist” in this task.' })); touch('tasks'); }
+  if (!has) { const pc = cats().find(c => c.id === 'planning'); S.tasks.list.push(newTask({ title: 'Weekly Scaffold', date: T, sec: 'All', cat: pc ? pc.id : '', est: 60, auto: 'scaffold', notes: 'Do the Weekly Scaffold in Notion, then enter your hours and plan the week here. Tap “Open the Scaffold checklist” in this task.' })); touch('tasks'); }
   touch('core');
 }
 /* one to-do a day while topics are due: "Review N topics", ticks itself when they're all rated; yesterday's unfinished one is replaced */
