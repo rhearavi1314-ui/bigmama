@@ -511,6 +511,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .welcome{max-width:560px;margin:6vh auto 0}
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 .btn.cute{border-radius:999px;gap:6px}.btn.cute svg{width:16px;height:16px}
+.blk.off,.wb.off,.cblk.off{filter:grayscale(1);opacity:.7}
 </style>
 
 <div class="app" id="app">
@@ -1320,7 +1321,7 @@ function timeline(D) {
   let html = `<div class="tl" style="height:${(b - a) * PX}px">`;
   for (let h = a; h <= b; h++) html += `<div class="hr" style="top:${(h - a) * PX}px"><span>${pad(h)}:00</span></div>`;
   bl.forEach((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const st = blkState(x, D), dn = st === 'done';
-    html += `<button class="blk ${x.rec ? 'rec' : ''} ${st}" title="${{ done: 'Done', late: 'Time passed, not ticked off', past: 'Passed' }[st] || ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
+    html += `<button class="blk ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${st}" title="${{ done: 'Done', late: 'Time passed, not ticked off', past: 'Passed' }[st] || ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
   if (D === today() && nm >= a * 60 && nm <= b * 60) html += `<div class="nowl" style="top:${top(nm)}px"></div>`;
   html += '</div>';
   return html;
@@ -1410,7 +1411,7 @@ function vPlan() {
       return `<div class="wday ${d === T ? 'today' : ''}"><button class="wh" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b><span class="lab">${DOW[wd(d)]}</span></button>
         ${pd_.map(p => `<span class="due">Due: ${esc(p.title)}</span>`).join('')}
         ${(day(d).events || []).map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${d}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}
-        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb ${blkState(b, d)}" style="--h:${blkH(b, c)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
+        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb ${b.off ? 'off' : ''} ${blkState(b, d)}" style="--h:${blkH(b, c)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
         <ul class="tasks">${ts.map(t => taskRow(t, { star: false })).join('')}</ul>
         <input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add" data-enter="addPlan" data-date="${d}"></div>`; }).join('')}</div></div>`;
   } else {
@@ -1426,7 +1427,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button><button class="btn soft sm" data-act="tdWeek" data-ws="${mondayOf(P)}">${ICON.plus}From Todoist</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
+  return header('', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button><button class="btn soft sm" data-act="tdWeek" data-ws="${mondayOf(P)}">${ICON.plus}From Todoist</button><button class="btn soft sm" data-act="tdBlocks" data-ws="${mondayOf(P)}">${ICON.plan}Time blocks</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
@@ -1463,7 +1464,7 @@ function vCalendar(days) {
     const bl = blocksOn(d);
     const lanes = []; const place = bl.map(x => { const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); return l; }); const nl = Math.max(1, lanes.length);
     return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId);
-      return `<div class="cblk ${x.rec ? 'rec' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+      return `<div class="cblk ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
@@ -2272,7 +2273,7 @@ function scaffoldCard() {
       return `<div class="small" style="display:flex;flex-direction:column;gap:2px">${['S1', 'S2', 'S3'].map(k => { const rs = rows.filter(r => r.sec === k); if (!rs.length) return ''; const tot = rs.reduce((a, r) => a + r.min, 0), gl = Math.round((+sg[k] || 0) * 60);
         return `<span>${secPill(k)} ${rs.map(r => `<span style="white-space:nowrap">${esc(r.name)} ${fmtMin(r.min)}${behind(r) ? ' <span class="over">behind last week</span>' : ''}</span>`).join(' · ')}${gl && tot !== gl ? ` <span class="over">= ${fmtMin(tot)}, but your ${k} goal is ${fmtMin(gl)}. Fix one so they match.</span>` : ''}</span>`; }).join('')}</div>`; })(),
     blocks: `<div class="field" style="gap:3px;min-width:240px">${['S1', 'S2', 'S3'].map(k => { const m = bm(k), gl = Math.round((+sg2[k] || 0) * 60); return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span>${secPill(k)} in your calendar</span><span class="${gl && m >= gl ? 'good-t' : 'muted'}" style="font-variant-numeric:tabular-nums">${fmtMin(m)}${gl ? ' / ' + fmtMin(gl) + (m >= gl ? ' ✓' : '') : ' (no goal yet: set it in Hours goals)'}</span></div>`; }).join('')}<div>${cal}</div></div>`,
-    import: `<div class="row small"><button ${cute} data-act="impOpen">${ICON.tasks}Plan my week</button><button ${cute} data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></div>`,
+    import: `<div class="row small"><button ${cute} data-act="impOpen">${ICON.tasks}Plan my week</button><button ${cute} data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button><button ${cute} data-act="tdBlocks" data-ws="${ws}">${ICON.plan}Time blocks from Todoist</button></div>`,
     reviews: `<div class="row small">${[['S1', 'S1 hard-skills'], ['S3', 'S3 hard-skills'], ['S2', 'S2 past essays']].map(([k, l]) => `<button ${cute} data-act="scafRevTask" data-ws="${ws}" data-sec="${k}">${ICON.plus}${l}</button>`).join('')}</div><div class="row small">${['S1', 'S2', 'S3'].map(k => `<a class="link" href="${NOTION_LINKS[k]}" target="_blank" rel="noopener">${k} analysis ↗</a>`).join('')}</div>`,
     place: cal,
     top3: `<textarea class="in" rows="3" style="min-width:min(320px,100%)" data-inp="weekly" data-date="${weekStartOf(last)}" data-k="next" placeholder="1. …&#10;2. …&#10;3. …">${esc(((day(weekStartOf(last)).weekly || {}).next) || '')}</textarea>`,
@@ -3193,6 +3194,37 @@ function tdSoloAdd() {
 }
 const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
 /* pull: ticks made in Todoist, read when the planner opens or comes back to the front (at most once a minute) */
+/* your Todoist "Time blocking" project → this week's blocks in the planner. Read-only: nothing is written to Todoist.
+   Each import replaces the blocks it brought in before for that week, so moving a block in Todoist and importing again just moves it here. */
+let TDB_BUSY = false;
+async function tdBlocksImport(ws) {
+  if (TDB_BUSY) return; TDB_BUSY = true; toast('Reading your time blocks…');
+  try {
+    const st = S.core.settings; let pid = st.tdBlockProj;
+    if (!pid) { const ps = []; const walk = x => { if (!x || typeof x !== 'object') return; if (Array.isArray(x)) { for (const y of x) { if (y && y.id && y.name) ps.push(y); else walk(y); } return; } for (const v of Object.values(x)) walk(v); };
+      walk(await tdCall('find-projects', { searchText: 'block', limit: 50 }));
+      const hit = ps.find(x => /time\s*-?\s*block/i.test(x.name) && !x.isArchived) || ps.find(x => /block/i.test(x.name) && !x.isArchived);
+      if (!hit) { toast('No “Time blocking” project found in your Todoist.'); return; }
+      pid = st.tdBlockProj = String(hit.id); touch('core'); }
+    const all = []; let cursor = null, guard = 0;
+    do { const p = await tdCall('find-tasks', { projectId: pid, limit: 100, ...(cursor ? { cursor } : {}) }); all.push(...tdItems(p)); cursor = p && p.hasMore ? p.nextCursor : null; } while (cursor && guard++ < 20);
+    const end = addDays(ws, 6), G = gamsatCat() ? gamsatCat().id : '';
+    const when = x => String(x.dueDate || (x.due && (x.due.datetime || x.due.date)) || '');
+    const inWeek = all.filter(x => !x.checked && when(x).slice(0, 10) >= ws && when(x).slice(0, 10) <= end);
+    const timed = [], untimed = [];
+    for (const x of inWeek) { const w = when(x), m = w.match(/T(\d\d):(\d\d)/); if (!m) { untimed.push(x); continue; }
+      const s0 = +m[1] * 60 + +m[2], dur = tdMins(x.duration) || 60; const labs = (x.labels || []).map(String);
+      const sec = (labs.find(l => /^S[123]$/i.test(l)) || ((String(x.content).match(/\bS([123])\b/) || [])[1] ? 'S' + String(x.content).match(/\bS([123])\b/)[1] : '') || '').toUpperCase();
+      const off = labs.some(l => /unavail|busy|work|placement/i.test(l)) || /^unavailable$/i.test(String(x.content).trim());
+      timed.push({ date: w.slice(0, 10), b: { id: uid(), s: toTime(s0), e: toTime(Math.min(s0 + dur, 23 * 60 + 59)), t: String(x.content).trim() || 'Block', cat: off ? '' : G, ...(sec ? { sec } : {}), ...(off ? { off: true } : {}), tdb: String(x.id) } }); }
+    for (let i = 0; i < 7; i++) { const d = addDays(ws, i), dd = day(d); if (dd.blocks && dd.blocks.some(b => b.tdb)) { dd.blocks = dd.blocks.filter(b => !b.tdb); touch(dayKey(d)); } }
+    for (const { date, b } of timed) { const dd = day(date, true); (dd.blocks = dd.blocks || []).push(b); touch(dayKey(date)); }
+    commit();
+    toast(timed.length ? `${timed.length} time block${timed.length > 1 ? 's' : ''} added for ${fmtShort(ws)} – ${fmtShort(end)}${untimed.length ? ` · ${untimed.length} skipped (no start time in Todoist: ${untimed.map(x => `${x.content} ${fmtShort(when(x).slice(0, 10))}`).join(', ')})` : ''}`
+      : untimed.length ? `Your time blocks this week have no start times in Todoist (${untimed.length}). Give them a time there, then import again.` : `No time blocks in Todoist for ${fmtShort(ws)} – ${fmtShort(end)}.`);
+  } catch (e) { toast(tdErr(e)); }
+  finally { TDB_BUSY = false; }
+}
 async function tdPull() {
   const T = today(), linked = S.tasks.list.filter(t => t.td && (!t.date || t.date >= addDays(T, -14))).slice(0, 25);
   if (!linked.length || TDX.busy || Date.now() - TDX.pulled < 60000) return;
@@ -3517,7 +3549,7 @@ function importSheet() {
       <textarea class="in" id="imp-text" rows="7" placeholder="Goal: 12&#10;Mon 8-5 Placement&#10;Tue S3 maths content review 60m&#10;Wed 6-8pm S2 timed essay&#10;Sat Japan holiday&#10;S1 Des chp 3">${esc(IMP.pasteText || '')}</textarea>
       <div class="row"><button class="btn soft" data-act="impPaste">Preview week</button></div>`;
   }
-  if (!IMP.week) body += `<div class="row small" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><span class="muted">Just want tasks from Todoist?</span><button class="btn soft sm" data-act="tdWeek" data-ws="${IMP.mode === 'doc' ? scafWeek(T) : (IMP.pasteWs || mondayOf(T))}">${ICON.plus}From Todoist</button></div>`;
+  if (!IMP.week) body += `<div class="row small" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><span class="muted">Just want tasks or time blocks from Todoist?</span><span class="row" style="gap:6px"><button class="btn soft sm" data-act="tdWeek" data-ws="${IMP.mode === 'doc' ? scafWeek(T) : (IMP.pasteWs || mondayOf(T))}">${ICON.plus}From Todoist</button><button class="btn soft sm" data-act="tdBlocks" data-ws="${IMP.mode === 'doc' ? scafWeek(T) : (IMP.pasteWs || mondayOf(T))}">${ICON.plan}Time blocks</button></span></div>`;
   if (IMP.status) body += `<p class="small ${IMP.statusBad ? 'over' : 'muted'}">${esc(IMP.status)}</p>`;
   if (IMP.week) body += importPreview();
   openSheet(head + tabs + body, { wide: true });
@@ -3936,6 +3968,7 @@ const ACT = {
   orphanDel: () => withUndo('Deleted tasks from removed lists', ['tasks'], () => { const o = new Set(orphans()); S.tasks.list = S.tasks.list.filter(t => !o.has(t)); UI.taskFilter = 'overdue'; commit('tasks'); }),
   tdThisWeek: () => tdOpenPicker('solo', mondayOf(today())),
   tdWeek: el => tdOpenPicker('solo', el.dataset.ws),
+  tdBlocks: el => tdBlocksImport(el.dataset.ws || mondayOf(today())),
   goalWk: el => { UI.goalWk = el.dataset.v; render(); },
   scafGo: el => { UI.view = el.dataset.v; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
   scafRevTask: el => { const k = el.dataset.sec, pc = gamsatCat(); withUndo('Review task added', ['tasks'], () => { S.tasks.list.push(newTask({ title: k === 'S2' ? 'S2 past essay / plan review' : `${k} hard-skills review`, date: el.dataset.ws, sec: k, cat: pc ? pc.id : '', est: 45, notes: k === 'S2' ? 'From your Weekly Scaffold. Pick your weakest past essays/plans from the S2 analysis databases.' : `From your Weekly Scaffold. Pick the thinking skills you get wrong most from your ${k} analysis database (Scaffold view).` })); commit('tasks'); }); },
@@ -4015,7 +4048,7 @@ const ACT = {
     if (!s || !e || toMin(e) <= toMin(s)) { toast('End time needs to be after the start time'); return; }
     const days = [...document.querySelectorAll('#bk-days .on')].map(b => +b.dataset.v);
     const id = el.dataset.id, wasRec = !!el.dataset.rec, od = el.dataset.date;
-    let keep = {}; if (id && !wasRec) { const dd = day(od, true); const ob = (dd.blocks || []).find(b => b.id === id); if (ob) keep = Object.fromEntries(['taskId', 'imp', 'ex'].filter(k => ob[k] != null).map(k => [k, ob[k]])); dd.blocks = (dd.blocks || []).filter(b => b.id !== id); touch(dayKey(od)); }
+    let keep = {}; if (id && !wasRec) { const dd = day(od, true); const ob = (dd.blocks || []).find(b => b.id === id); if (ob) keep = Object.fromEntries(['taskId', 'imp', 'ex', 'tdb', 'off'].filter(k => ob[k] != null).map(k => [k, ob[k]])); dd.blocks = (dd.blocks || []).filter(b => b.id !== id); touch(dayKey(od)); }
     if (id && wasRec) {
       const r = S.core.recBlocks.find(x => x.id === id);
       if (days.length) Object.assign(r, { t, s, e, cat, sec, days }); else { S.core.recBlocks = S.core.recBlocks.filter(x => x.id !== id); const dd = day(od, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e, t, cat, sec }); touch(dayKey(od)); }
