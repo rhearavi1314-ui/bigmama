@@ -248,7 +248,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .addrow .in{flex:1}
 
 /* timeline */
-.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
+.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.qz{display:flex;flex-direction:column;gap:12px}.qzq{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.qzq textarea{resize:vertical}.qzi{display:inline-block;width:1.2em}.qz-right .qzi{color:var(--good)}.qz-half .qzi{color:var(--warn,var(--muted))}.qz-wrong .qzi{color:var(--bad)}.qzwait{animation:qzp 1.6s ease-in-out infinite}@keyframes qzp{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.qzwait{animation:none}}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
 .tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
 .tl .hr{position:absolute;left:-46px;right:0;font-family:var(--f-mono);font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:0;height:0}
@@ -1025,7 +1025,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => CARD[id](D)).join('')}</div><div class="tside">${CARD.todo(D)}${isT ? redoCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => CARD[id](D)).join('')}</div><div class="tside">${CARD.todo(D)}${isT ? redoCard() + reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() + reviewCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -2383,6 +2383,112 @@ function redoCard() {
     <p class="small muted">${bd.n} a day (about ${fmtMin(bd.min)}${bd.from ? ' from your plan’s ' + esc(bd.from) : ', until your plan has error-revisiting time'})${due.length > show.length ? ` · ${due.length - show.length} more waiting <button class="link" data-act="rdMore">do more</button>` : ''}${later ? ` · ${later} not due yet` : ''}</p></section>`;
 }
 
+/* ============================== Review today + quiz (dot points from the Notion syllabus, questions by Claude) ============================== */
+const SYL_DS = 'collection://eb87f52c-c4ad-83b0-a4bc-0782cc38065e';
+const numKey = n => typeof n === 'number' ? n.toFixed(2) : String(n || '');
+const QZ = { open: false, tp: null, stage: '', qs: [], res: null, err: '', note: '', ctl: null, avail: null };
+try { if (window.claude && window.claude.use) window.claude.use('sample').then(s => { QZ.avail = !!s; if (booted) safeRender(); }, () => { QZ.avail = false; }); else QZ.avail = false; } catch (e) { QZ.avail = false; }
+const canQuiz = tp => tp.sec === 'S3' && QZ.avail !== false;
+function reviewDue() { return S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).sort((a, b) => (b.gap ? 1 : 0) - (a.gap ? 1 : 0) || (b.misses || 0) - (a.misses || 0) || (topicDue(a) < topicDue(b) ? -1 : 1)); }
+function reviewCard() {
+  const due = reviewDue(); if (!due.length) return '';
+  const show = UI.rvMore ? due : due.slice(0, 3);
+  const row = tp => `<div class="rdq"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${secPill(tp.sec)} <b>${esc(tp.name)}</b>${tp.num ? ` <span class="small muted">#${esc(tp.sec === 'S3' ? numKey(tp.num) : String(tp.num))}</span>` : ''}</span>
+      ${canQuiz(tp) ? `<button class="btn sm pri" data-act="qzStart" data-id="${tp.id}">Quiz me</button>` : ''}</div>
+    <span class="small muted">${tp.gap ? '<span class="due-chip soon">content gap</span> from a wrong answer' : 'due since ' + fmtShort(topicDue(tp))}${tp.conf ? ' · last: ' + UNDER[tp.conf] : ''}</span>
+    <div class="row" style="gap:6px"><span class="small muted">Rate it:</span><div class="conf">${[1, 2, 3, 4].map(n => `<button data-act="topicConf" data-id="${tp.id}" data-n="${n}" title="${UNDER[n]}">${['', 'Nil', 'Sub', 'At rec', 'Over'][n]}</button>`).join('')}</div></div></div>`;
+  return `<section class="card" id="card-review"><div class="chead"><h3>Review today</h3><button class="link small" data-act="goContent">All topics</button></div>
+    ${show.map(row).join('')}
+    <p class="small muted">${due.length > show.length ? `${due.length - show.length} more due · <button class="link" data-act="rvMore">show all</button> · ` : ''}Your rating sets the next check: Nil 1 day, Sub 4, At rec 14, Over 30.</p></section>`;
+}
+async function sylUrl(tp) {
+  const g = S.core.settings.gamsat; const k = numKey(tp.num);
+  if (!g.nmap || (!g.nmap[k] && g.nmapAt !== today())) {
+    const map = {}; let cur;
+    for (let i = 0; i < 5; i++) {
+      const p = await notionCall('notion-query-data-sources', { data: Object.assign({ mode: 'rows', data_source_url: SYL_DS, filter_properties: ['Concept', 'Topic #'], limit: 100 }, cur ? { start_cursor: cur } : {}) });
+      for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n === 'number' && typeof r.url === 'string' && r.url.startsWith('https://')) map[n.toFixed(2)] = r.url; }
+      if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
+    }
+    g.nmap = map; g.nmapAt = today(); touch('core');
+  }
+  return g.nmap[k] || '';
+}
+function sylDots(p) {
+  let t = p && typeof p === 'object' ? (p.text || '') : String(p || '');
+  const a = t.indexOf('<content>'), b = t.indexOf('</content>'); if (a >= 0 && b > a) t = t.slice(a + 9, b);
+  const n = t.search(/#+\s*Notes\b/); if (n > 0) t = t.slice(0, n);
+  t = t.replace(/<\/(li|p|h\d)>/gi, '\n').replace(/<li>/gi, '- ').replace(/<b>(.*?)<\/b>/gi, '$1');
+  return plainTxt(t).replace(/^-[ \t]*\n\s*/gm, '- ').replace(/\n\s*\n+/g, '\n').replace(/^---$/gm, '').trim().slice(0, 3000);
+}
+function quizErr(e) {
+  const c = e && e.code;
+  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { QZ.avail = false; return 'Quizzes need Claude, and this page isn\'t allowed to use it here. Open the planner on claude.ai and choose Allow when it asks.'; }
+  return { rate_limited: 'You\'ve hit your Claude usage limit for now. Try again later.', session_expired: 'Sign in to claude.ai again, then try again.', refused: 'Claude wouldn\'t write this one. Try again.', invalid_json: 'Claude\'s reply came back garbled. Try again.', empty_completion: 'Claude sent nothing back. Try again.' }[c] || 'Couldn\'t reach Claude. Try again in a moment.';
+}
+async function askClaude(prompt) {
+  const sample = window.claude && window.claude.use ? await window.claude.use('sample') : null;
+  if (!sample) throw { code: 'not_granted' };
+  QZ.ctl = new AbortController();
+  return sample.json(prompt, { signal: QZ.ctl.signal });
+}
+async function quizStart(id) {
+  const tp = S.core.topics.find(x => x.id === id); if (!tp) return;
+  Object.assign(QZ, { open: true, tp, stage: 'dots', qs: [], res: null, err: '', note: '' }); quizSheet();
+  let dots = '';
+  try { const url = await sylUrl(tp); if (url) dots = sylDots(await notionCall('notion-fetch', { id: url })); if (!dots) QZ.note = 'No dot points found in Notion for this topic, so the questions are based on the topic name.'; }
+  catch (e) { QZ.note = notionErr(e).replace(/;? ?tap Refresh then\./, '.') + ' Questions are based on the topic name instead.'; }
+  if (!QZ.open || QZ.tp !== tp) return;
+  QZ.stage = 'writing'; quizSheet();
+  const depth = ['', 'Level 1 (minimal: basic definitions)', 'Level 2 (intuitive understanding: explain in own words)', 'Level 3 (recall needed: recall and apply)'][tp.depth || 2];
+  try {
+    const j = await askClaude(`Write a short self-test for a GAMSAT Section 3 student revising the syllabus topic "${tp.name}"${tp.num ? ' (topic ' + numKey(tp.num) + ')' : ''}${tp.area ? ', ' + tp.area : ''}. Recommended depth: ${depth}.
+${dots ? 'The dot points from their syllabus:\n' + dots + '\n\nWrite one question per Essential dot point (at most 8). If there are Extras, add at most 2 questions for them with "extra": true.' : 'No dot points are available: write 5 questions covering what GAMSAT Section 3 expects for this topic.'}
+Each question must be short-answer: answerable from memory in 1-3 sentences or a quick no-calculator calculation. Test understanding, not trivia. Match the depth: Level 3 asks for recall and application, Level 2 asks to explain intuitively, Level 1 asks for a basic definition. Plain text only (write units and formulas inline, e.g. F = ma).
+Reply with JSON only: {"questions":[{"dot":"the dot point it tests, a few words","q":"the question","extra":false}]}`);
+    const qs = (j && Array.isArray(j.questions) ? j.questions : []).filter(q => q && typeof q.q === 'string' && q.q.trim()).slice(0, 10).map(q => ({ dot: String(q.dot || ''), q: String(q.q), extra: !!q.extra, a: '' }));
+    if (!qs.length) throw { code: 'empty_completion' };
+    if (!QZ.open || QZ.tp !== tp) return;
+    QZ.qs = qs; QZ.stage = 'answer';
+  } catch (e) { if (e && e.code === 'cancelled') return; QZ.stage = 'err'; QZ.err = quizErr(e); }
+  if (QZ.open && QZ.tp === tp) quizSheet();
+}
+async function quizMark() {
+  const tp = QZ.tp; QZ.qs.forEach((q, i) => { q.a = val('qz-a' + i).trim(); });
+  QZ.stage = 'marking'; quizSheet();
+  try {
+    const j = await askClaude(`Mark this GAMSAT Section 3 self-test on "${tp.name}". The student answered from memory. Be strict but fair: "half" for partly right or vague, "wrong" for wrong or blank. Ignore spelling and missing units if the idea is right. For each answer give "fix": one sentence with the correct idea (empty string if right).
+Then suggest how well they understand the topic for GAMSAT: 1 = Nil (mostly wrong), 2 = Sub-optimal (real gaps), 3 = At recommended (solid for the depth GAMSAT needs), 4 = Over-optimal (beyond what's needed). Extra questions only count towards 4.
+Reply with JSON only: {"marks":[{"mark":"right","fix":""}],"rating":3,"summary":"one sentence on what to revise"}
+
+${QZ.qs.map((q, i) => `${i + 1}. ${q.extra ? '(extra) ' : ''}Q: ${q.q}\nA: ${q.a || '(blank)'}`).join('\n\n')}`);
+    const marks = j && Array.isArray(j.marks) ? j.marks : [];
+    if (!QZ.open || QZ.tp !== tp) return;
+    QZ.res = { marks: QZ.qs.map((q, i) => { const m = marks[i] || {}; return { mark: ['right', 'half', 'wrong'].includes(m.mark) ? m.mark : '?', fix: String(m.fix || '') }; }), rating: [1, 2, 3, 4].includes(+j.rating) ? +j.rating : 0, summary: String((j && j.summary) || '') };
+    QZ.stage = 'done';
+  } catch (e) { if (e && e.code === 'cancelled') return; QZ.stage = 'answer'; QZ.err = quizErr(e); }
+  if (QZ.open && QZ.tp === tp) quizSheet();
+}
+function quizSheet() {
+  if (!QZ.open) return; const tp = QZ.tp;
+  const wait = msg => `<p class="small muted qzwait">${msg}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="qzStop">Stop</button></div>`;
+  const note = QZ.note ? `<p class="small muted">${esc(QZ.note)}</p>` : '';
+  let body = '';
+  if (QZ.stage === 'dots') body = wait('Getting the dot points from Notion…');
+  else if (QZ.stage === 'writing') body = note + wait('Claude is writing your questions. This takes about 10–60 seconds…');
+  else if (QZ.stage === 'err') body = `<p class="small">${esc(QZ.err)}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="qzStart" data-id="${tp.id}">Try again</button></div>`;
+  else if (QZ.stage === 'answer' || QZ.stage === 'marking') body = note + `<p class="small muted">Answer from memory, no notes. A word or a sentence is fine. Leave it blank if you don't know.</p>` +
+    QZ.qs.map((q, i) => `<div class="field qzq"><span class="lab">${i + 1}. ${q.extra ? '<span class="due-chip">extra</span> ' : ''}${esc(q.dot)}</span><span>${esc(q.q)}</span><textarea class="in" id="qz-a${i}" rows="2" data-auto ${QZ.stage === 'marking' ? 'disabled' : ''}>${esc(q.a)}</textarea></div>`).join('') +
+    (QZ.err ? `<p class="small" style="color:var(--bad)">${esc(QZ.err)}</p>` : '') +
+    (QZ.stage === 'marking' ? wait('Marking…') : `<div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="qzMark">Mark my answers</button></div>`);
+  else if (QZ.stage === 'done') { const r = QZ.res, icon = { right: '✓', half: '½', wrong: '✗', '?': '?' }, score = r.marks.reduce((s, m) => s + (m.mark === 'right' ? 1 : m.mark === 'half' ? .5 : 0), 0);
+    body = `<p><b>${score}/${r.marks.length}</b>${r.summary ? ' · ' + esc(r.summary) : ''}</p>` +
+      QZ.qs.map((q, i) => { const m = r.marks[i]; return `<div class="qzq qz-${m.mark}"><span class="small"><b class="qzi">${icon[m.mark]}</b> ${esc(q.q)}</span><span class="small muted">You: ${esc(q.a || '(blank)')}</span>${m.fix ? `<span class="small">${esc(m.fix)}</span>` : ''}</div>`; }).join('') +
+      `<div class="field"><span class="lab">Rate your understanding${r.rating ? ` (Claude suggests <b>${UNDER[r.rating]}</b>)` : ''}</span><div class="conf">${[1, 2, 3, 4].map(n => `<button class="${r.rating === n ? 'on' : ''}" data-act="qzRate" data-id="${tp.id}" data-n="${n}">${['', 'Nil', 'Sub', 'At rec', 'Over'][n]}</button>`).join('')}</div></div>
+      <p class="small muted">Claude can mark wrongly, especially calculations. If a mark looks off, check your notes and rate it yourself.</p>`; }
+  openSheet(sheetHead('Quiz: ' + esc(tp.name)) + `<div class="qz">${body}</div>`, { wide: true, onClose: () => { QZ.open = false; if (QZ.ctl) QZ.ctl.abort(); } });
+}
+
 /* ============================== Todoist bridge ==============================
    "Send to Todoist" adds a task with the same day + time as its block here. The planner stays in charge of scheduling:
    ticks sync both ways (Todoist → planner when you open the planner), date/time changes here are pushed to Todoist. */
@@ -2654,6 +2760,7 @@ const ROUTINE = [
     ['Look at today\'s time blocks and to-do at the top of Today.', 'Today', 'go', 'today'],
     ['Anything overdue? It\'s at the top of Tasks → Scheduled. Move it to today or give it a new date.', 'Tasks', 'go', 'tasks'],
     ['Check <b>Redo today</b> on Today. If it lists questions, fit them into a time block (steps below).', 'Today', 'go', 'today'],
+    ['Check <b>Review today</b> on Today. For each S3 topic listed, tap <b>Quiz me</b> (about 5 min), answer from memory, then tap the rating. Other topics: just rate how well you know it.', 'Today', 'go', 'today'],
   ]],
   ['redo', 'Redoing wrong questions', 'daily · about 15 min', [
     ['You don\'t pick them. <b>Redo today</b> (on Today, under To-do) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Today', 'go', 'today'],
@@ -3297,6 +3404,11 @@ const ACT = {
   navLess: () => { UI.navMore = false; renderSide(); },
   rdLoad: () => rdLoad(),
   rdMore: () => { UI.rdMore = true; render(); },
+  rvMore: () => { UI.rvMore = true; render(); },
+  qzStart: el => quizStart(el.dataset.id),
+  qzMark: () => quizMark(),
+  qzStop: () => closeSheet(),
+  qzRate: el => { ACT.topicConf(el); closeSheet(); },
   rdOk: el => rdMark(el.dataset.u, true),
   rdNo: el => rdMark(el.dataset.u, false),
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
