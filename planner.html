@@ -2795,17 +2795,16 @@ const ROUTINE = [
     ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffold', ''],
     ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
     ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
-    ['Clear your content review queue.', 'Review queue', 'goContent', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['morning', 'Every morning', '5 minutes', [
     ['Look at today\'s time blocks and to-do at the top of Today.', 'Today', 'go', 'today'],
     ['Anything overdue? It\'s at the top of Tasks → Scheduled. Move it to today or give it a new date.', 'Tasks', 'go', 'tasks'],
     ['Check <b>Redo today</b> on Today. If it lists questions, fit them into a time block (steps below).', 'Today', 'go', 'today'],
-    ['Check <b>Review today</b> on Today. For each S3 topic listed, tap <b>Quiz me</b> (about 5 min), answer from memory, then tap the rating. Other topics: just rate how well you know it.', 'Today', 'go', 'today'],
+    ['Check <b>Review today</b> on Today. For each S3 topic listed, tap <b>Quiz me</b> (about 5 min), answer from memory. The score sets the rating for you. S1/S2 topics: tap how well you know it.', 'Today', 'go', 'today'],
   ]],
   ['redo', 'Redoing wrong questions', 'daily · about 15 min', [
-    ['You don\'t pick them. <b>Redo today</b> (on Today, under To-do) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Today', 'go', 'today'],
+    ['You don\'t pick them. <b>Redo today</b> (on Today, left column above Top 3) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Today', 'go', 'today'],
     ['Tap the Q# to open its Notion row. Don\'t read your notes yet. Find the question in the resource and redo it untimed, using your framework.', '', '', ''],
     ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
     ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
@@ -2830,7 +2829,7 @@ const ROUTINE = [
     ['<b>Notion, S2:</b> reflect on every essay or plan, timed or untimed, in the S2 Analysis database. Then add one reusable idea to your ideas bank here.', 'Ideas bank', 'goTab', 'practice'],
     ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow.', '', '', ''],
     ['For the redo list to find a wrong question, set <b>Correct or incorrect?</b> to Incorrect (guesses too) and fill in <b>Date Completed</b>. A week later it shows up in Redo today by itself.', '', '', ''],
-    ['Reviewed content? Tick the topic and rate your understanding.', 'Syllabus', 'goTab', 'content'],
+    ['Studied a new content topic? Tick it in the Content tab. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
   ]],
   ['night', 'Every night', '2 minutes', [
     ['Leave unfinished tasks. They carry over to tomorrow on their own.', '', '', ''],
