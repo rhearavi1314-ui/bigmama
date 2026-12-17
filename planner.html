@@ -1993,12 +1993,13 @@ function paceCard() {
 const scafWeek = (T = today()) => wd(T) === 1 ? T : addDays(mondayOf(T), 7);
 const SCAF = [
   ['notion', 'Do your Weekly Scaffold in Notion', 'Reflection, goals check-in and planning all happen there. The box above shows how last week went, to help with the reflection. Wherever Notion says <b>“label it in your Game Plan”</b>, use this list instead: section hours, task types and review sessions go in below, and stamina sessions get “stamina” added to their name in Todoist.', 'In Notion'],
-  ['sessions', 'Put your study sessions in Todoist', 'Each session and how long it is, so you can plan everything else around it. No sections yet.', 'Then back here'],
   ['goals', 'Type in your section hours', 'From the calculator: your S1, S2 and S3 hours go in Hours goals on this page.', 'Then back here'],
   ['types', 'Type in your task-type hours', 'From the calculator: the hours for each type of task go in Task mix on this page.', 'Then back here'],
   ['import', 'Pull in this week\'s tasks', 'From your Game Plan weekly task list, or from Todoist.', 'Then back here'],
+  ['sessions', 'Put your study sessions in Todoist', 'Each session and how long it is, so you can plan everything else around it. No sections yet.', 'Then back here'],
   ['blocks', 'Decide which section each session is for', 'Open the week calendar here, tap the time of each Todoist study session, and pick S1, S2 or S3 for it. Doing two sections in one session (say 1h S1, then 1h S3)? Add two, one after the other. Keep going until the hours below match your goals.', 'Then back here'],
   ['reviews', 'Add your review sessions', 'The hard-skills (S1, S3) and past essays/plans (S2) you picked from your analysis in Notion. One 45m task each. Drag them onto a session after.', 'Then back here'],
+  ['place', 'Put your tasks on days and times', 'Drag each task into a session for its section. Use the task-type hours above to choose what goes where. Anything marked “behind last week” gets placed first.', 'Then back here'],
   ['top3', 'Copy your top 3 here', 'The goals that most need your focus this week, from your goals check-in. One per line. They show at the top of Schedule ahead.', 'Then back here'],
   ['queue', 'Plan your re-reviews', 'Don\'t do them now. Just make sure there\'s time for them this week.', 'Planner extras'],
   ['dates', 'Check dates coming up', 'Registration, tests, deadlines.', 'Planner extras'],
@@ -2027,6 +2028,7 @@ function scaffoldCard() {
     blocks: `<div class="field" style="gap:3px;min-width:240px">${['S1', 'S2', 'S3'].map(k => { const m = bm(k), gl = Math.round((+sg2[k] || 0) * 60); return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span>${secPill(k)} in your calendar</span><span class="${gl && m >= gl ? 'good-t' : 'muted'}" style="font-variant-numeric:tabular-nums">${fmtMin(m)}${gl ? ' / ' + fmtMin(gl) + (m >= gl ? ' ✓' : '') : ' (no goal yet: set it in Hours goals)'}</span></div>`; }).join('')}<div>${cal}</div></div>`,
     import: `<div class="row small"><button ${cute} data-act="impOpen">${ICON.tasks}Plan my week</button><button ${cute} data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></div>`,
     reviews: `<div class="row small">${[['S1', 'S1 hard-skills'], ['S3', 'S3 hard-skills'], ['S2', 'S2 past essays']].map(([k, l]) => `<button ${cute} data-act="scafRevTask" data-ws="${ws}" data-sec="${k}">${ICON.plus}${l}</button>`).join('')}</div><div class="row small">${['S1', 'S2', 'S3'].map(k => `<a class="link" href="${NOTION_LINKS[k]}" target="_blank" rel="noopener">${k} analysis ↗</a>`).join('')}</div>`,
+    place: cal,
     top3: `<textarea class="in" rows="3" style="min-width:min(320px,100%)" data-inp="weekly" data-date="${weekStartOf(last)}" data-k="next" placeholder="1. …&#10;2. …&#10;3. …">${esc(((day(weekStartOf(last)).weekly || {}).next) || '')}</textarea>`,
     queue: `<div class="row small"><span class="muted">${q} topic${q === 1 ? '' : 's'} due for re-review.</span>${q ? `<button ${cute} data-act="scafQueueTask" data-ws="${ws}" data-n="${q}">${ICON.gcontent}Add a re-review task</button>` : ''}<button class="link" data-act="goContent" data-scaf="1">See them</button></div>`,
     dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
