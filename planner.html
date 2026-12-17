@@ -1027,7 +1027,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.todo(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() + reviewCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.todo(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() + reviewCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1050,9 +1050,11 @@ const CARD = {
   todo(D) {
     const T = today(), isT = D === T;
     const od = isT ? bySec(overdue()) : [];
+    const lo = D === addDays(T, 1) ? bySec(S.tasks.list.filter(t => !t.done && !t.skipped && t.date && t.date <= T)) : [];
     const list = bySec(tasksOn(D).filter(t => !t.top)); /* by section: S1, S2, S3, then the rest */
     return `<section class="card" id="card-todo"><div class="chead"><h3>To-do</h3><span class="lab">${tasksOn(D).filter(did).length}/${tasksOn(D).filter(t => !t.skipped).length} done</span></div>
       ${(() => { const ed = isT ? errDue(T) : []; return ed.length ? `<div class="field" style="gap:2px"><span class="lab">Retries &amp; drills due · ${ed.length}</span><ul class="tasks">${ed.map(errItem).join('')}</ul></div>` : ''; })()}
+      ${lo.length ? `<div class="carry"><div class="chead"><span class="over">${lo.length} left from today</span><button class="link" data-act="moveTmr">Move all to tomorrow</button></div><ul class="tasks">${lo.map(t => taskRow(t)).join('')}</ul><p class="small muted" style="margin:4px 0 0">Move them here, then drag what you'll do onto tomorrow's timeline. Anything you don't move shows up tomorrow as carried over.</p></div>` : ''}
       ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} carried over</span><span class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}
       ${(() => { if (!list.length) return `<ul class="tasks">${od.length || (isT && errDue(T).length) ? '' : '<li class="empty">Nothing here yet.</li>'}</ul>`;
         const sch = list.filter(t => !t.done && taskSlot(t)).sort((a, b) => taskSlot(a) < taskSlot(b) ? -1 : 1), un = list.filter(t => !t.done && !taskSlot(t)), dn = list.filter(t => t.done);
@@ -2867,9 +2869,10 @@ const ROUTINE = [
     ['For the redo list to find a wrong question, set <b>Correct or incorrect?</b> to Incorrect (guesses too) and fill in <b>Date Completed</b>. A week later it shows up in Redo today by itself.', '', '', ''],
     ['Studied a new content topic? Tick it in the Content tab. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
   ]],
-  ['night', 'Every night', '2 minutes', [
-    ['Leave unfinished tasks. They carry over to tomorrow on their own.', '', '', ''],
-    ['Peek at tomorrow\'s time blocks with the → arrow on Today.', 'Today', 'go', 'today'],
+  ['night', 'Every night', '5–10 minutes', [
+    ['Log any study you didn\'t time (GAMSAT tab → + Log time studied without the timer).', '', '', ''],
+    ['Tap 🌙 Plan tomorrow on Today. It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Today', 'go', 'today'],
+    ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section\'s goal shows ✓ blocked.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + the next 2 days', [
     ['<b>Notion, straight after:</b> do the evaluation reflection prompts (stamina, focus and so on).', '', '', ''],
@@ -3520,6 +3523,8 @@ const ACT = {
   taskUndate: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const old = t.date; withUndo(`Date removed (was ${fmtShort(old)}). It's in “No date” now`, ['tasks', dayKey(old)], () => { undate(t); touch('tasks'); }); taskSheet(t.id); render(); },
   undateAll: el => { const list = overdue().filter(t => t.date && (!el.dataset.g || isGamsat(t))); if (!list.length) return; const keys = [...new Set(['tasks', ...list.map(t => dayKey(t.date))])];
     withUndo(`${list.length} task${list.length > 1 ? 's' : ''} moved to “No date”`, keys, () => { list.forEach(undate); commit('tasks'); }); },
+  moveTmr: () => withUndo('Moved to tomorrow', ['tasks'], () => { const T = today(), N = addDays(T, 1); for (const t of S.tasks.list) if (!t.done && !t.skipped && t.date && t.date <= T) t.date = N; commit('tasks'); }),
+  planTomorrow: () => { S.core.settings.gamsat.dayDone = today(); UI.date = addDays(today(), 1); commit('core'); window.scrollTo(0, 0); toast("Today's closed and tomorrow's goals are rebalanced. Drag tasks onto the timeline."); },
   moveAll: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue()) t.date = today(); commit('tasks'); }),
   moveAllTmr: () => withUndo('Pushed to tomorrow', ['tasks'], () => { const tm = addDays(today(), 1); for (const t of overdue()) t.date = tm; commit('tasks'); }),
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
