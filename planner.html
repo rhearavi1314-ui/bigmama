@@ -282,7 +282,16 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .addrow .in{flex:1}
 
 /* timeline */
-.topduo{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.qz{display:flex;flex-direction:column;gap:12px}.qzq{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.qzq textarea{resize:vertical}.qzi{display:inline-block;width:1.2em}.qz-right .qzi{color:var(--good)}.qz-half .qzi{color:var(--warn,var(--muted))}.qz-wrong .qzi{color:var(--bad)}.qzwait{animation:qzp 1.6s ease-in-out infinite}@keyframes qzp{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.qzwait{animation:none}}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;align-items:start}.dgrid>.card{margin:0}
+.topduo{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.qz{display:flex;flex-direction:column;gap:12px}.qzq{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.qzq textarea{resize:vertical}.qzi{display:inline-block;width:1.2em}.qz-right .qzi{color:var(--good)}.qz-half .qzi{color:var(--warn,var(--muted))}.qz-wrong .qzi{color:var(--bad)}.qzwait{animation:qzp 1.6s ease-in-out infinite}@keyframes qzp{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.qzwait{animation:none}}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.toprow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:stretch}.toprow>.card{margin:0}.toprow .glance{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}@media (max-width:820px){.toprow{grid-template-columns:1fr}}
+.dgt{display:flex;flex-direction:column;gap:6px}
+.dgr{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in oklch,var(--sunk) 55%,transparent)}
+.dgr.dgh{background:none;padding:0 10px}.dghc{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--sc)}.dghc i{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:color-mix(in oklch,var(--sc) 15%,transparent)}.dghc i svg{width:14px;height:14px}
+.dgr.tdy{background:color-mix(in oklch,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in oklch,var(--accent) 35%,transparent)}.dgr.pst{opacity:.8}
+.dgd{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px}.dgd i{width:16px;height:16px;color:var(--accent)}.dgd i svg{width:100%;height:100%}.dgr.pst .dgd i{color:var(--good)}.dgd em{font-style:normal;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;background:var(--accent);color:var(--surface)}
+.dgc{display:flex;flex-direction:column;gap:4px;font-size:13px;white-space:nowrap}.dgc b{font-weight:800;color:var(--sc)}.dgc b.short{color:var(--bad)}.dgc small{color:var(--muted);font-weight:600}.dgc small.up{color:var(--bad)}.dgc small.dn{color:var(--good)}
+.dgc .mb{display:block;height:6px;border-radius:99px;background:color-mix(in oklch,var(--sc) 14%,transparent);overflow:hidden}.dgc .mb i{display:block;height:100%;border-radius:99px;background:var(--sc)}
+.wkaims summary::-webkit-details-marker{display:none}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;align-items:start}.dgrid>.card{margin:0}
 .tgrp{display:flex;flex-direction:column;gap:4px;padding:12px 14px 8px;border-radius:16px;background:color-mix(in oklch,var(--tgc,var(--surface)) 100%,transparent);border:1px solid var(--line)}
 .tgrp+.tgrp{margin-top:12px}
 .tgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1.5px dashed color-mix(in oklch,var(--tc) 35%,transparent)}
@@ -1043,6 +1052,7 @@ function render() {
   if (UI.view === 'projects') UI.view = 'today';
   const v = VIEWS[UI.view] || VIEWS.today;
   if (booted) try { reviewTaskSync(); } catch (e) {}
+  if (booted) try { dailyExtrasSync(); } catch (e) {}
   if (booted) try { shutdownTaskSync(); } catch (e) {}
   if (booted) try { scaffoldTaskSync(); } catch (e) {}
   if (UI.view === 'gamsat') UI.fromScaf = false;
@@ -1130,7 +1140,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><i class="glic" style="--glc:var(--good)">${CUTE.sprout}</i><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `${glance}${rest.some(c => c.id === 'top3') ? CARD.top3(D) : ''}${CARD.schedule(D)}${dayAims(D)}<div class="dgrid">${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `${rest.some(c => c.id === 'top3') ? `<div class="toprow">${CARD.top3(D)}${glance}</div>` : glance}${CARD.schedule(D)}${dayAims(D)}<div class="dgrid">${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1334,7 +1344,7 @@ function vTasks() {
 /* Schedule ahead (Week / Week list): the week's day-by-day S1/S2/S3 table, same as in Hours goals on the Scaffold page */
 function weekAimsCard(ws) {
   const t = dayGoalsTable(ws); if (!t) return '';
-  return `<details class="card flat" style="gap:6px" open><summary class="lab" style="cursor:pointer">S1 / S2 / S3 each day · week of ${fmtShort(ws)}</summary>${t.replace('<span class="lab" style="margin-top:6px">Each day</span>', '')}</details>`;
+  return `<details class="card flat wkaims" style="gap:6px" open><summary class="chead" style="cursor:pointer;list-style:none"><h3>Hours each day</h3><span class="lab">week of ${fmtShort(ws)}</span></summary>${t.replace('<span class="lab" style="margin-top:6px">Each day</span>', '')}</details>`;
 }
 function top3Card(P) {
   const ws = weekStartOf(P), prev = addDays(ws, -7), T = today(); const txt = ((day(prev).weekly || {}).next || '').trim();
@@ -1924,11 +1934,12 @@ function dayGoalsTable(ws) {
       const past = i => ws === mondayOf(T) && i < Math.max(di, A.info.cut || 0);
       const closed = S.core.settings.gamsat.dayDone === T && ws === mondayOf(T);
       const moved = ['S1', 'S2', 'S3'].filter(k => A.info[k] && Math.abs(A.info[k].shift) >= 10);
-      return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const og = mix.days[d][k] || 0, tg = (A.days[d] || {})[k] || 0;
-        if (past(i)) { const dn = loggedOn(addDays(ws, i), k); return `<td style="white-space:nowrap" title="Logged / target"><span class="${og && dn + 15 < og ? 'over' : ''}">${fmtMin(dn)}</span><span class="muted"> / ${fmtMin(og)}</span></td>`; }
-        const pl = dayPlan(i, k), ch = tg - og; return `<td style="white-space:nowrap" title="${ch ? `Was ${fmtMin(og)} before rebalancing` : 'Planned / target'}"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span>${Math.abs(ch) >= 5 ? `<span style="display:block;font-size:11.5px;color:var(--${ch > 0 ? 'bad' : 'good'})">${ch > 0 ? '↑' : '↓'}${fmtMin(Math.abs(ch))}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-      <span class="small muted">Past days: logged / target. ${closed ? 'Tomorrow' : 'Today'} on: planned / target. Red = more than 15 min short.</span>
-      ${ws === mondayOf(T) && di < 6 ? (closed ? `<p class="small muted" style="margin:0">Today is closed: what you logged today is counted and the rest of the week is rebalanced. <button class="link" data-act="dayDone" data-v="">Undo</button></p>` : `<p class="small muted" style="margin:0">Planning tomorrow tonight? <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> counts today's logged time now and rebalances the rest of the week. (Otherwise it happens at midnight.)</p>`) : ''}
+      const cell = (k, a, b, tip, ex = '') => `<div class="dgc" style="--sc:var(--${k.toLowerCase()})" title="${tip}"><span><b class="${b && a + 15 < b ? 'short' : a >= b && b ? 'hit' : ''}">${fmtMin(a)}</b><small> / ${fmtMin(b)}</small>${ex}</span><i class="mb"><i style="width:${b ? Math.min(100, a / b * 100) : 0}%"></i></i></div>`;
+      return `<div class="dgt"><div class="dgr dgh"><span></span>${['S1', 'S2', 'S3'].map(k => `<span class="dghc" style="--sc:var(--${k.toLowerCase()})"><i>${AICON[k]}</i>${k}</span>`).join('')}</div>${dr.map(([d, i]) => { const isT = dt && DAYN[di] === d, ps = past(i); return `<div class="dgr ${isT ? 'tdy' : ''} ${ps ? 'pst' : ''}"><span class="dgd">${ps ? `<i>${CUTE.star}</i>` : isT ? `<i>${CUTE.sun}</i>` : `<i>${CUTE.flower}</i>`}${d}${isT ? '<em>today</em>' : ''}</span>${['S1', 'S2', 'S3'].map(k => { const og = mix.days[d][k] || 0, tg = (A.days[d] || {})[k] || 0;
+        if (ps) return cell(k, loggedOn(addDays(ws, i), k), og, 'Logged / target');
+        const pl = dayPlan(i, k), ch = tg - og; return cell(k, pl, tg, ch ? `Was ${fmtMin(og)} before rebalancing` : 'Planned / target', Math.abs(ch) >= 5 ? `<small class="${ch > 0 ? 'up' : 'dn'}"> ${ch > 0 ? '↑' : '↓'}${fmtMin(Math.abs(ch))}</small>` : ''); }).join('')}</div>`; }).join('')}</div>
+      <span class="small muted">Done days: logged / target · coming days: planned / target</span>
+      ${ws === mondayOf(T) && di < 6 ? (closed ? `<p class="small muted" style="margin:0">Today is closed and the week is rebalanced. <button class="link" data-act="dayDone" data-v="">Undo</button></p>` : `<p class="small muted" style="margin:0"><button class="link" data-act="dayDone" data-v="1">I'm done for today</button> rebalances the week now instead of at midnight.</p>`) : ''}
       ${moved.length ? `<p class="small" style="margin:0">Rebalanced so you still hit the week: ${moved.map(k => `${secPill(k)} ${A.info[k].shift > 0 ? `${fmtMin(A.info[k].shift)} you missed is spread over the rest of the week` : `${fmtMin(-A.info[k].shift)} less needed (you're ahead)`}`).join('; ')}. ↑↓ show the change.</p>` : ''}`; })()}`;
 }
 function mixCard(ws) {
@@ -2735,6 +2746,24 @@ function shutdownTaskSync() {
   if (ch) touch('tasks');
 }
 /* one to-do a day while topics are due: "Review N topics", ticks itself when they're all rated; yesterday's unfinished one is replaced */
+/* Redo today and Retries & drills also land as one planner-only task on today's list (never pushed to Todoist), like the review task */
+function autoTaskSync(kind, n, title, est) {
+  const T = today(), L = S.tasks.list; let ch = false;
+  for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (t.auto === kind && t.date < T && !t.done && !t.td) { L.splice(i, 1); ch = true; } }
+  const t = L.find(x => x.auto === kind && x.date === T);
+  if (n && !t) { L.push(newTask({ title, date: T, est, auto: kind })); ch = true; }
+  else if (t && !t.done && n && (t.title !== title || t.est !== est)) { Object.assign(t, { title, est }); ch = true; }
+  else if (t && !t.done && !n) { t.done = true; t.doneAt = Date.now(); ch = true; }
+  if (ch) touch('tasks');
+}
+function dailyExtrasSync() {
+  if (!S.tasks || !S.core) return; const T = today();
+  try { const n = errDue(T).length; autoTaskSync('retries', n, `Retries & drills: ${n} due`, n * 5); } catch (e) {}
+  if (RD.status === 'ok' && RD.day === T) {
+    const cut = addDays(T, -7), due = RD.items.filter(x => !x.from || x.from <= cut).length, bd = redoBudget(T), n = Math.min(due, Math.max(0, bd.n - RD.cleared));
+    autoTaskSync('redo', n, `Redo ${n} wrong question${n === 1 ? '' : 's'} (Redo today card)`, n * bd.perQ);
+  }
+}
 function reviewTaskSync() {
   if (!S.tasks || !S.core || S.core.settings.reviewTask === false) return;
   const T = today(), due = reviewDue(), n = due.length, L = S.tasks.list; let ch = false;
