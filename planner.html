@@ -1415,6 +1415,7 @@ function vGamsat() {
         <p class="small muted" style="margin:0">Run your calculator, then type each section's hours. They add up to the week's goal.</p>
         ${['S1', 'S2', 'S3'].map(s => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span>${hmIn(secGoalsFor(sws)[s] ?? '', 'gSecGoal', `data-ws="${sws}" data-s="${s}"`, s + ' goal')}</div>`).join('')}
         ${secGoalSum(sws) > 0 ? `<p class="small"><b>Week goal: ${fmtMin(Math.round(goalFor(sws) * 60))}</b></p>` : `<label class="row small"><span class="muted">No section hours yet. Week goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goalFor(sws)}" data-ch="gWeekGoal" data-ws="${sws}"><span class="muted">hours</span></label>`}
+        ${dayGoalsTable(sws)}
         <div class="field"><span class="lab">Default weekly goal when nothing is set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
       </section>
       ${mixCard(sws)}
@@ -1759,6 +1760,22 @@ function mixTally(ws, mix) {
   }
   return { out, other, miss };
 }
+/* daily S1/S2/S3 goals (from Task mix's "Each day"), shown in Hours goals */
+function dayGoalsTable(ws) {
+  const mix = mixFor(ws); if (!mix || !mix.days) return '';
+  const T = today(), di = diffDays(ws, T), dt = di >= 0 && di < 7 ? mix.days[DAYN[di]] : null;
+  return `<span class="lab" style="margin-top:6px">Each day</span>${(() => { const dr = DAYN.map((d, i) => [d, i]).filter(([d]) => mix.days[d]); if (!dr.length) return `<p class="small muted">No daily S1/S2/S3 goals yet. In Task mix, tap Edit targets and fill “Each day” (just each day's total is enough) to get a goal per section for every day.</p>`;
+      const its = mixItems(ws); const dayPlan = (i, k) => mixDayPlan(ws, i, k, mix, its); const A = adjDays(ws, mix);
+      const past = i => ws === mondayOf(T) && i < Math.max(di, A.info.cut || 0);
+      const closed = S.core.settings.gamsat.dayDone === T && ws === mondayOf(T);
+      const moved = ['S1', 'S2', 'S3'].filter(k => A.info[k] && Math.abs(A.info[k].shift) >= 10);
+      return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const og = mix.days[d][k] || 0, tg = (A.days[d] || {})[k] || 0;
+        if (past(i)) { const dn = loggedOn(addDays(ws, i), k); return `<td style="white-space:nowrap" title="Logged / target"><span class="${og && dn + 15 < og ? 'over' : ''}">${fmtMin(dn)}</span><span class="muted"> / ${fmtMin(og)}</span></td>`; }
+        const pl = dayPlan(i, k), ch = tg - og; return `<td style="white-space:nowrap" title="${ch ? `Was ${fmtMin(og)} before rebalancing` : 'Planned / target'}"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span>${Math.abs(ch) >= 5 ? `<span style="display:block;font-size:11.5px;color:var(--${ch > 0 ? 'bad' : 'good'})">${ch > 0 ? '↑' : '↓'}${fmtMin(Math.abs(ch))}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <span class="small muted">Past days: logged / target. ${closed ? 'Tomorrow' : 'Today'} on: planned / target. Red = more than 15 min short.</span>
+      ${ws === mondayOf(T) && di < 6 ? (closed ? `<p class="small muted" style="margin:0">Today is closed: what you logged today is counted and the rest of the week is rebalanced. <button class="link" data-act="dayDone" data-v="">Undo</button></p>` : `<p class="small muted" style="margin:0">Planning tomorrow tonight? <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> counts today's logged time now and rebalances the rest of the week. (Otherwise it happens at midnight.)</p>`) : ''}
+      ${moved.length ? `<p class="small" style="margin:0">Rebalanced so you still hit the week: ${moved.map(k => `${secPill(k)} ${A.info[k].shift > 0 ? `${fmtMin(A.info[k].shift)} you missed is spread over the rest of the week` : `${fmtMin(-A.info[k].shift)} less needed (you're ahead)`}`).join('; ')}. ↑↓ show the change.</p>` : ''}`; })()}`;
+}
 function mixCard(ws) {
   const mix = mixFor(ws); const head = `<div class="chead"><h3>Task mix</h3><span class="lab">${ws === mondayOf(today()) ? 'this week' : 'week of ' + fmtShort(ws)}</span></div>`;
   if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Enter your calculator's hours for each type of task, then give each task a type. This shows if you've planned enough of each.</p><div class="row"><button class="btn sm pri" data-act="meOpen" data-ws="${ws}">Enter targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste them</button></div></section>`;
@@ -1774,17 +1791,6 @@ function mixCard(ws) {
     <details class="small"><summary class="muted" style="cursor:pointer">Check what's counted (${mixItems(ws).length})</summary>
       <p class="muted" style="margin:4px 0">Counts tasks with a time slot this week, and tasks you've ticked off this week.</p>
       ${mixItems(ws).map(({ t, min, sched, blk }) => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:4px"><span style="min-width:0">${secPill(secOf(t))} ${esc(t.title)} <span class="muted">${fmtMin(min)}${blk ? ' · time block (daily hours only)' : sched ? '' : ' · done'}</span></span>${blk ? (mixRowOf(t, mix.rows) ? `<span class="muted">${esc(mixRowOf(t, mix.rows).name)}</span>` : '') : typeSel(t, mix)}</div>`).join('') || '<p class="muted">Nothing scheduled or done this week yet.</p>'}</details>
-    ${(() => { const dr = DAYN.map((d, i) => [d, i]).filter(([d]) => mix.days[d]); if (!dr.length) return `<p class="small muted">No daily S1/S2/S3 goals yet. Tap Edit targets and fill “Each day” (just each day's total is enough) to get a goal per section for every day.</p>`;
-      const its = mixItems(ws); const dayPlan = (i, k) => mixDayPlan(ws, i, k, mix, its); const A = adjDays(ws, mix);
-      const past = i => ws === mondayOf(T) && i < Math.max(di, A.info.cut || 0);
-      const closed = S.core.settings.gamsat.dayDone === T && ws === mondayOf(T);
-      const moved = ['S1', 'S2', 'S3'].filter(k => A.info[k] && Math.abs(A.info[k].shift) >= 10);
-      return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const og = mix.days[d][k] || 0, tg = (A.days[d] || {})[k] || 0;
-        if (past(i)) { const dn = loggedOn(addDays(ws, i), k); return `<td style="white-space:nowrap" title="Logged / target"><span class="${og && dn + 15 < og ? 'over' : ''}">${fmtMin(dn)}</span><span class="muted"> / ${fmtMin(og)}</span></td>`; }
-        const pl = dayPlan(i, k), ch = tg - og; return `<td style="white-space:nowrap" title="${ch ? `Was ${fmtMin(og)} before rebalancing` : 'Planned / target'}"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span>${Math.abs(ch) >= 5 ? `<span style="display:block;font-size:11.5px;color:var(--${ch > 0 ? 'bad' : 'good'})">${ch > 0 ? '↑' : '↓'}${fmtMin(Math.abs(ch))}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-      <span class="small muted">Past days: logged / target. ${closed ? 'Tomorrow' : 'Today'} on: planned / target. Red = more than 15 min short.</span>
-      ${ws === mondayOf(T) && di < 6 ? (closed ? `<p class="small muted" style="margin:0">Today is closed: what you logged today is counted and the rest of the week is rebalanced. <button class="link" data-act="dayDone" data-v="">Undo</button></p>` : `<p class="small muted" style="margin:0">Planning tomorrow tonight? <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> counts today's logged time now and rebalances the rest of the week. (Otherwise it happens at midnight.)</p>`) : ''}
-      ${moved.length ? `<p class="small" style="margin:0">Rebalanced so you still hit the week: ${moved.map(k => `${secPill(k)} ${A.info[k].shift > 0 ? `${fmtMin(A.info[k].shift)} you missed is spread over the rest of the week` : `${fmtMin(-A.info[k].shift)} less needed (you're ahead)`}`).join('; ')}. ↑↓ show the change.</p>` : ''}`; })()}
     <details class="small"><summary class="muted" style="cursor:pointer">How this counts · change</summary>
       <p class="muted">Each line adds up tasks with a time slot this week (the slot's length) plus tasks ticked off this week (their estimate). Unscheduled tasks don't count. "Done" is the ticked ones, using the time you confirmed when you ticked it (or the planned time if you skipped). It updates the moment you tick, not at the end of the day. Stopwatch time counts towards S1/S2/S3 hours only, not a type, because it doesn't know which task you did.</p>
       ${mix.rows.map((r, i) => `<label class="row" style="justify-content:space-between;gap:8px"><span>${r.sec} ${esc(r.name)}</span><select class="in" style="padding:2px 22px 2px 6px;font-size:12px;width:auto" data-ch="mixMatch" data-ws="${ws}" data-i="${i}">${opt.map(([k, n]) => `<option value="${k}" ${r.match === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}
