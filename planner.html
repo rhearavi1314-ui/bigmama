@@ -836,7 +836,7 @@ function skipTask(t, reason) {
 /* a block with a GAMSAT section takes that section's colour; otherwise its list's */
 const SEC_HUE = { S1: 300, S2: 355, S3: 245, All: 150, Other: 90 };
 /* task blocks take their task's section colour; tasks/blocks without a section keep the list colour */
-const blkH = (x, c) => { let k = x.sec; if (!k && x.taskId) { const t = S.tasks.list.find(y => y.id === x.taskId); k = t && secOf(t); } if (!k && !x.off) return 55; /* general study (no section): orange so it stands out */ return SEC_HUE[k] ?? (c ? c.h : 260); };
+const blkH = (x, c) => { let k = x.sec; if (!k && x.taskId) { const t = S.tasks.list.find(y => y.id === x.taskId); k = t && secOf(t); } if (!k && !x.off && (!c || c.id === 'gamsat')) return 55; /* only section-less study blocks; lists like Planning keep their colour */ /* general study (no section): orange so it stands out */ return SEC_HUE[k] ?? (c ? c.h : 260); };
 function blocksOn(date) {
   const own = (day(date).blocks || []).map(b => ({ ...b, rec: false }));
   const w = wd(date);
