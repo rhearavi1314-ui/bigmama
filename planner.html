@@ -2649,6 +2649,14 @@ const ROUTINE = [
   ['morning', 'Every morning', '5 minutes', [
     ['Look at today\'s time blocks and to-do at the top of Today.', 'Today', 'go', 'today'],
     ['Anything overdue? It\'s at the top of Tasks → Scheduled. Move it to today or give it a new date.', 'Tasks', 'go', 'tasks'],
+    ['Check <b>Redo today</b> on Today. If it lists questions, fit them into a time block (steps below).', 'Today', 'go', 'today'],
+  ]],
+  ['redo', 'Redoing wrong questions', 'daily · about 15 min', [
+    ['You don\'t pick them. <b>Redo today</b> (on Today, under To-do) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Today', 'go', 'today'],
+    ['Tap the Q# to open its Notion row. Don\'t read your notes yet. Find the question in the resource and redo it untimed, using your framework.', '', '', ''],
+    ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
+    ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
+    ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
   ]],
   ['during', 'During a GAMSAT session', 'as you go', [
     ['Start the Focus timer and pick the section. This is what counts your study hours.', 'Focus timer', 'focus', ''],
@@ -2661,7 +2669,7 @@ const ROUTINE = [
     ['Right <i>and</i> you know why? Fill only up to “Correct or incorrect?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
     ['<b>Notion, S2:</b> reflect on every essay or plan, timed or untimed, in the S2 Analysis database. Then add one reusable idea to your ideas bank here.', 'Ideas bank', 'goTab', 'practice'],
     ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow.', '', '', ''],
-    ['Wrong Qs come back by themselves: a week after you log them in Notion they appear in <b>Redo today</b> on Today. Redo them, then tap ✓ or ✗. It saves to Notion for you.', 'Today', 'go', 'today'],
+    ['For the redo list to find a wrong question, set <b>Correct or incorrect?</b> to Incorrect (guesses too) and fill in <b>Date Completed</b>. A week later it shows up in Redo today by itself.', '', '', ''],
     ['Reviewed content? Tick the topic and rate your understanding.', 'Syllabus', 'goTab', 'content'],
   ]],
   ['night', 'Every night', '2 minutes', [
