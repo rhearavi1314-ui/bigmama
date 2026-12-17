@@ -1250,7 +1250,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + body +
+  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'day' ? dayAims(P) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
