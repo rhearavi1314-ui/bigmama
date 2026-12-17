@@ -979,7 +979,7 @@ function applyLook() {
 /* ============================== shell ============================== */
 const NAV = [
   ['Plan', [['today', 'Today'], ['routine', 'My routine'], ['plan', 'Schedule ahead'], ['tasks', 'All tasks']]],
-  ['Study', [['gamsat', 'GAMSAT']]],
+  ['Study', [['gamsat', 'GAMSAT hub']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
 function renderSide() {
@@ -991,7 +991,7 @@ function renderSide() {
     ${NAV.map(([g, items]) => g === 'More' && !(UI.navMore ?? items.some(([v]) => v === UI.view)) ? `<div class="navg"><button class="nav ${items.some(([v]) => v === UI.view) ? 'on' : ''}" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gamsat' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}${g === 'More' ? `<button class="nav" data-act="navLess">Less ▴</button>` : ''}</div>`).join('')}
     <button class="nav" data-act="focus">${ICON.timer}Focus timer</button>
     <div class="sync ${syncState}" id="sync"><i></i><span>${syncLabel()}</span></div>`;
-  const tabs = [['today', 'Today'], ['tasks', 'All tasks'], null, ['gamsat', 'GAMSAT'], ['more', 'More']];
+  const tabs = [['today', 'Today'], ['tasks', 'All tasks'], null, ['gamsat', 'GAMSAT hub'], ['more', 'More']];
   const inMore = !['today', 'tasks', 'gamsat'].includes(UI.view);
   $('#bnav').innerHTML = tabs.map(t => t ? `<button class="${UI.view === t[0] || (t[0] === 'more' && inMore) ? 'on' : ''}" data-act="${t[0] === 'more' ? 'more' : 'go'}" data-v="${t[0]}">${ICON[t[0]]}${t[1]}</button>` : `<button class="plus" data-act="quick" aria-label="Quick add">${ICON.plus}</button>`).join('');
 }
@@ -1391,7 +1391,7 @@ function vGamsat() {
   const od = sortTasks(gts.filter(t => !t.done && t.date && t.date < T)), td = sortTasks(gts.filter(t => t.date === T)), up = sortTasks(gts.filter(t => !t.done && t.date && t.date > T && t.date <= addDays(T, 7)));
   const sc = S.core.scores.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const overall = s => (s.s1 != null && s.s2 != null && s.s3 != null && s.s1 !== '' && s.s2 !== '' && s.s3 !== '') ? Math.round((+s.s1 + +s.s2 + 2 * +s.s3) / 4 * 10) / 10 : null;
-  return header('Study hub', 'GAMSAT', [g.s2Date ? `<span>S2 in <b>${diffDays(T, g.s2Date)}</b> days</span>` : '', g.date ? `<span>S1 + S3 in <b>${diffDays(T, g.date)}</b> days</span>` : '', `<span><b>${fmtMin(allMin())}</b> logged in total</span>`].join('') + (g.s2Date || g.date ? '' : '<span>Add your test dates to start the countdowns.</span>'),
+  return header('Everything for the exam in one place', 'GAMSAT hub', [g.s2Date ? `<span>S2 in <b>${diffDays(T, g.s2Date)}</b> days</span>` : '', g.date ? `<span>S1 + S3 in <b>${diffDays(T, g.date)}</b> days</span>` : '', `<span><b>${fmtMin(allMin())}</b> logged in total</span>`].join('') + (g.s2Date || g.date ? '' : '<span>Add your test dates to start the countdowns.</span>'),
     `<button class="btn soft" data-act="scaffold">Weekly Scaffold</button><button class="btn soft" data-act="impOpen">Plan my week</button>${S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : ''}<button class="btn pri" data-act="focus">${ICON.timer} Study session</button>`) +
     gTabs() +
     `<div class="sec-grid" ${gH('week')}>
