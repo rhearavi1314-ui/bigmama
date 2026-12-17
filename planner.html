@@ -704,12 +704,23 @@ function spawnNext(t) {
   S.tasks.list.push(newTask({ title: t.title, date: nd, cat: t.cat, sec: t.sec, pri: t.pri, est: t.est, notes: t.notes, repeat: t.repeat, projectId: t.projectId, subs: t.subs.map(s => ({ ...s, id: uid(), done: false })) }));
   t.spawned = true; toast(`Next one added for ${fmtShort(nd)}`);
 }
+/* a step inside one task that is also its own separate task (split off, or brought in from Todoist both ways): keep the two ticks in step */
+function twinMatch(x, p, st) {
+  if (x === p || x.skipped) return false;
+  if (st.tdId && x.td && String(x.td.id) === String(st.tdId)) return true;
+  const a = normTask(st.t); if (!a || a !== normTask(x.title)) return false;
+  return normTask(x.ctx || '').includes(normTask(p.title)) || (a.length >= 8 && S.tasks.list.filter(y => y !== p && !y.skipped && normTask(y.title) === a).length === 1);
+}
+function stepsOf(t) { const out = []; for (const p of S.tasks.list) if (p !== t && p.subs && p.subs.length) for (const st of p.subs) if (twinMatch(t, p, st)) out.push([p, st]); return out; }
+function syncStepsFrom(t) { const dn = !!(t.done && !t.skipped), hit = []; for (const [p, st] of stepsOf(t)) if (!!st.done !== dn) { st.done = dn; hit.push(p); } return hit; }
+function syncTaskFrom(p, st) { let n = 0; for (const x of S.tasks.list) if (twinMatch(x, p, st) && !!x.done !== !!st.done) { x.done = !!st.done; x.doneAt = x.done ? Date.now() : null; n++; } return n; }
+function stepsNote(ps) { const p = ps.find(x => x.subs.every(y => y.done) && !x.done); if (p) setTimeout(() => toast(`All steps of “${p.title}” are done. Tick it off too if it's finished.`), 1600); }
 function toggleTask(id) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
   if (t.skipped) { t.skipped = false; t.done = false; t.doneAt = null; t.skippedAt = null; commit('tasks'); toast('Back on your list'); return; }
   t.done = !t.done; t.doneAt = t.done ? Date.now() : null;
   if (t.done) { spawnNext(t); spawnReview(t); } else unspawnReview(t);
-  commit('tasks');
+  const ps = syncStepsFrom(t); commit('tasks'); if (t.done) stepsNote(ps);
 }
 /* Ticking off a practice set adds the error review for you (the analysis itself lives in Notion). Mocks plan their own review. */
 function isPractice(t) {
@@ -2841,7 +2852,7 @@ async function tdPull() {
       const p = await tdCall('fetch-object', { type: 'task', id: t.td.id });
       const x = tdItems(p)[0] || (p && (p.task || p)); if (!x || typeof x !== 'object' || !('checked' in x || 'isCompleted' in x || 'completedAt' in x)) continue;
       const remote = !!(x.checked || x.isCompleted || x.completedAt);
-      if (remote !== t.td.done) { t.td.done = remote; if (t.done !== remote) { t.done = remote; t.doneAt = remote ? Date.now() : null; if (!remote) { t.skipped = false; t.skippedAt = null; } } changed = true; }
+      if (remote !== t.td.done) { t.td.done = remote; if (t.done !== remote) { t.done = remote; t.doneAt = remote ? Date.now() : null; if (!remote) { t.skipped = false; t.skippedAt = null; } syncStepsFrom(t); } changed = true; }
     } catch (e) { if (e && ['not_granted', 'capability_disabled', 'not_in_manifest', 'server_not_connected', 'needs_reauth'].includes(e.code)) break; }
   }
   TDX.busy = false; if (changed) { touch('tasks'); if (booted) safeRender(); }
@@ -3620,7 +3631,7 @@ const ACT = {
   water: el => { const d = day(UI.date, true); const n = +el.dataset.n; d.water = d.water === n ? n - 1 : n; delete d.exW; commit(dayKey(UI.date)); },
   blockNew: el => blockSheet(el.dataset.date || UI.date),
   blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
-  blkSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; commit('tasks'); const li = el.closest('li'); if (li) li.classList.toggle('done', st.done); el.setAttribute('aria-label', st.done ? 'Mark step not done' : 'Mark step done'); const c = $('#bk-stc'); if (c) c.textContent = `Steps · ${t.subs.filter(x => x.done).length}/${t.subs.length} done`; if (st.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tap ✓ Mark done to tick the task off.'); },
+  blkSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; syncTaskFrom(t, st); commit('tasks'); const li = el.closest('li'); if (li) li.classList.toggle('done', st.done); el.setAttribute('aria-label', st.done ? 'Mark step not done' : 'Mark step done'); const c = $('#bk-stc'); if (c) c.textContent = `Steps · ${t.subs.filter(x => x.done).length}/${t.subs.length} done`; if (st.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tap ✓ Mark done to tick the task off.'); },
   dayDone: el => { S.core.settings.gamsat.dayDone = el.dataset.v ? today() : ''; commit('core'); toast(el.dataset.v ? "Today's closed. Goals for the rest of the week are rebalanced." : 'Today reopened'); },
   blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
   blockSave: el => {
@@ -3649,7 +3660,7 @@ const ACT = {
   taskDel: el => { closeSheet(); /* deleting here never deletes in Todoist: it only removes the planner's copy */ withUndo('Task deleted', ['tasks'], () => { S.tasks.list = S.tasks.list.filter(t => t.id !== el.dataset.id); commit('tasks'); }); },
   taskTmr: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.date = addDays(t.date && t.date > today() ? t.date : today(), 1); touch('tasks'); closeSheet(); toast(`Moved to ${fmtShort(t.date)}`); },
   addSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const v = val('sub-add').trim(); if (!v) return; t.subs.push({ id: uid(), t: v, done: false }); touch('tasks'); taskSheet(t.id); $('#sub-add').focus(); },
-  subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; touch('tasks'); taskSheet(t.id); },
+  subToggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; syncTaskFrom(t, s); touch('tasks'); taskSheet(t.id); },
   subDel: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); touch('tasks'); taskSheet(t.id); },
   projNew: () => projSheet(),
   projEdit: el => projSheet(el.dataset.id),
@@ -3682,7 +3693,7 @@ const ACT = {
   scrollTo: el => { const c = document.getElementById('card-' + el.dataset.to); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.animate([{ boxShadow: '0 0 0 3px var(--accent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1200 }); } },
   calDay: el => { UI.view = 'plan'; UI.planMode = 'day'; UI.planDate = el.dataset.date; saveUI(); render(); window.scrollTo(0, 0); },
   subOpen: el => { UI.openSubs = UI.openSubs || {}; UI.openSubs[el.dataset.id] = !UI.openSubs[el.dataset.id]; render(); const n = document.getElementById('sa-' + el.dataset.id); if (n && !S.tasks.list.find(t => t.id === el.dataset.id).subs.length) n.focus(); },
-  subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
+  subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; syncTaskFrom(t, s); commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
   subRm: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); commit('tasks'); },
   subAddInline: el => { const v = el.value.trim(); if (!v) return; const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs.push({ id: uid(), t: v, done: false }); commit('tasks'); const n = document.getElementById('sa-' + t.id); if (n) n.focus(); },
   trayF: el => { UI.trayF = el.dataset.v; render(); },
