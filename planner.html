@@ -1404,14 +1404,14 @@ function vGamsat() {
   const od = sortTasks(gts.filter(t => !t.done && t.date && t.date < T)), td = sortTasks(gts.filter(t => t.date === T)), up = sortTasks(gts.filter(t => !t.done && t.date && t.date > T && t.date <= addDays(T, 7)));
   const sc = S.core.scores.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const overall = s => (s.s1 != null && s.s2 != null && s.s3 != null && s.s1 !== '' && s.s2 !== '' && s.s3 !== '') ? Math.round((+s.s1 + +s.s2 + 2 * +s.s3) / 4 * 10) / 10 : null;
-  const sws = UI.goalWk === 'now' ? mondayOf(T) : scafWeek(T);
+  const sws = scafWeek(T);
   const tab = UI.gTab, HT = { week: ['Plan the week ahead', 'Scaffold'], content: ['What you\'ve studied and how well', 'Content tracker'], practice: ['Mocks, practice sets and scores', 'Results tracker'] }[tab] || ['', 'Scaffold'];
   return header(HT[0], HT[1], tab === 'practice' ? `<span><b>${fmtMin(allMin())}</b> studied in total</span>` : '',
     tab === 'practice' && S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : '') +
     `<div class="sec-grid" ${gH('week')}>
       <div class="gcol">${scaffoldCard()}</div>
       <div class="gcol">
-      <section class="card flat"><div class="chead"><h3>Hours goals</h3>${scafWeek(T) !== mondayOf(T) ? `<div class="chip-row">${[['', 'Week of ' + fmtShort(scafWeek(T))], ['now', 'This week']].map(([k, l]) => `<button class="fchip ${(UI.goalWk || '') === k ? 'on' : ''}" data-act="goalWk" data-v="${k}">${l}</button>`).join('')}</div>` : '<span class="lab">this week</span>'}</div>
+      <section class="card flat"><div class="chead"><h3>Hours goals</h3><span class="lab">${sws === mondayOf(T) ? 'this week' : 'week of ' + fmtShort(sws)}</span></div>
         <p class="small muted" style="margin:0">Run your calculator, then type each section's hours. They add up to the week's goal.</p>
         ${['S1', 'S2', 'S3'].map(s => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span>${hmIn(secGoalsFor(sws)[s] ?? '', 'gSecGoal', `data-ws="${sws}" data-s="${s}"`, s + ' goal')}</div>`).join('')}
         ${secGoalSum(sws) > 0 ? `<p class="small"><b>Week goal: ${fmtMin(Math.round(goalFor(sws) * 60))}</b></p>` : `<label class="row small"><span class="muted">No section hours yet. Week goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goalFor(sws)}" data-ch="gWeekGoal" data-ws="${sws}"><span class="muted">hours</span></label>`}
@@ -1734,9 +1734,11 @@ function dayAims(D) {
     const mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
     const rows = mix.rows.filter(r => r.sec === k && r.min);
     const ok = pl + 15 >= tg;
+    const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+secGoalsFor(ws)[k] || 0) * 60);
+    const wk = wgl ? `<span class="lab" style="margin-top:4px">This week · studied / goal</span><div class="field" style="gap:2px"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span>All ${k}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums"><span class="${wdn >= wgl ? 'good-t' : ''}">${fmtMin(wdn)}</span><span class="muted"> / ${fmtMin(wgl)}</span></span></div><div class="bar thin"><i style="width:${Math.min(100, wdn / wgl * 100)}%;background:var(--${k.toLowerCase()})"></i></div></div>` : '';
     const types = rows.map(r => { const x = TL.get(r) || { plan: 0, done: 0 }, sch = Math.max(0, x.plan - x.done);
       return `<div class="field" style="gap:2px"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums"><span class="${x.done >= r.min ? 'good-t' : ''}">${fmtMin(x.done)}</span><span class="muted"> / ${fmtMin(r.min)}</span></span></div><div class="bar thin" title="${fmtMin(x.done)} done, ${fmtMin(sch)} more scheduled this week"><i style="width:${Math.min(100, x.done / r.min * 100)}%;background:var(--${k.toLowerCase()})"></i><i style="width:${Math.min(100 - Math.min(100, x.done / r.min * 100), sch / r.min * 100)}%;background:var(--${k.toLowerCase()});opacity:.35"></i></div></div>`; }).join('');
-    return `<div class="aim"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <b style="font-variant-numeric:tabular-nums">${fmtMin(pl)}</b><span class="muted small"> / ${fmtMin(tg)}</span></span><span class="small ${ok ? '' : 'muted'}" style="${ok ? 'color:var(--good)' : ''}">${ok ? '✓ planned' : fmtMin(tg - pl) + ' to plan'}</span></div><div class="bar"><i style="width:${Math.min(100, pl / tg * 100)}%;background:var(--${k.toLowerCase()})"></i></div>${types ? `<span class="lab" style="margin-top:4px">Week so far · done / quota</span>${types}` : ''}</div>`; };
+    return `<div class="aim"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <b style="font-variant-numeric:tabular-nums">${fmtMin(pl)}</b><span class="muted small"> / ${fmtMin(tg)}</span></span><span class="small ${ok ? '' : 'muted'}" style="${ok ? 'color:var(--good)' : ''}">${ok ? '✓ planned' : fmtMin(tg - pl) + ' to plan'}</span></div><div class="bar"><i style="width:${Math.min(100, pl / tg * 100)}%;background:var(--${k.toLowerCase()})"></i></div>${wk}${types ? `<span class="lab" style="margin-top:4px">Task types this week · done / quota</span>${types}` : ''}</div>`; };
   const cols = ['S1', 'S2', 'S3'].map(col).join('');
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><span class="lab">${dn}'s study aims · planned / aim</span><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}${cols ? `<div class="aimgrid">${cols}</div>` : `<p class="small muted" style="margin:0">No section hours set for ${dn}.</p>`}</div>`;
 }
@@ -1995,8 +1997,8 @@ function paceCard() {
     <p class="small muted">S1 target ${targetPace('S1').toFixed(2)} min/Q (62 Q in 100 min) · S3 ${targetPace('S3').toFixed(2)} min/Q (75 Q in 150 min) · S2 30 min per essay. Add any extra-time allowance to these yourself.</p></section>`;
 }
 /* ---- weekly scaffold ---- */
-/* the week the Weekly Scaffold plans: the coming Monday's week. On Monday itself it's still this week (a late Scaffold). */
-const scafWeek = (T = today()) => wd(T) === 1 ? T : addDays(mondayOf(T), 7);
+/* the week the Scaffold page shows: this week, Monday to Saturday. On Sunday (Scaffold day) it moves to next week, blank and ready to fill. */
+const scafWeek = (T = today()) => wd(T) === 0 ? addDays(T, 1) : mondayOf(T);
 const SCAF = [
   ['notion', 'Do your Weekly Scaffold in Notion', 'Reflection, goals check-in and planning all happen there. The box above shows how last week went, to help with the reflection. Wherever Notion says <b>“label it in your Game Plan”</b>, use this list instead: section hours, task types and review sessions go in below, and stamina sessions get “stamina” added to their name in Todoist.', 'In Notion'],
   ['goals', 'Type in your section hours', 'From the calculator: your S1, S2 and S3 hours go in Hours goals on this page.', 'Then back here'],
@@ -2040,7 +2042,7 @@ function scaffoldCard() {
     dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
   return `<section class="card flat"><div class="chead"><h3>Weekly Scaffold</h3><span class="lab">${n}/${SCAF.length} done</span></div>
-    <p class="small muted" style="margin:0">Planning the week of <b>${fmtLong(ws)}</b>. Do it on Sunday. Ticks reset each week.</p>
+    <p class="small muted" style="margin:0">${ws === mondayOf(T) ? `This week: <b>${fmtLong(ws)}</b>. On Sunday the page moves to next week, blank and ready for your Scaffold.` : `Planning the week of <b>${fmtLong(ws)}</b>. Ticks start fresh each week.`}</p>
     ${(() => { const lsg = secGoalsFor(last), lmix = mixFor(last); const cmp = (got, goal) => goal ? `<span class="${got >= goal ? 'good-t' : 'over'}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(got)} / ${fmtMin(goal)}${got >= goal ? ' ✓' : ''}</span>` : `<span class="muted" style="white-space:nowrap">${fmtMin(got)}</span>`;
       const secRows = ['S1', 'S2', 'S3'].map(k => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} hours</span>${cmp(focusIn(last, addDays(last, 6), f => f.sec === k), Math.round((+lsg[k] || 0) * 60))}</div>`).join('');
       const typeRows = lmix && lmix.rows.length ? (() => { const { out } = mixTally(last, lmix); return `<span class="lab" style="margin-top:6px">Task types (done / target)</span>` + lmix.rows.map(r => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span style="min-width:0">${secPill(r.sec)} ${esc(r.name)}</span>${cmp(out.get(r).done, r.min)}</div>`).join(''); })() : '';
