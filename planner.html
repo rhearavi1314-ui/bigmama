@@ -1226,11 +1226,16 @@ function vTasks() {
 }
 
 /* ============================== PLAN (week / month) ============================== */
+/* Schedule ahead (Week / Week list): the week's day-by-day S1/S2/S3 table, same as in Hours goals on the Scaffold page */
+function weekAimsCard(ws) {
+  const t = dayGoalsTable(ws); if (!t) return '';
+  return `<details class="card flat" style="gap:6px" open><summary class="lab" style="cursor:pointer">S1 / S2 / S3 each day · week of ${fmtShort(ws)}</summary>${t.replace('<span class="lab" style="margin-top:6px">Each day</span>', '')}</details>`;
+}
 function top3Card(P) {
   const ws = weekStartOf(P), prev = addDays(ws, -7), T = today(); const txt = ((day(prev).weekly || {}).next || '').trim();
   if (!txt && (ws < weekStartOf(T) || ws > addDays(weekStartOf(T), 7))) return '';
   const items = txt.split(/\n+/).map(x => x.replace(/^\s*([-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
-  return `<div class="card flat top3" style="padding:12px 16px;gap:6px"><div class="chead" style="margin:0"><h3 style="font-size:17px">Top 3 this week</h3><button class="link" data-act="openRefl" data-date="${prev}">${txt ? 'Edit' : 'Write them'}</button></div>${txt ? (items.length > 1 ? `<ol class="small" style="margin:0;padding-left:20px">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="small" style="margin:0">${esc(txt)}</p>`) : `<p class="small muted" style="margin:0">From “Next week's top 3” in your weekly review (Scaffold step 1).</p>`}</div>`;
+  return `<div class="card flat top3" style="padding:12px 16px;gap:6px"><div class="chead" style="margin:0"><h3 style="font-size:17px">Top 3 this week</h3><button class="link" data-act="openRefl" data-date="${prev}">${txt ? 'Edit' : 'Write them'}</button></div>${txt ? (items.length > 1 ? `<ol class="small" style="margin:0;padding-left:20px">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="small" style="margin:0">${esc(txt)}</p>`) : `<p class="small muted" style="margin:0">Type them in the Scaffold step “Copy your top 3 here”, or tap Write them.</p>`}</div>`;
 }
 function vPlan() {
   const P = UI.planDate, T = today();
@@ -1263,7 +1268,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : '') + body +
+  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
