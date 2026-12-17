@@ -295,6 +295,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .agb .agpill{font-family:var(--f-body);font-size:14px;font-weight:800;padding:4px 11px;letter-spacing:0}.agb .agic{width:28px;height:28px;border-radius:9px}.agb .agic svg{width:17px;height:17px}.agb .ttitle{font-size:15px}.agb .tmeta{font-size:13px}.agb .tmeta .secpill,.agb .tmeta .catchip{font-size:12px}.agblk{font-size:15px}.agb{padding:8px 12px}
 #card-habits .hrow{--hc:oklch(var(--dotL) 0.13 var(--h));border:0;border-radius:12px;padding:6px 10px;margin-top:6px;background:color-mix(in srgb,var(--hc) 16%,var(--tb,var(--surface)));box-shadow:inset 3px 0 0 var(--hc)}#card-habits .hrow:first-child{margin-top:0}#card-habits .hn{font-weight:700;font-size:14px}#card-habits .hn small{font-weight:600;font-size:11.5px}#card-habits .hbtn{width:24px;height:24px;background:var(--surface)}#card-habits .hbtn.on{background:var(--hc)}#card-habits .streak{font-family:var(--f-body);font-weight:800;font-size:11.5px;color:color-mix(in srgb,var(--hc) 75%,var(--ink));background:var(--surface);border-radius:99px;padding:2px 8px}
 .awhy{align-self:flex-start;border:0;font:inherit;font-size:11.5px;font-weight:800;border-radius:99px;padding:2px 9px;margin-top:4px;cursor:pointer;color:color-mix(in srgb,var(--sc) 80%,var(--ink));background:color-mix(in srgb,var(--sc) 14%,var(--tb,var(--surface)))}.awhy.up::first-letter{color:var(--bad)}.awhyt{margin:4px 0 0;font-size:12.5px;line-height:1.45;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--sc) 9%,var(--tb,var(--surface)));color:var(--ink)}
+.atot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 12px;margin:6px 0 2px;border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,var(--tb,var(--surface)))}.atl{font-weight:800;font-size:13px}.atn b{font-size:18px;font-weight:800}.atn small{font-weight:700;color:var(--muted)}.ats{font-size:12.5px;font-weight:600}
 .dgt{display:flex;flex-direction:column;gap:6px}
 .dgr{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in oklch,var(--sunk) 55%,transparent)}
 .dgr.dgh{background:none;padding:0 10px}.dghc{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--sc)}.dghc i{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 15%,transparent)}.dghc i svg{width:14px;height:14px}
@@ -1949,6 +1950,13 @@ function dayAims(D) {
     const why = inf.shift > 0 ? `You logged ${fmtMin(inf.done)} of the ${fmtMin(planned)} planned for ${range}, so the ${fmtMin(inf.shift)} you're behind is shared across the ${nLeft} day${nLeft > 1 ? 's' : ''} left.` : `You logged ${fmtMin(inf.done)} against the ${fmtMin(planned)} planned for ${range}. That's ${fmtMin(-inf.shift)} ahead, so the ${nLeft} day${nLeft > 1 ? 's' : ''} left get lighter.`;
     return `<button class="awhy ${tg > orig ? 'up' : 'dn'}" data-act="aimWhy" data-k="${k}">${tg > orig ? '↑' : '↓'} adjusted from ${fmtMin(orig)} · ${open ? 'hide' : 'why?'}</button>${open ? `<p class="awhyt">${why} This week's daily aims add up to ${fmtMin(inf.week)}, with ${fmtMin(inf.left)} still to go.</p>` : ''}`;
   };
+  /* the day's total across sections: aim (and planned, or did/planned once the day is closed) as S1 + S2 + S3 */
+  const aimTotal = () => {
+    const plOf = k => its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k).reduce((m, x) => m + x.min, 0);
+    const cl = dayClosed(D), part = k => `<b style="color:var(--${k.toLowerCase()})">${fmtMin(cl ? loggedOn(D, k) : plOf(k))}</b>`;
+    const tAim = secs.reduce((m, k) => m + (dt[k] || 0), 0), tPl = secs.reduce((m, k) => m + (cl ? loggedOn(D, k) : plOf(k)), 0), tCp = cl ? secs.reduce((m, k) => m + calPlanned(D, k), 0) : 0;
+    return `<div class="atot"><span class="atl">${dn} total</span><span class="atn"><b>${fmtMin(tPl)}</b><small> ${cl ? 'did' : 'planned'} / ${fmtMin(cl ? tCp : tAim)} ${cl ? 'planned' : 'aim'}</small></span><span class="ats">${secs.map(part).join(' + ')}${cl ? '' : ` <span class="muted">of ${secs.map(k => fmtMin(dt[k] || 0)).join(' + ')}</span>`}</span></div>`;
+  };
   const tileFor = k => {
     const tg = dt[k] || 0, mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
     const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+G[k] || 0) * 60), c = `var(--${k.toLowerCase()})`;
@@ -1964,7 +1972,7 @@ function dayAims(D) {
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
       ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types</span><ul class="atypes">${types}</ul>` : ''}</div>`;
   };
-  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px;margin:0;display:flex;align-items:center;gap:8px"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
+  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px;margin:0;display:flex;align-items:center;gap:8px"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
     ${followBox(ws, D >= mondayOf(today()) ? 'this week' : 'that week')}</div>`;
 }
