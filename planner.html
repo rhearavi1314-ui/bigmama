@@ -978,7 +978,7 @@ function applyLook() {
 
 /* ============================== shell ============================== */
 const NAV = [
-  ['Plan', [['today', 'Today'], ['routine', 'My routine'], ['plan', 'Week & month'], ['tasks', 'Tasks']]],
+  ['Plan', [['today', 'Today'], ['routine', 'My routine'], ['plan', 'Schedule ahead'], ['tasks', 'Tasks']]],
   ['Study', [['gamsat', 'GAMSAT']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
@@ -1193,13 +1193,13 @@ function vTasks() {
     const SO = { S1: 0, S2: 1, S3: 2, All: 3 }, so = t => SO[secOf(t)] ?? 4;
     const by = {}; for (const t of sortTasks(list)) { const k = t.date < T ? '0' : t.date; (by[k] = by[k] || []).push(t); }
     for (const k in by) by[k] = by[k].map((t, i) => [t, i]).sort((x, y) => so(x[0]) - so(y[0]) || (k === '0' ? (x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : 0) : 0) || x[1] - y[1]).map(x => x[0]);
-    body = Object.keys(by).sort().map(d => `<div class="field" style="gap:2px"><span class="lab ${d === '0' ? 'over' : ''}">${d === '0' ? 'Overdue' : d === T ? 'Today' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${by[d].length}</span>${d === '0' ? `<div class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove their dates</button></div>` : ''}<ul class="tasks">${by[d].map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No tasks with a date. Give one a date in its sheet, or drag it onto Week &amp; month.</p>';
+    body = Object.keys(by).sort().map(d => `<div class="field" style="gap:2px"><span class="lab ${d === '0' ? 'over' : ''}">${d === '0' ? 'Overdue' : d === T ? 'Today' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${by[d].length}</span>${d === '0' ? `<div class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove their dates</button></div>` : ''}<ul class="tasks">${by[d].map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No tasks with a date. Give one a date in its sheet, or drag it onto Schedule ahead.</p>';
   } else if (f === 'today') {
     const rows = (l, keep) => `<ul class="tasks">${(keep ? l : sortTasks(l)).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)).sort((a, b) => (taskSlot(a) || '') < (taskSlot(b) || '') ? -1 : 1), dn = list.filter(t => t.done);
     body = [[un, 'Not scheduled yet (no time)'], [sc, 'Scheduled (has a time)'], [dn, 'Done']].filter(([l]) => l.length).map(([l, h]) => `<div class="field" style="gap:2px"><span class="lab">${h} · ${l.length}</span>${rows(l, l === sc)}</div>`).join('') || '<p class="empty">Nothing due today.</p>';
   } else if (f === 'unsched') {
     const key = t => t.date || t.due || '', srt = l => sortTasks(l).sort((x, y) => (key(x) || '9').localeCompare(key(y) || '9'));
-    body = `<p class="small muted">Tasks without a time slot yet, by section, then soonest first (by date, or due date if there's no date; no date last). Drag them onto the calendar in Week &amp; month to give them a time.</p>` + ['S1', 'S2', 'S3', 'All', ''].map(k => [k, list.filter(t => secOf(t) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${srt(l).map(t => taskRow(t, { steps: true, date: true })).join('')}</ul></div>`).join('') || '<p class="empty">Everything has a time slot.</p>';
+    body = `<p class="small muted">Tasks without a time slot yet, by section, then soonest first (by date, or due date if there's no date; no date last). Drag them onto the calendar in Schedule ahead to give them a time.</p>` + ['S1', 'S2', 'S3', 'All', ''].map(k => [k, list.filter(t => secOf(t) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${srt(l).map(t => taskRow(t, { steps: true, date: true })).join('')}</ul></div>`).join('') || '<p class="empty">Everything has a time slot.</p>';
   } else if (f === 'someday') {
     const L = bySec(list); const groupsS = ['S1', 'S2', 'S3', 'All', ''].map(k => [k, L.filter(t => secOf(t) === k)]).filter(([, l]) => l.length);
     body = groupsS.map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${l.map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No undated tasks.</p>';
@@ -1401,7 +1401,7 @@ function vGamsat() {
         <ul class="tasks">${td.map(t => taskRow(t)).join('') || '<li class="empty">Nothing set for today.</li>'}</ul>
         ${!S.core.settings.showAnalysis ? '' : (() => { const ed = errDue(addDays(T, 7)); const now = ed.filter(x => x.due <= T), soon = ed.filter(x => x.due > T); return ed.length ? `<span class="lab">Retries &amp; drills${now.length ? ` · ${now.length} due` : ''}</span><ul class="tasks">${now.map(errItem).join('')}${soon.map(errItem).join('')}</ul>` : ''; })()}
         ${up.length ? `<span class="lab">Next 7 days</span><ul class="tasks">${up.map(t => taskRow(t, { date: true })).join('')}</ul>` : ''}
-        ${(() => { const nd = bySec(gts.filter(t => !t.done && !t.date)); return nd.length ? `<span class="lab">No day set yet · ${nd.length}</span><ul class="tasks">${nd.map(t => taskRow(t)).join('')}</ul><p class="small muted">Give one a date in its sheet, or drag it onto the calendar (Week & month → “No date”).</p>` : ''; })()}
+        ${(() => { const nd = bySec(gts.filter(t => !t.done && !t.date)); return nd.length ? `<span class="lab">No day set yet · ${nd.length}</span><ul class="tasks">${nd.map(t => taskRow(t)).join('')}</ul><p class="small muted">Give one a date in its sheet, or drag it onto the calendar (Schedule ahead → “No date”).</p>` : ''; })()}
         <div class="addrow"><select class="in" id="g-sec" style="flex:0 0 76px"><option>S1</option><option>S2</option><option selected>S3</option><option value="">Any</option></select><input class="in" id="g-add" placeholder="e.g. Buffers practice set tomorrow 45m" data-enter="addG"><button class="btn sm" data-act="addG">Add</button></div></section>
       </div>
       <div class="gcol">
@@ -2911,7 +2911,7 @@ const ROUTINE = [
     ['<b>Notion:</b> do the reflection and goals check-in in that template. (Taper weeks: just these two, then fill the time with low-intensity study.)', '', '', ''],
     ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffold', ''],
     ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
-    ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
+    ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Schedule ahead', 'go', 'plan'],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
@@ -3415,7 +3415,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week & month'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Schedule ahead'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
