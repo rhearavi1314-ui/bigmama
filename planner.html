@@ -3015,8 +3015,8 @@ async function tdPull() {
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
   ['morning', 'Every morning', '5 min', 'day', [
-    ['Look at today\'s time blocks and Study aims at the top of Daily view.', 'Daily view', 'go', 'today'],
-    ['Anything overdue? It\'s at the top of All tasks → Scheduled. Move it to today or give it a new date.', 'All tasks', 'go', 'tasks'],
+    ['Open Daily view. <b>Today\'s schedule</b> is on the left; <b>Study aims</b> under it shows each section\'s hours for today and the week.', 'Daily view', 'go', 'today'],
+    ['Anything in <b>Carried over</b> (right column)? Tap Move all to today (or Remove dates), then drag them from <b>To schedule</b> onto a time. Got retries due? They\'re in <b>Retries &amp; drills</b> just below.', 'Daily view', 'go', 'today'],
     ['Then start your first study session with the warm-up below (steps 2 and 3).', '', '', ''],
   ]],
   ['review', 'Start of your first session: review due topics', 'S3 · about 5 min per topic', 'day', [
@@ -3033,7 +3033,8 @@ const ROUTINE = [
     ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
   ]],
   ['during', 'During a GAMSAT session', 'as you go', 'day', [
-    ['Start the Focus stopwatch when you sit down and pick the section. Press Stop & log when you finish. This is what counts your study hours.', 'Focus timer', 'focus', ''],
+    ['Start the stopwatch when you sit down: tap <b>▶ Start</b> on that section\'s Study aims tile (or open the Focus timer). Press Stop & log when you finish. This is what counts your study hours.', 'Focus timer', 'focus', ''],
+    ['Finished a task? Tick the little square on its block in Today\'s schedule, or tap the block to tick off steps and see the full task.', '', '', ''],
     ['<b>Untimed questions:</b> mark each one as you go. Wrong? Try it again with a different approach before moving on.', '', '', ''],
     ['<b>Timed sets and essays/plans:</b> mark as soon as the timer ends, then re-attempt the wrong ones.', '', '', ''],
     ['Stopping partway? Open the task → More options → Mark as started, and note where you\'re up to.', '', '', ''],
@@ -3051,7 +3052,7 @@ const ROUTINE = [
     ['Log any study you didn\'t time (Results tracker → + Log time studied without the timer).', 'Results tracker', 'go', 'gpractice'],
     ['Tap 🌙 Plan tomorrow on Daily view (that\'s “I\'m done for today”). It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Daily view', 'go', 'today'],
     ['Check <b>Follow-through</b> under Study aims: what you did vs what you planned, per section. Under 70% means you over-planned, so plan tomorrow lighter instead of copying today\'s plan.', 'Daily view', 'go', 'today'],
-    ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section in <b>Study aims</b> (under the schedule) shows ✓ all planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
+    ['<b>Carried over</b> now shows what\'s left from today: tap Move all to tomorrow. Then drag tasks from <b>To schedule</b> onto tomorrow\'s schedule until each section in <b>Study aims</b> (under the schedule) shows ✓ all planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
     ['<i>Optional, 1 min:</i> fill the Reflection card at the bottom of Daily view (a win, what got in the way). It\'s a personal journal, not part of your GAMSAT marking: session reflections go in Notion (step 5) and the weekly one on Sunday. Skim these on Sunday to spot what keeps getting in the way.', 'Daily view', 'go', 'today'],
   ]],
   ['sunday', 'Every Sunday', '45–60 min · Weekly Scaffold', 'some', [
@@ -3059,7 +3060,7 @@ const ROUTINE = [
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
     ['<b>Before you type section hours:</b> look at <b>Follow-through last week</b> at the top of Hours goals. If a section was under ~80%, set its hours closer to what you actually did, not what the calculator wishes.', 'Scaffold', 'go', 'gamsat'],
-    ['<b>Planner:</b> open the Scaffold page and work down “Then back here”: section hours, task-type hours, pull in tasks, study sessions in Todoist, a section for each session, review sessions, tasks onto days and times, your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
+    ['<b>Planner:</b> open the Scaffold page and work down “Then back here”: section hours, task-type hours, pull in tasks, study sessions in Todoist, a section for each session, review sessions, tasks onto days and times (Week calendar opens <b>Week view</b>: all 7 days, drag between them), your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
