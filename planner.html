@@ -1943,7 +1943,7 @@ function testDatesCard() {
   return `<section class="card flat"><div class="chead"><h3>Test dates</h3><span class="lab">March 2027</span></div>
     <div class="grid2">${cd(g.s2Date, 'days to S2 (remote)')}${cd(g.date, 'days to S1 + S3')}</div>
     <div class="grid2"><div class="field"><span class="lab">S2 · Written Communication</span><input type="date" class="in" value="${g.s2Date || ''}" data-ch="gS2Date"></div><div class="field"><span class="lab">S1 + S3 · test centre</span><input type="date" class="in" value="${g.date || ''}" data-ch="gDate"></div></div>
-    <div class="row"><button class="btn sm soft" data-act="prepTasks">Add test-prep tasks to my plan</button><button class="link" data-act="scaffoldGo">Weekly Scaffold</button></div></section>`;
+    <div class="row"><button class="btn sm soft" data-act="prepTasks">Add test-prep tasks to my plan</button></div></section>`;
 }
 function prepTasks() {
   const g = S.core.settings.gamsat, k = g.keys || {}, T = today(); const G = gamsatCat() ? gamsatCat().id : '';
@@ -2003,7 +2003,10 @@ function scaffoldCard() {
   const n = SCAF.filter(([k]) => st[k]).length;
   return `<section class="card flat"><div class="chead"><h3>Weekly Scaffold</h3><span class="lab">${n}/${SCAF.length} done</span></div>
     <p class="small muted" style="margin:0">Planning the week of <b>${fmtLong(ws)}</b>. Do it on Sunday. Ticks reset each week.</p>
-    <div style="background:var(--sunk);border-radius:12px;padding:10px 14px" class="small"><span class="lab">${last === mondayOf(T) ? 'This week so far' : 'The week you\'re reviewing'} (${fmtShort(last)} – ${fmtShort(addDays(last, 6))})</span><br><b>${(lm / 60).toFixed(1)}/${lg}h</b> studied (S1 ${lsec('S1')} · S2 ${lsec('S2')} · S3 ${lsec('S3')}) · <b>${done}</b> tasks done · <b>${skp}</b> skipped${mk ? ` · <b>${mk}</b> wrong answers logged` : ''}</div>
+    ${(() => { const lsg = secGoalsFor(last), lmix = mixFor(last); const cmp = (got, goal) => goal ? `<span class="${got >= goal ? 'good-t' : 'over'}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(got)} / ${fmtMin(goal)}${got >= goal ? ' ✓' : ''}</span>` : `<span class="muted" style="white-space:nowrap">${fmtMin(got)}</span>`;
+      const secRows = ['S1', 'S2', 'S3'].map(k => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} hours</span>${cmp(focusIn(last, addDays(last, 6), f => f.sec === k), Math.round((+lsg[k] || 0) * 60))}</div>`).join('');
+      const typeRows = lmix && lmix.rows.length ? (() => { const { out } = mixTally(last, lmix); return `<span class="lab" style="margin-top:6px">Task types (done / target)</span>` + lmix.rows.map(r => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span style="min-width:0">${secPill(r.sec)} ${esc(r.name)}</span>${cmp(out.get(r).done, r.min)}</div>`).join(''); })() : '';
+      return `<div style="background:var(--sunk);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px" class="small"><span class="lab">How ${last === mondayOf(T) ? 'this week is going' : 'the week went'} (${fmtShort(last)} – ${fmtShort(addDays(last, 6))})</span>${secRows}${typeRows}<span class="muted" style="margin-top:4px">${done} tasks done · ${skp} skipped${mk ? ` · ${mk} wrong answers logged` : ''}. Use the gaps to set next week's targets.</span></div>`; })()}
     <ul class="tasks">${SCAF.map(([k, t, d]) => `<li class="task ${st[k] ? 'done' : ''}" style="align-items:flex-start"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
     </section>`;
 }
