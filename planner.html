@@ -1651,8 +1651,10 @@ const loggedOn = (d, k) => ((day(d) || {}).focus || []).filter(f => f.sec === k)
 /* daily section targets for week ws, rebalanced: whatever you fell short of (or went over) on the days before today
    is spread over today and the rest of the week, in proportion to each day's original target, so the week still adds up */
 function adjDays(ws, mix) {
-  const T = today(), ti = diffDays(ws, T), out = {}, info = {};
+  const T = today(), out = {}, info = {};
   for (const d of DAYN) if (mix.days[d]) out[d] = { ...mix.days[d] };
+  const ti = diffDays(ws, T) + (S.core.settings.gamsat.dayDone === T ? 1 : 0); /* "done for today": today's actual counts now */
+  info.cut = ti;
   if (ti < 1 || ti > 6) return { days: out, info };
   const rest = DAYN.slice(ti).filter(d => mix.days[d]);
   if (!rest.length) return { days: out, info };
@@ -1671,7 +1673,8 @@ function goalBars(D) {
   const head = `<div class="row" style="justify-content:space-between"><span class="lab">${D === today() ? "Today's" : DAYN[i] + "'s"} section goals</span>${mix ? `<button class="link small" data-act="meOpen" data-ws="${ws}">Edit</button>` : ''}</div>`;
   if (!dt) return `<div class="tlgoals">${head}<p class="small muted">No goal hours for ${DAYN[i]} yet. <button class="link" data-act="${mix ? 'meOpen' : 'go'}" data-ws="${ws}" data-v="gamsat">${mix ? "Add each day's hours" : 'Set up your targets'}</button></p></div>`;
   const its = mixItems(ws);
-  return `<div class="tlgoals">${head}${['S1', 'S2', 'S3'].filter(k => dt[k]).map(k => { const tg = dt[k] || 0, pl = mixDayPlan(ws, i, k, mix, its), lf = tg - pl;
+  const nudge = D === addDays(today(), 1) && S.core.settings.gamsat.dayDone !== today() && diffDays(mondayOf(today()), D) < 7 ? `<p class="small muted" style="margin:0">These don't include what you missed or did extra today yet. <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> to rebalance now.</p>` : '';
+  return `<div class="tlgoals">${head}${nudge}${['S1', 'S2', 'S3'].filter(k => dt[k]).map(k => { const tg = dt[k] || 0, pl = mixDayPlan(ws, i, k, mix, its), lf = tg - pl;
     return `<div class="field" style="gap:3px"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <span style="font-variant-numeric:tabular-nums">${fmtMin(pl)} <span class="muted">/ ${fmtMin(tg)}</span></span></span><span class="${lf > 15 ? 'muted' : ''}" style="${lf > 15 ? '' : 'color:var(--good)'}">${lf > 15 ? fmtMin(lf) + ' left to block' : '✓ blocked'}</span></div><div class="bar"><i style="width:${Math.min(100, tg ? pl / tg * 100 : 0)}%;background:var(--${k.toLowerCase()})"></i></div></div>`; }).join('') || '<p class="small muted">No section hours set for today.</p>'}</div>`;
 }
 function dayGoals(D) {
@@ -1717,12 +1720,14 @@ function mixCard(ws) {
       ${mixItems(ws).map(({ t, min, sched, blk }) => `<div class="row" style="justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:4px"><span style="min-width:0">${secPill(secOf(t))} ${esc(t.title)} <span class="muted">${fmtMin(min)}${blk ? ' · time block (daily hours only)' : sched ? '' : ' · done'}</span></span>${blk ? (mixRowOf(t, mix.rows) ? `<span class="muted">${esc(mixRowOf(t, mix.rows).name)}</span>` : '') : typeSel(t, mix)}</div>`).join('') || '<p class="muted">Nothing scheduled or done this week yet.</p>'}</details>
     ${(() => { const dr = DAYN.map((d, i) => [d, i]).filter(([d]) => mix.days[d]); if (!dr.length) return `<p class="small muted">No daily S1/S2/S3 goals yet. Tap Edit targets and fill “Each day” (just each day's total is enough) to get a goal per section for every day.</p>`;
       const its = mixItems(ws); const dayPlan = (i, k) => mixDayPlan(ws, i, k, mix, its); const A = adjDays(ws, mix);
-      const past = i => ws === mondayOf(T) && i < di;
+      const past = i => ws === mondayOf(T) && i < Math.max(di, A.info.cut || 0);
+      const closed = S.core.settings.gamsat.dayDone === T && ws === mondayOf(T);
       const moved = ['S1', 'S2', 'S3'].filter(k => A.info[k] && Math.abs(A.info[k].shift) >= 10);
       return `<div class="table-wrap"><table class="tbl"><thead><tr><th>Day</th>${['S1', 'S2', 'S3'].map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody>${dr.map(([d, i]) => `<tr${dt && DAYN[di] === d ? ' style="font-weight:600"' : ''}><td>${d}${dt && DAYN[di] === d ? ' · today' : ''}</td>${['S1', 'S2', 'S3'].map(k => { const og = mix.days[d][k] || 0, tg = (A.days[d] || {})[k] || 0;
         if (past(i)) { const dn = loggedOn(addDays(ws, i), k); return `<td style="white-space:nowrap" title="Logged / target"><span class="${og && dn + 15 < og ? 'over' : ''}">${fmtMin(dn)}</span><span class="muted"> / ${fmtMin(og)}</span></td>`; }
         const pl = dayPlan(i, k), ch = tg - og; return `<td style="white-space:nowrap" title="${ch ? `Was ${fmtMin(og)} before rebalancing` : 'Planned / target'}"><span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span>${Math.abs(ch) >= 5 ? `<span style="display:block;font-size:11.5px;color:var(--${ch > 0 ? 'bad' : 'good'})">${ch > 0 ? '↑' : '↓'}${fmtMin(Math.abs(ch))}</span>` : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-      <span class="small muted">Past days: logged / target. Today on: planned / target. Red = more than 15 min short.</span>
+      <span class="small muted">Past days: logged / target. ${closed ? 'Tomorrow' : 'Today'} on: planned / target. Red = more than 15 min short.</span>
+      ${ws === mondayOf(T) && di < 6 ? (closed ? `<p class="small muted" style="margin:0">Today is closed: what you logged today is counted and the rest of the week is rebalanced. <button class="link" data-act="dayDone" data-v="">Undo</button></p>` : `<p class="small muted" style="margin:0">Planning tomorrow tonight? <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> counts today's logged time now and rebalances the rest of the week. (Otherwise it happens at midnight.)</p>`) : ''}
       ${moved.length ? `<p class="small" style="margin:0">Rebalanced so you still hit the week: ${moved.map(k => `${secPill(k)} ${A.info[k].shift > 0 ? `${fmtMin(A.info[k].shift)} you missed is spread over the rest of the week` : `${fmtMin(-A.info[k].shift)} less needed (you're ahead)`}`).join('; ')}. ↑↓ show the change.</p>` : ''}`; })()}
     <details class="small"><summary class="muted" style="cursor:pointer">How this counts · change</summary>
       <p class="muted">Each line adds up tasks with a time slot this week (the slot's length) plus tasks ticked off this week (their estimate). Unscheduled tasks don't count.</p>
@@ -3563,6 +3568,7 @@ const ACT = {
   blockNew: el => blockSheet(el.dataset.date || UI.date),
   blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
   blkSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; commit('tasks'); const li = el.closest('li'); if (li) li.classList.toggle('done', st.done); el.setAttribute('aria-label', st.done ? 'Mark step not done' : 'Mark step done'); const c = $('#bk-stc'); if (c) c.textContent = `Steps · ${t.subs.filter(x => x.done).length}/${t.subs.length} done`; if (st.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tap ✓ Mark done to tick the task off.'); },
+  dayDone: el => { S.core.settings.gamsat.dayDone = el.dataset.v ? today() : ''; commit('core'); toast(el.dataset.v ? "Today's closed. Goals for the rest of the week are rebalanced." : 'Today reopened'); },
   blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); },
   blockSave: el => {
     const t = val('bk-t').trim() || 'Busy', s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date, sec = ($('#bk-sec') || {}).value || '';
