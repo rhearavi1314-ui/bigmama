@@ -511,6 +511,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .welcome{max-width:560px;margin:6vh auto 0}
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 .btn.cute{border-radius:999px;gap:6px}.btn.cute svg{width:16px;height:16px}
+.cblk.back,.blk.back{z-index:1;box-shadow:none}.cblk.back b,.blk.back b{opacity:.85}
+.cblk.infront,.blk.infront{z-index:3;box-shadow:0 2px 6px color-mix(in oklch,var(--ink) 18%,transparent)}
 .blk.gen,.wb.gen,.cblk.gen{background:oklch(var(--chipL) calc(var(--chipC) + 0.05) 55);border-left-color:oklch(0.7 0.17 50)}
 .blk.off,.wb.off,.cblk.off{filter:grayscale(1);opacity:.7}
 </style>
@@ -1310,19 +1312,31 @@ function blkState(x, d) {
   const T = today(), n = new Date(), over = d < T || (d === T && toMin(x.e) <= n.getHours() * 60 + n.getMinutes());
   return over ? (tk ? 'late' : 'past') : '';
 }
+/* a time block (no task) that a scheduled task sits inside goes behind it, full width; everything else shares lanes */
+function blkLayout(bl, b0 = 2, w0 = 4) {
+  const ov = (x, y) => toMin(x.s) < toMin(y.e) && toMin(y.s) < toMin(x.e);
+  const tks = bl.filter(x => x.taskId);
+  const back = bl.filter(x => !x.taskId && tks.some(t => ov(t, x)));
+  const lanes = [], place = new Map();
+  for (const x of bl) { if (back.includes(x)) continue; const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); place.set(x, l); }
+  const nl = Math.max(1, lanes.length);
+  const pos = x => { if (back.includes(x)) return { cls: 'back', left: b0 + 'px', width: `calc(100% - ${w0}px)` };
+    const ins = back.some(b => ov(b, x)) ? 12 : 0, l = place.get(x);
+    return { cls: ins ? 'infront' : '', left: `calc(${ins + b0}px + (100% - ${ins}px) * ${l / nl})`, width: `calc((100% - ${ins}px) / ${nl} - ${w0}px)` }; };
+  return pos;
+}
 function timeline(D) {
   const st = S.core.settings; const bl = blocksOn(D);
   let a = st.dayStart, b = st.dayEnd;
   for (const x of bl) { a = Math.min(a, Math.floor(toMin(x.s) / 60)); b = Math.max(b, Math.ceil(toMin(x.e) / 60)); }
   const PX = 46, top = m => (m - a * 60) / 60 * PX;
-  // lanes for overlaps
-  const lanes = []; const place = bl.map(x => { const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); return l; });
-  const nl = Math.max(1, lanes.length);
+  const pos = blkLayout(bl, 6, 10);
   const now = new Date(); const nm = now.getHours() * 60 + now.getMinutes();
   let html = `<div class="tl" style="height:${(b - a) * PX}px">`;
   for (let h = a; h <= b; h++) html += `<div class="hr" style="top:${(h - a) * PX}px"><span>${pad(h)}:00</span></div>`;
   bl.forEach((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const st = blkState(x, D), dn = st === 'done';
-    html += `<button class="blk ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${st}" title="${{ done: 'Done', late: 'Time passed, not ticked off', past: 'Passed' }[st] || ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:calc(${place[i] * (100 / nl)}% + 6px);width:calc(${100 / nl}% - 10px)" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
+    const P = pos(x);
+    html += `<button class="blk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${st}" title="${{ done: 'Done', late: 'Time passed, not ticked off', past: 'Passed' }[st] || ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:${P.left};width:${P.width}" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
   if (D === today() && nm >= a * 60 && nm <= b * 60) html += `<div class="nowl" style="top:${top(nm)}px"></div>`;
   html += '</div>';
   return html;
@@ -1463,9 +1477,9 @@ function vCalendar(days) {
   const nm = new Date().getHours() * 60 + new Date().getMinutes();
   const col = d => {
     const bl = blocksOn(d);
-    const lanes = []; const place = bl.map(x => { const s = toMin(x.s); let l = lanes.findIndex(end => end <= s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = toMin(x.e); return l; }); const nl = Math.max(1, lanes.length);
-    return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId);
-      return `<div class="cblk ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:calc(${place[i] * (100 / nl)}% + 2px);width:calc(${100 / nl}% - 4px)" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+    const pos = blkLayout(bl);
+    return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const P = pos(x);
+      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
@@ -4038,7 +4052,7 @@ const ACT = {
   well: el => { const d = day(UI.date, true); const k = el.dataset.k, n = +el.dataset.n; d[k] = d[k] === n ? undefined : n; delete d.exW; commit(dayKey(UI.date)); },
   water: el => { const d = day(UI.date, true); const n = +el.dataset.n; d.water = d.water === n ? n - 1 : n; delete d.exW; commit(dayKey(UI.date)); },
   blockNew: el => blockSheet(el.dataset.date || UI.date),
-  blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
+  blockEdit: (el, e) => { const col = UI.pick && el.closest('.cal-col'); if (col && e) { const r = col.getBoundingClientRect(); scheduleTask(UI.pick, col.dataset.date, snap15(+col.dataset.a * 60 + (e.clientY - r.top) / CAL_PX * 60)); return; } blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec); },
   blkSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; syncTaskFrom(t, st); commit('tasks'); const li = el.closest('li'); if (li) li.classList.toggle('done', st.done); el.setAttribute('aria-label', st.done ? 'Mark step not done' : 'Mark step done'); const c = $('#bk-stc'); if (c) c.textContent = `Steps · ${t.subs.filter(x => x.done).length}/${t.subs.length} done`; if (st.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tap ✓ Mark done to tick the task off.'); },
   agDone: () => { UI.agDone = !UI.agDone; render(); },
   dayReopen: () => { S.core.settings.gamsat.dayDone = ''; const T = today(); const st = S.tasks.list.find(x => x.auto === 'shutdown' && x.date === T && x.done); if (st) { st.done = false; st.doneAt = null; touch('tasks'); } UI.date = T; commit('core'); toast('Today reopened. Press Plan tomorrow when you\'re done.'); },
