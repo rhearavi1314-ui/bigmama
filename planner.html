@@ -1162,8 +1162,8 @@ function vTasks() {
     for (const k in by) by[k] = by[k].map((t, i) => [t, i]).sort((x, y) => so(x[0]) - so(y[0]) || (k === '0' ? (x[0].date < y[0].date ? -1 : x[0].date > y[0].date ? 1 : 0) : 0) || x[1] - y[1]).map(x => x[0]);
     body = Object.keys(by).sort().map(d => `<div class="field" style="gap:2px"><span class="lab ${d === '0' ? 'over' : ''}">${d === '0' ? 'Overdue' : d === T ? 'Today' : fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${by[d].length}</span>${d === '0' ? `<div class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove their dates</button></div>` : ''}<ul class="tasks">${by[d].map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No tasks with a date. Give one a date in its sheet, or drag it onto Week &amp; month.</p>';
   } else if (f === 'today') {
-    const rows = l => `<ul class="tasks">${sortTasks(l).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)), dn = list.filter(t => t.done);
-    body = [[un, 'Not scheduled yet (no time)'], [sc, 'Scheduled (has a time)'], [dn, 'Done']].filter(([l]) => l.length).map(([l, h]) => `<div class="field" style="gap:2px"><span class="lab">${h} · ${l.length}</span>${rows(l)}</div>`).join('') || '<p class="empty">Nothing due today.</p>';
+    const rows = (l, keep) => `<ul class="tasks">${(keep ? l : sortTasks(l)).map(t => taskRow(t, { steps: true })).join('')}</ul>`, un = list.filter(t => !t.done && !slotted.has(t.id)), sc = list.filter(t => !t.done && slotted.has(t.id)).sort((a, b) => (taskSlot(a) || '') < (taskSlot(b) || '') ? -1 : 1), dn = list.filter(t => t.done);
+    body = [[un, 'Not scheduled yet (no time)'], [sc, 'Scheduled (has a time)'], [dn, 'Done']].filter(([l]) => l.length).map(([l, h]) => `<div class="field" style="gap:2px"><span class="lab">${h} · ${l.length}</span>${rows(l, l === sc)}</div>`).join('') || '<p class="empty">Nothing due today.</p>';
   } else if (f === 'unsched') {
     const key = t => t.date || t.due || '', srt = l => sortTasks(l).sort((x, y) => (key(x) || '9').localeCompare(key(y) || '9'));
     body = `<p class="small muted">Tasks without a time slot yet, by section, then soonest first (by date, or due date if there's no date; no date last). Drag them onto the calendar in Week &amp; month to give them a time.</p>` + ['S1', 'S2', 'S3', 'All', ''].map(k => [k, list.filter(t => secOf(t) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${srt(l).map(t => taskRow(t, { steps: true, date: true })).join('')}</ul></div>`).join('') || '<p class="empty">Everything has a time slot.</p>';
@@ -3239,7 +3239,9 @@ function blockSheet(date, id, rec, at) {
   let b = isNew ? { s: at || '09:00', e: toTime(Math.min(toMin(at || '09:00') + 60, 23 * 60 + 59)), t: '', cat: '' } : rec ? S.core.recBlocks.find(r => r.id === id) : (day(date).blocks || []).find(x => x.id === id);
   if (!b) return;
   const recDays = rec ? b.days : [];
+  const lt = b.taskId ? S.tasks.list.find(t => t.id === b.taskId) : null;
   openSheet(sheetHead(isNew ? 'Block time' : rec ? 'Repeating block' : 'Time block') + `
+    ${lt ? `<div class="row" style="justify-content:space-between;background:var(--sunk);border-radius:12px;padding:10px 12px"><span class="small">${lt.done ? '✓ Done' : 'Not done yet'}</span><button class="btn ${lt.done ? '' : 'pri'}" data-act="blkDone" data-tid="${lt.id}">${lt.done ? 'Undo done' : '✓ Mark done'}</button></div>` : ''}
     <input class="in" id="bk-t" style="font-size:17px" value="${esc(b.t)}" placeholder="What's this time for?" autofocus>
     <div class="grid2"><div class="field"><span class="lab">From</span><input type="time" class="in" id="bk-s" value="${b.s}"></div><div class="field"><span class="lab">To</span><input type="time" class="in" id="bk-e" value="${b.e}"></div>
     <div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div><div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
@@ -3534,6 +3536,7 @@ const ACT = {
   water: el => { const d = day(UI.date, true); const n = +el.dataset.n; d.water = d.water === n ? n - 1 : n; delete d.exW; commit(dayKey(UI.date)); },
   blockNew: el => blockSheet(el.dataset.date || UI.date),
   blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
+  blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); },
   blockSave: el => {
     const t = val('bk-t').trim() || 'Busy', s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date, sec = ($('#bk-sec') || {}).value || '';
     if (!s || !e || toMin(e) <= toMin(s)) { toast('End time needs to be after the start time'); return; }
