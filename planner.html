@@ -296,6 +296,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 #card-habits .hrow{--hc:oklch(var(--dotL) 0.13 var(--h));border:0;border-radius:12px;padding:6px 10px;margin-top:6px;background:color-mix(in srgb,var(--hc) 16%,var(--tb,var(--surface)));box-shadow:inset 3px 0 0 var(--hc)}#card-habits .hrow:first-child{margin-top:0}#card-habits .hn{font-weight:700;font-size:14px}#card-habits .hn small{font-weight:600;font-size:11.5px}#card-habits .hbtn{width:24px;height:24px;background:var(--surface)}#card-habits .hbtn.on{background:var(--hc)}#card-habits .streak{font-family:var(--f-body);font-weight:800;font-size:11.5px;color:color-mix(in srgb,var(--hc) 75%,var(--ink));background:var(--surface);border-radius:99px;padding:2px 8px}
 .awhy{align-self:flex-start;border:0;font:inherit;font-size:11.5px;font-weight:800;border-radius:99px;padding:2px 9px;margin-top:4px;cursor:pointer;color:color-mix(in srgb,var(--sc) 80%,var(--ink));background:color-mix(in srgb,var(--sc) 14%,var(--tb,var(--surface)))}.awhy.up::first-letter{color:var(--bad)}.awhyt{margin:4px 0 0;font-size:12.5px;line-height:1.45;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--sc) 9%,var(--tb,var(--surface)));color:var(--ink)}
 .atot{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:8px 12px;margin:6px 0 2px;border-radius:12px;background:color-mix(in srgb,var(--accent) 9%,var(--tb,var(--surface)))}.atl{font-weight:800;font-size:13px}.atn b{font-size:18px;font-weight:800}.atn small{font-weight:700;color:var(--muted)}.ats{font-size:12.5px;font-weight:600}
+.rtbar{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:12px;padding:6px;border-radius:16px;background:color-mix(in srgb,var(--accent) 12%,var(--tb,var(--surface)));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 30%,transparent)}.rtbar button{border:0;font:inherit;cursor:pointer;border-radius:12px}.rtb-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;font-weight:800;font-size:13.5px;background:var(--surface);color:var(--accent-ink)}.rtb-back i{width:16px;height:16px;display:grid}.rtb-back i svg{width:100%;height:100%}.rtb-back small{font-weight:700;color:var(--muted)}.rtb-next{flex:1;min-width:220px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:var(--accent);color:var(--on-accent);text-align:left}.rtb-next span{font-size:13px;font-weight:600;opacity:.95;min-width:0}.rtb-next b{white-space:nowrap;font-weight:800;font-size:13.5px}.rtb-x{padding:0 10px;background:none;color:var(--muted);font-size:18px}
 .dgt{display:flex;flex-direction:column;gap:6px}
 .dgr{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in oklch,var(--sunk) 55%,transparent)}
 .dgr.dgh{background:none;padding:0 10px}.dghc{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--sc)}.dghc i{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 15%,transparent)}.dghc i svg{width:14px;height:14px}
@@ -1084,7 +1085,8 @@ function render() {
   if (booted) try { shutdownTaskSync(); } catch (e) {}
   if (booted) try { scaffoldTaskSync(); } catch (e) {}
   if (UI.view === 'gamsat') UI.fromScaf = false;
-  $('#main').innerHTML = `<div class="wrap">${UI.fromScaf ? '<button class="btn soft sm" data-act="scaffoldGo" style="align-self:flex-start;margin-bottom:8px">← Back to Weekly Scaffold</button>' : ''}${v()}</div>`;
+  if (UI.view === 'routine') UI.rtFrom = null;
+  $('#main').innerHTML = `<div class="wrap">${rtBar()}${UI.fromScaf ? '<button class="btn soft sm" data-act="scaffoldGo" style="align-self:flex-start;margin-bottom:8px">← Back to Weekly Scaffold</button>' : ''}${v()}</div>`;
   afterRender();
   renderPill();
 }
@@ -3268,6 +3270,14 @@ const ROUTINE = [
     ['Check your pace targets. Are you on track for timing?', 'Pace targets', 'goTab', 'practice'],
   ]],
 ];
+/* after tapping a routine link: a bar to go back to the routine or straight to the next step */
+const rtStrip = h => String(h).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;|\\'/g, "'").trim();
+function rtBar() {
+  const f = UI.rtFrom; if (!f) return '';
+  const r = ROUTINE.find(x => x[0] === f.k); if (!r) return '';
+  const steps = r[4], nx = steps[f.i + 1], t = nx ? rtStrip(nx[0]) : '';
+  return `<div class="rtbar" style="--rc:var(--accent)"><button class="rtb-back" data-act="rtBack"><i>${CUTE.heart}</i>← ${esc(r[1])} <small>step ${f.i + 1}/${steps.length}</small></button>${nx ? `<button class="rtb-next" data-act="rtNext" title="${esc(t)}"><span>Next: ${esc(t.length > 70 ? t.slice(0, 68) + '…' : t)}</span><b>${nx[1] ? esc(nx[1]) + ' →' : 'See it →'}</b></button>` : `<button class="rtb-next" data-act="rtBack"><span>That was the last step</span><b>Done ✓</b></button>`}<button class="rtb-x" data-act="rtClose" aria-label="Hide">×</button></div>`;
+}
 function vRoutine() {
   const now = new Date().getHours(), dow = new Date().getDay();
   const focus = dow === 0 && now < 19 ? 'sunday' : now < 11 ? 'morning' : now >= 19 ? 'night' : 'during';
@@ -3275,7 +3285,7 @@ function vRoutine() {
   let n = 0;
   const RT_LOOK = { morning: ['sun', 'var(--s3)'], review: ['leaf', 'var(--good)'], redo: ['heart', 'var(--s2)'], during: ['mug', 'var(--s1)'], after: ['sparkle', 'var(--s3)'], night: ['moon', 'var(--s1)'], sunday: ['bow', 'var(--s2)'], mock: ['star', 'var(--accent)'], month: ['flower', 'var(--good)'] };
   const card = ([k, t, sub, g, steps]) => { const num = g === 'day' ? ++n : 0; const [ic, col] = RT_LOOK[k] || ['heart', 'var(--accent)']; return `<details class="card flat rt ${k === focus ? 'now' : ''}" id="rt-${k}" ${open[k] ? 'open' : ''} data-k="${k}" style="--rc:${col}"><summary><span class="rt-ic">${CUTE[ic]}${num ? `<em>${num}</em>` : ''}</span><span class="rt-t"><b>${t}</b><span class="rt-sub">${sub}${k === focus ? ' <span class="rt-now">now</span>' : ''}</span></span><span class="rt-c" aria-hidden="true">▾</span></summary>
-      <ol class="rt-steps">${steps.map(([txt, lbl, act, v]) => `<li><span>${txt}</span>${lbl ? `<button class="rt-go" data-act="${act}" data-v="${v}" data-t="${v}" data-m="${v}">${lbl} →</button>` : ''}</li>`).join('')}</ol></details>`; };
+      <ol class="rt-steps">${steps.map(([txt, lbl, act, v], si) => `<li id="rt-${k}-${si}"><span>${txt}</span>${lbl ? `<button class="rt-go" data-act="${act}" data-v="${v}" data-t="${v}" data-m="${v}" data-rk="${k}" data-ri="${si}">${lbl} →</button>` : ''}</li>`).join('')}</ol></details>`; };
   return header('', 'My routine', '', '') +
     `<div class="routine"><span class="lab">Every day, in order</span>${ROUTINE.filter(r => r[3] === 'day').map(card).join('')}<span class="lab" style="margin-top:10px">Only sometimes</span>${ROUTINE.filter(r => r[3] === 'some').map(card).join('')}</div>`;
 }
@@ -4228,6 +4238,9 @@ const ACT = {
     if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
+  rtBack: () => { const f = UI.rtFrom; UI.view = 'routine'; if (f) { UI.rtOpen = UI.rtOpen || {}; UI.rtOpen[f.k] = true; } render(); const el = f && document.getElementById(`rt-${f.k}-${Math.min(f.i + 1, 99)}`) || (f && document.getElementById('rt-' + f.k)); if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); },
+  rtClose: () => { UI.rtFrom = null; render(); },
+  rtNext: () => { const f = UI.rtFrom; if (!f) return; const r = ROUTINE.find(x => x[0] === f.k), nx = r && r[4][f.i + 1]; if (!nx) return; if (!nx[1]) { UI.rtFrom = { k: f.k, i: f.i + 1 }; ACT.rtBack(); return; } const fn = ACT[nx[2]]; UI.rtFrom = { k: f.k, i: f.i + 1 }; if (fn) fn({ dataset: { v: nx[3], t: nx[3], m: nx[3] } }); if (!UI.rtFrom || UI.view === 'routine') UI.rtFrom = { k: f.k, i: f.i + 1 }; render(); window.scrollTo(0, 0); },
   aimWhy: el => { UI.aimWhy = UI.aimWhy || {}; UI.aimWhy[el.dataset.k] = !UI.aimWhy[el.dataset.k]; render(); },
   dayMove: el => { const o = dayOrder(), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; S.core.settings.dayOrder = o; commit('core'); },
   dayHideTog: el => { const k = el.dataset.k, h = new Set(S.core.settings.dayHide || []); h.has(k) ? h.delete(k) : h.add(k); S.core.settings.dayHide = [...h]; commit('core'); },
@@ -4340,6 +4353,7 @@ const INP = {
   taskQ: el => { UI.taskQ = el.value; clearTimeout(INP._q); INP._q = setTimeout(() => { const pos = el.selectionStart; render(); const n = $('#task-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
 };
 let inpTimers = new WeakMap();
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('.rt-go'); if (g && g.dataset.rk) UI.rtFrom = { k: g.dataset.rk, i: +g.dataset.ri }; else if (e.target.closest && e.target.closest('#side, #bnav')) UI.rtFrom = null; }, true);
 document.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); return; } const a = e.target.closest('[data-act]'); if (!a) return; if (a.tagName === 'INPUT') return; const fn = ACT[a.dataset.act]; if (fn) { if (a.dataset.act !== 'scrim') e.preventDefault(); fn(a, e); } });
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && CH[el.dataset.ch]) CH[el.dataset.ch](el, e); });
 document.addEventListener('input', e => { const el = e.target; if (el.id === 'qa') { qaPreview(); return; } if (el.dataset && el.dataset.inp && INP[el.dataset.inp]) { if (el.dataset.inp === 'taskQ') return INP.taskQ(el); if (el.dataset.inp === 'resQ') return INP.resQ(el); if (el.dataset.auto) autosize(el); clearTimeout(inpTimers.get(el)); inpTimers.set(el, setTimeout(() => INP[el.dataset.inp](el), 400)); } });
