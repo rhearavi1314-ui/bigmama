@@ -1370,7 +1370,6 @@ function vGamsat() {
         ${up.length ? `<span class="lab">Next 7 days</span><ul class="tasks">${up.map(t => taskRow(t, { date: true })).join('')}</ul>` : ''}
         ${(() => { const nd = bySec(gts.filter(t => !t.done && !t.date)); return nd.length ? `<span class="lab">No day set yet · ${nd.length}</span><ul class="tasks">${nd.map(t => taskRow(t)).join('')}</ul><p class="small muted">Give one a date in its sheet, or drag it onto the calendar (Week & month → “No date”).</p>` : ''; })()}
         <div class="addrow"><select class="in" id="g-sec" style="flex:0 0 76px"><option>S1</option><option>S2</option><option selected>S3</option><option value="">Any</option></select><input class="in" id="g-add" placeholder="e.g. Buffers practice set tomorrow 45m" data-enter="addG"><button class="btn sm" data-act="addG">Add</button></div></section>
-      ${mixCard(mixFor(wk) || !mixFor(mixWeek()) ? wk : mixWeek())}
       </div>
       <div class="gcol">
       ${testDatesCard()}
@@ -1381,6 +1380,7 @@ function vGamsat() {
         <p class="small muted">Type each section's hours from your calculator. They add up to the week's goal.</p>
         <div class="field"><span class="lab">Default weekly goal when no section goals are set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
         <button class="link" data-act="logStudy" style="align-self:flex-start">+ Log time studied without the timer</button></section>
+      ${mixCard(mixFor(wk) || !mixFor(mixWeek()) ? wk : mixWeek())}
       </div>
     </div>
     ${UI.gTab === 'content' ? contentTracker() : ''}
