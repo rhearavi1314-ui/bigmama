@@ -3208,12 +3208,22 @@ function fTick() {
   const t = $('#f-time'); if (t) t.textContent = toClock(F.left);
   const a = $('#f-arc'); if (a) { const C = 2 * Math.PI * 96; a.setAttribute('stroke-dashoffset', C * (1 - F.left / (F.dur * 60))); }
   const p = $('#fp-t'); if (p) p.textContent = toClock(F.left);
-  if (F.left <= 0) fComplete(F.dur);
+  if (F.left <= 0) fComplete(F.dur, ymd(new Date(F.endAt)));
 }
-function fComplete(min) {
+/* the timer is saved in this browser so a reload or app switch can't lose a session */
+const LSF = 'bloom-planner-focus';
+function fSave() { try { localStorage.setItem(LSF, JSON.stringify({ dur: F.dur, left: F.left, running: F.running, endAt: F.endAt, sec: F.sec, label: F.label })); } catch (e) {} }
+function fRestore() {
+  let j = null; try { j = JSON.parse(localStorage.getItem(LSF) || 'null'); } catch (e) {}
+  if (!j || !j.dur) return;
+  Object.assign(F, { dur: j.dur, left: j.left, running: !!j.running, endAt: j.endAt || 0, sec: j.sec ?? 'S3', label: j.label || '' });
+  if (F.running) { if (F.endAt <= Date.now()) { F.left = 0; fComplete(F.dur, ymd(new Date(F.endAt))); return; } clearInterval(F.tick); F.tick = setInterval(fTick, 500); fTick(); }
+  renderPill();
+}
+function fComplete(min, date) {
   F.running = false; clearInterval(F.tick);
-  if (min >= 1) { logFocus(today(), Math.round(min), F.sec, F.label); toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); chime(); }
-  F.left = F.dur * 60; if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
+  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label); toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); chime(); }
+  F.left = F.dur * 60; fSave(); if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
 }
 function chime() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [523, 659, 784].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + i * .18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.start(t); o.stop(t + .65); }); } catch (e) {} }
 function renderPill() { $('#fpill').innerHTML = F.running || F.left < F.dur * 60 ? `<button class="fpill" data-act="focus">${ICON.timer.replace('<svg', '<svg width="16" height="16"')}<span id="fp-t">${toClock(F.left)}</span>${F.sec ? `<span class="secpill ${F.sec}">${F.sec}</span>` : ''}</button>` : ''; }
@@ -3519,9 +3529,9 @@ const ACT = {
   logStudySave: () => { const m = +val('ls-m'); if (!m) return; logFocus(val('ls-d') || today(), m, val('ls-s'), val('ls-l')); closeSheet(); toast(`${fmtMin(m)} logged`); },
   focus: () => focusSheet(),
   focusSec: el => { F.sec = el.dataset.sec; focusSheet(); },
-  fDur: el => { F.dur = +el.dataset.m; F.left = F.dur * 60; focusSheet(); },
-  fToggle: () => { if (F.running) { F.running = false; clearInterval(F.tick); F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); } else { F.running = true; F.endAt = Date.now() + F.left * 1000; clearInterval(F.tick); F.tick = setInterval(fTick, 500); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} } focusSheet(); renderPill(); },
-  fReset: () => { F.running = false; clearInterval(F.tick); F.left = F.dur * 60; focusSheet(); renderPill(); },
+  fDur: el => { F.dur = +el.dataset.m; F.left = F.dur * 60; fSave(); focusSheet(); },
+  fToggle: () => { if (F.running) { F.running = false; clearInterval(F.tick); F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); } else { F.running = true; F.endAt = Date.now() + F.left * 1000; clearInterval(F.tick); F.tick = setInterval(fTick, 500); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} } fSave(); focusSheet(); renderPill(); },
+  fReset: () => { F.running = false; clearInterval(F.tick); F.left = F.dur * 60; fSave(); focusSheet(); renderPill(); },
   fFinish: () => { if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
@@ -3610,8 +3620,8 @@ const CH = {
   bdStart: el => { BD.start = el.value || today(); breakdownSheet(BD.pid); },
   bdBuf: el => { BD.buffer = clamp(+el.value || 0, 0, 14); breakdownSheet(BD.pid); },
   bdStep: el => { const s = BD.steps[+el.dataset.i]; if (el.dataset.f === 'est') { s.est = +el.value || 30; breakdownSheet(BD.pid); } else s.t = el.value; },
-  fSec: el => { F.sec = el.value; renderPill(); },
-  fLabel: el => { F.label = el.value; },
+  fSec: el => { F.sec = el.value; fSave(); renderPill(); },
+  fLabel: el => { F.label = el.value; fSave(); },
   import: el => {
     const f = el.files && el.files[0]; if (!f) return;
     const r = new FileReader();
@@ -3647,7 +3657,7 @@ document.addEventListener('dragover', e => { if (dragI != null && e.target.close
 document.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('#cardlist li'); if (!li || dragI == null) return; e.preventDefault(); const a = S.core.settings.cards; const [m] = a.splice(dragI, 1); a.splice(+li.dataset.i, 0, m); dragI = null; commit('core'); });
 document.addEventListener('dragend', () => { dragI = null; document.querySelectorAll('#cardlist .drag').forEach(x => x.classList.remove('drag')); });
 /* flush text still waiting in a debounce when the page is hidden */
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (dirty.size) flush(); } else { if (UI.date < today() && UI.view === 'today' && UI.lastSeen !== today()) { UI.date = today(); } UI.lastSeen = today(); if (booted) { safeRender(); tdPull(); } } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (dirty.size) flush(); } else { if (UI.date < today() && UI.view === 'today' && UI.lastSeen !== today()) { UI.date = today(); } UI.lastSeen = today(); if (booted) { safeRender(); tdPull(); fTick(); } } });
 setInterval(() => { if (booted && UI.view === 'today' && !$('#sheet').innerHTML) safeRender(); }, 5 * 60 * 1000);
 
 /* ============================== boot ============================== */
@@ -3671,10 +3681,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week' }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); } else welcome();
 }
 boot();
 </script>
