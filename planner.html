@@ -449,6 +449,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .loading{display:grid;place-items:center;min-height:60vh;color:var(--muted);font-family:var(--f-display);font-size:28px}
 .welcome{max-width:560px;margin:6vh auto 0}
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+.btn.cute{border-radius:999px;gap:6px}.btn.cute svg{width:16px;height:16px}
 </style>
 
 <div class="app" id="app">
@@ -1403,14 +1404,14 @@ function vGamsat() {
   const od = sortTasks(gts.filter(t => !t.done && t.date && t.date < T)), td = sortTasks(gts.filter(t => t.date === T)), up = sortTasks(gts.filter(t => !t.done && t.date && t.date > T && t.date <= addDays(T, 7)));
   const sc = S.core.scores.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const overall = s => (s.s1 != null && s.s2 != null && s.s3 != null && s.s1 !== '' && s.s2 !== '' && s.s3 !== '') ? Math.round((+s.s1 + +s.s2 + 2 * +s.s3) / 4 * 10) / 10 : null;
-  const sws = wd(T) === 0 || wd(T) === 6 ? addDays(mondayOf(T), 7) : mondayOf(T);
+  const sws = UI.goalWk === 'now' ? mondayOf(T) : scafWeek(T);
   const tab = UI.gTab, HT = { week: ['Plan the week ahead', 'Scaffold'], content: ['What you\'ve studied and how well', 'Content tracker'], practice: ['Mocks, practice sets and scores', 'Results tracker'] }[tab] || ['', 'Scaffold'];
   return header(HT[0], HT[1], tab === 'practice' ? `<span><b>${fmtMin(allMin())}</b> studied in total</span>` : '',
     tab === 'practice' && S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : '') +
     `<div class="sec-grid" ${gH('week')}>
       <div class="gcol">${scaffoldCard()}</div>
       <div class="gcol">
-      <section class="card flat"><div class="chead"><h3>Hours goals</h3><span class="lab">${sws === wk ? 'this week' : 'week of ' + fmtShort(sws)}</span></div>
+      <section class="card flat"><div class="chead"><h3>Hours goals</h3>${scafWeek(T) !== mondayOf(T) ? `<div class="chip-row">${[['', 'Week of ' + fmtShort(scafWeek(T))], ['now', 'This week']].map(([k, l]) => `<button class="fchip ${(UI.goalWk || '') === k ? 'on' : ''}" data-act="goalWk" data-v="${k}">${l}</button>`).join('')}</div>` : '<span class="lab">this week</span>'}</div>
         <p class="small muted" style="margin:0">Run your calculator, then type each section's hours. They add up to the week's goal.</p>
         ${['S1', 'S2', 'S3'].map(s => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span>${hmIn(secGoalsFor(sws)[s] ?? '', 'gSecGoal', `data-ws="${sws}" data-s="${s}"`, s + ' goal')}</div>`).join('')}
         ${secGoalSum(sws) > 0 ? `<p class="small"><b>Week goal: ${fmtMin(Math.round(goalFor(sws) * 60))}</b></p>` : `<label class="row small"><span class="muted">No section hours yet. Week goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goalFor(sws)}" data-ch="gWeekGoal" data-ws="${sws}"><span class="muted">hours</span></label>`}
@@ -1985,9 +1986,11 @@ function paceCard() {
     <p class="small muted">S1 target ${targetPace('S1').toFixed(2)} min/Q (62 Q in 100 min) · S3 ${targetPace('S3').toFixed(2)} min/Q (75 Q in 150 min) · S2 30 min per essay. Add any extra-time allowance to these yourself.</p></section>`;
 }
 /* ---- weekly scaffold ---- */
-const SCAF = [['reflect', 'Reflect on last week', 'What went well, what didn\'t, and why. Your “top 3” shows on Schedule ahead all week.'], ['goals', 'Set this week\'s hours + task targets', 'Run your calculator first.'], ['import', 'Pull in the week from your Game Plan', 'Tasks, commitments and study blocks.'], ['schedule', 'Put study blocks in the calendar', 'Drag anything left in “To schedule” onto a time.'], ['queue', 'Clear the review queue', 'Re-review content gaps and rate them.'], ['dates', 'Check dates coming up', 'Registration, tests, deadlines.']];
+/* the week the Weekly Scaffold plans: the coming Monday's week. On Monday itself it's still this week (a late Scaffold). */
+const scafWeek = (T = today()) => wd(T) === 1 ? T : addDays(mondayOf(T), 7);
+const SCAF = [['reflect', 'Reflect on the week', '5 min, not a deep dive: what worked, what didn\'t, and your top 3 for next week. The top 3 shows on Schedule ahead all week.'], ['goals', 'Set hours + task targets', 'Run your calculator, then fill in Hours goals and Task mix on this page.'], ['import', 'Pull in the week', 'From your Game Plan doc or Todoist.'], ['schedule', 'Put it in the calendar', 'Drag anything in “Not scheduled yet” onto a time.'], ['queue', 'Plan your re-reviews', 'Don\'t do them now. Just make sure there\'s time for them this week.'], ['dates', 'Check dates coming up', 'Registration, tests, deadlines.']];
 function scaffoldCard() {
-  const T = today(); const ws = wd(T) === 0 || wd(T) === 6 ? addDays(mondayOf(T), 7) : mondayOf(T); const last = addDays(ws, -7);
+  const T = today(); const ws = scafWeek(T); const last = addDays(ws, -7);
   const g = S.core.settings.gamsat; const st = (g.scaffold || {})[ws] || {};
   const lg = goalFor(last), lm = focusIn(last, addDays(last, 6), f => !!f.sec);
   const lsec = s => fmtMin(focusIn(last, addDays(last, 6), f => f.sec === s));
@@ -1996,11 +1999,11 @@ function scaffoldCard() {
   const mk = S.core.mistakes.filter(m => m.date >= last && m.date <= addDays(last, 6)).length;
   const q = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const sg = secGoalsFor(ws); const up = upcomingKeys(21);
-  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<span class="small muted">Fill in <b>Hours goals</b> and <b>Task mix</b> on this page.</span>`, import: `<div class="row small"><button class="btn sm" data-act="impOpen">Plan my week</button><button class="btn sm" data-act="tdThisWeek">+ From Todoist</button></div>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent" data-scaf="1">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
+  const btn = { reflect: `<button class="btn soft sm cute" data-act="scafReflect" data-date="${last}">${ICON.reflect}Weekly review</button>`, goals: '', import: `<div class="row small"><button class="btn soft sm cute" data-act="impOpen">${ICON.tasks}Plan my week</button><button class="btn soft sm cute" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></div>`, schedule: `<button class="btn soft sm cute" data-act="scafCal" data-date="${ws}">${ICON.plan}Week calendar</button>`, queue: `<div class="row small"><span class="muted">${q} topic${q === 1 ? '' : 's'} due for re-review.</span>${q ? `<button class="btn soft sm cute" data-act="scafQueueTask" data-ws="${ws}" data-n="${q}">${ICON.gcontent}Add a re-review task</button>` : ''}<button class="link" data-act="goContent" data-scaf="1">See them</button></div>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
   return `<section class="card flat"><div class="chead"><h3>Weekly Scaffold</h3><span class="lab">${n}/${SCAF.length} done</span></div>
-    <p class="small muted" style="margin:0">For the week of <b>${fmtLong(ws)}</b>. Ticks reset each week.</p>
-    <div style="background:var(--sunk);border-radius:12px;padding:10px 14px" class="small"><span class="lab">Last week</span><br><b>${(lm / 60).toFixed(1)}/${lg}h</b> studied (S1 ${lsec('S1')} · S2 ${lsec('S2')} · S3 ${lsec('S3')}) · <b>${done}</b> tasks done · <b>${skp}</b> skipped${mk ? ` · <b>${mk}</b> wrong answers logged` : ''}</div>
+    <p class="small muted" style="margin:0">Planning the week of <b>${fmtLong(ws)}</b>. Do it on Sunday. Ticks reset each week.</p>
+    <div style="background:var(--sunk);border-radius:12px;padding:10px 14px" class="small"><span class="lab">${last === mondayOf(T) ? 'This week so far' : 'The week you\'re reviewing'} (${fmtShort(last)} – ${fmtShort(addDays(last, 6))})</span><br><b>${(lm / 60).toFixed(1)}/${lg}h</b> studied (S1 ${lsec('S1')} · S2 ${lsec('S2')} · S3 ${lsec('S3')}) · <b>${done}</b> tasks done · <b>${skp}</b> skipped${mk ? ` · <b>${mk}</b> wrong answers logged` : ''}</div>
     <ul class="tasks">${SCAF.map(([k, t, d]) => `<li class="task ${st[k] ? 'done' : ''}" style="align-items:flex-start"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
     </section>`;
 }
@@ -3177,7 +3180,7 @@ function importSheet() {
       body = `<p class="small">Linked: <b>${esc(doc.title)}</b> · <button class="link" data-act="impUnlink">change</button></p><div class="row"><button class="btn pri" data-act="impLoad" ${IMP.busy ? 'disabled' : ''}>${IMP.busy ? 'Reading your doc…' : 'Read my plan'}</button></div>`;
     } else {
       const weeks = PLAN_CACHE.weeks;
-      if (!IMP.week) { const target = wd(T) === 0 || wd(T) === 6 ? addDays(mondayOf(T), 7) : mondayOf(T); IMP.pickN = (weeks.find(w => w.start === target) || weeks.find(w => w.start > T) || weeks[weeks.length - 1] || {}).n; }
+      if (!IMP.week) { const target = scafWeek(T); IMP.pickN = (weeks.find(w => w.start === target) || weeks.find(w => w.start > T) || weeks[weeks.length - 1] || {}).n; }
       body = `<p class="small">Linked: <b>${esc(doc.title)}</b> · <button class="link" data-act="impLoad">refresh</button> · <button class="link" data-act="impUnlink">change doc</button></p>
         <div class="row"><select class="in" id="imp-week" style="flex:1">${weeks.map(w => `<option value="${w.n}" ${w.n === IMP.pickN ? 'selected' : ''}>Week ${w.n} · ${fmtShort(w.start)} – ${fmtShort(addDays(w.start, 6))}${w.hpw != null ? ` · ${w.hpw}h` : ''}${g.imported && g.imported[w.start] ? ' · imported' : ''}</option>`).join('')}</select><button class="btn soft" data-act="impWeek">${IMP.week ? 'Reload week' : 'Preview week'}</button></div>`;
     }
@@ -3604,6 +3607,9 @@ const ACT = {
   addG: () => { const sec = val('g-sec'); addTaskFrom('g-add', today(), { force: { cat: gamsatCat() ? gamsatCat().id : '', ...(sec ? { sec } : {}) } }); },
   orphanDel: () => withUndo('Deleted tasks from removed lists', ['tasks'], () => { const o = new Set(orphans()); S.tasks.list = S.tasks.list.filter(t => !o.has(t)); UI.taskFilter = 'overdue'; commit('tasks'); }),
   tdThisWeek: () => tdOpenPicker('solo', mondayOf(today())),
+  tdWeek: el => tdOpenPicker('solo', el.dataset.ws),
+  goalWk: el => { UI.goalWk = el.dataset.v; render(); },
+  scafQueueTask: el => { const ws = el.dataset.ws, n = +el.dataset.n || 0; const pc = cats().find(c => c.id === 'gamsat') || gamsatCat(); withUndo('Re-review task added', ['tasks'], () => { S.tasks.list.push(newTask({ title: `Re-review ${n} content topic${n === 1 ? '' : 's'}`, date: ws, sec: 'All', cat: pc ? pc.id : '', est: Math.min(120, Math.max(30, n * 10)), notes: 'From your Weekly Scaffold. Open the Content tracker → Review queue, then quiz or rate each topic.' })); commit('tasks'); }); },
   tdBrowse: () => tdOpenPicker('imp', IMP.week.start),
   tdSolo: el => { const id = el.dataset.id; TDP.solo.has(id) ? TDP.solo.delete(id) : TDP.solo.add(id); if (TDP.mode === 'imp') tdSyncRows(); tdRenderPicker(); },
   tdTog: el => { const id = el.dataset.id; TDP.open.has(id) ? TDP.open.delete(id) : TDP.open.add(id); tdRenderPicker(); },
