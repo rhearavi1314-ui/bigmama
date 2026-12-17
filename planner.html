@@ -23,7 +23,7 @@
   --bad: oklch(0.56 0.17 25);
   --bad-soft: oklch(0.94 0.035 25);
   --warn: oklch(0.66 0.13 70);
-  --s1: oklch(0.56 0.14 300); --s2: oklch(0.64 0.16 355); --s3: oklch(0.58 0.12 245);
+  --s1: oklch(0.56 0.14 300); --s2: oklch(0.64 0.16 355); --s3: oklch(0.64 0.14 236); --tb: #fff;
   --chipL: 0.935; --chipC: 0.045; --chipTL: 0.42; --dotL: 0.66;
   --scrim: oklch(0.25 0.02 var(--ph) / 0.35);
   --shadow: 0 1px 2px oklch(0.3 0.02 var(--ph) / 0.05), 0 6px 22px oklch(0.3 0.02 var(--ph) / 0.06);
@@ -45,7 +45,7 @@
   --accent-soft: oklch(0.33 calc(var(--ac) * 0.45) var(--ah));
   --on-accent: oklch(0.2 0.03 var(--ah));
   --good: oklch(0.74 0.12 150); --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.32 0.06 25); --warn: oklch(0.78 0.12 75);
-  --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.76 0.11 245);
+  --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.78 0.11 236); --tb: var(--surface);
   --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72;
   --scrim: oklch(0.05 0 0 / 0.55);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 26px oklch(0 0 0 / 0.25);
@@ -64,7 +64,7 @@
   --accent-soft: oklch(0.33 calc(var(--ac) * 0.45) var(--ah));
   --on-accent: oklch(0.2 0.03 var(--ah));
   --good: oklch(0.74 0.12 150); --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.32 0.06 25); --warn: oklch(0.78 0.12 75);
-  --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.76 0.11 245);
+  --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.78 0.11 236); --tb: var(--surface);
   --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72;
   --scrim: oklch(0.05 0 0 / 0.55);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 26px oklch(0 0 0 / 0.25);
@@ -291,7 +291,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .rdstale{margin:0;padding:6px 10px;border-radius:10px;background:color-mix(in oklch,var(--warn) 14%,var(--surface));color:var(--ink)}.rdstale .btn{margin-left:4px}
 .agb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;padding:6px 12px}.agb .agtop{padding:0;flex-direction:row;gap:6px}.agb .agpill{font-size:12px;padding:2px 9px}.agb .task{padding:2px 0;align-items:center}.agb .ttitle{font-size:14px;font-weight:700;line-height:1.3}.agb .tmeta{font-size:12px;margin-top:1px}.agb .tmeta .secpill,.agb .tmeta .catchip{font-size:11px}.agb .chk{width:20px;height:20px}.agblk{padding:4px 0;font-size:14px}.agblk b{font-weight:700}.agi.now .agb{padding-top:6px}.agenda>.field .ttitle{font-size:14px;font-weight:700}.agenda>.field .tmeta{font-size:12px}.agenda>.field .task{padding:5px 0}@media (max-width:560px){.agb{grid-template-columns:1fr}.agb .agtop{padding-top:4px}}
 .toprow .glance{gap:8px}.toprow .gl{padding:8px 12px;border-radius:12px}.toprow .gl b{font-size:21px}.toprow .gl span{font-size:12px}.toprow .glic{top:8px;right:10px;width:17px;height:17px}
-.agb{background:color-mix(in srgb,var(--agc) 16%,var(--surface))}.agic{background:var(--surface);box-shadow:0 1px 0 color-mix(in srgb,var(--agc) 35%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--agc) 30%,transparent)}.agb .agpill{background:var(--surface);color:color-mix(in srgb,var(--agc) 80%,var(--ink));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--agc) 35%,transparent)}.agi{transition:transform .15s}.agi:hover{transform:translateY(-1px)}
+.agb{background:color-mix(in srgb,var(--agc) 15%,var(--tb,var(--surface)))}.agic{background:var(--surface);box-shadow:0 1px 0 color-mix(in srgb,var(--agc) 35%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--agc) 30%,transparent)}.agb .agpill{background:var(--surface);color:color-mix(in srgb,var(--agc) 80%,var(--ink));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--agc) 35%,transparent)}.agi{transition:transform .15s}.agi:hover{transform:translateY(-1px)}
 .agb .agpill{font-family:var(--f-body);font-size:14px;font-weight:800;padding:4px 11px;letter-spacing:0}.agb .agic{width:28px;height:28px;border-radius:9px}.agb .agic svg{width:17px;height:17px}.agb .ttitle{font-size:15px}.agb .tmeta{font-size:13px}.agb .tmeta .secpill,.agb .tmeta .catchip{font-size:12px}.agblk{font-size:15px}.agb{padding:8px 12px}
 .dgt{display:flex;flex-direction:column;gap:6px}
 .dgr{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in oklch,var(--sunk) 55%,transparent)}
