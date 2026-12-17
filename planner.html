@@ -294,6 +294,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .agb{background:color-mix(in srgb,var(--agc) 22%,var(--tb,var(--surface)))}.agic{background:var(--surface);box-shadow:0 1px 0 color-mix(in srgb,var(--agc) 35%,transparent),inset 0 0 0 1.5px color-mix(in srgb,var(--agc) 30%,transparent)}.agb .agpill{background:var(--surface);color:color-mix(in srgb,var(--agc) 80%,var(--ink));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--agc) 35%,transparent)}.agi{transition:transform .15s}.agi:hover{transform:translateY(-1px)}
 .agb .agpill{font-family:var(--f-body);font-size:14px;font-weight:800;padding:4px 11px;letter-spacing:0}.agb .agic{width:28px;height:28px;border-radius:9px}.agb .agic svg{width:17px;height:17px}.agb .ttitle{font-size:15px}.agb .tmeta{font-size:13px}.agb .tmeta .secpill,.agb .tmeta .catchip{font-size:12px}.agblk{font-size:15px}.agb{padding:8px 12px}
 #card-habits .hrow{--hc:oklch(var(--dotL) 0.13 var(--h));border:0;border-radius:12px;padding:6px 10px;margin-top:6px;background:color-mix(in srgb,var(--hc) 16%,var(--tb,var(--surface)));box-shadow:inset 3px 0 0 var(--hc)}#card-habits .hrow:first-child{margin-top:0}#card-habits .hn{font-weight:700;font-size:14px}#card-habits .hn small{font-weight:600;font-size:11.5px}#card-habits .hbtn{width:24px;height:24px;background:var(--surface)}#card-habits .hbtn.on{background:var(--hc)}#card-habits .streak{font-family:var(--f-body);font-weight:800;font-size:11.5px;color:color-mix(in srgb,var(--hc) 75%,var(--ink));background:var(--surface);border-radius:99px;padding:2px 8px}
+.awhy{align-self:flex-start;border:0;font:inherit;font-size:11.5px;font-weight:800;border-radius:99px;padding:2px 9px;margin-top:4px;cursor:pointer;color:color-mix(in srgb,var(--sc) 80%,var(--ink));background:color-mix(in srgb,var(--sc) 14%,var(--tb,var(--surface)))}.awhy.up::first-letter{color:var(--bad)}.awhyt{margin:4px 0 0;font-size:12.5px;line-height:1.45;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--sc) 9%,var(--tb,var(--surface)));color:var(--ink)}
 .dgt{display:flex;flex-direction:column;gap:6px}
 .dgr{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in oklch,var(--sunk) 55%,transparent)}
 .dgr.dgh{background:none;padding:0 10px}.dghc{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--sc)}.dghc i{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:color-mix(in srgb,var(--sc) 15%,transparent)}.dghc i svg{width:14px;height:14px}
@@ -1932,13 +1933,22 @@ const AICON = {
 function dayAims(D) {
   const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dn = D === today() ? 'Today' : DAYN[i];
   if (!mix || !mix.days || !mix.days[DAYN[i]]) return mix ? `<div class="card flat aims"><span class="small muted">No study aims for ${dn} yet. <button class="link" data-act="meOpen" data-ws="${ws}">Add each day's hours</button></span></div>` : '';
-  const dt = adjDays(ws, mix).days[DAYN[i]], its = mixItems(ws).filter(x => x.date === D && x.t.mtype !== '-');
+  const AD = adjDays(ws, mix), dt = AD.days[DAYN[i]], its = mixItems(ws).filter(x => x.date === D && x.t.mtype !== '-');
   const TL = mixTally(ws, mix).out;
   const nudge = D === addDays(today(), 1) && S.core.settings.gamsat.dayDone !== today() && diffDays(mondayOf(today()), D) < 7 ? `<p class="small muted" style="margin:0">These don't include what you missed or did extra today yet. <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> to rebalance now.</p>` : '';
   const G = secGoalsFor(ws), num = 'white-space:nowrap;font-variant-numeric:tabular-nums';
   const frac = (got, of, warn) => `<span class="${of && got >= of ? 'good-t' : warn ? 'over' : ''}">${fmtMin(got)}</span><span class="muted"> / ${fmtMin(of)}</span>`;
   const secs = ['S1', 'S2', 'S3'].filter(k => (dt[k] || 0) || +G[k]);
   if (!secs.length) return `<div class="card flat aims"><span class="small muted">No section hours set for ${dn}.</span></div>`;
+  /* why a day's aim moved: the rebalance after earlier days in the week came in under or over */
+  const aimWhy = (k, tg) => {
+    const orig = +(mix.days[DAYN[i]] || {})[k] || 0, inf = AD.info[k], cut = AD.info.cut;
+    if (!inf || Math.abs(tg - orig) < 5 || i < cut) return '';
+    const planned = inf.week - (inf.left - inf.shift), range = cut === 1 ? DAYN[0] : `${DAYN[0]}–${DAYN[cut - 1]}`, nLeft = DAYN.slice(cut).filter(d => mix.days[d]).length;
+    const open = UI.aimWhy && UI.aimWhy[k];
+    const why = inf.shift > 0 ? `You logged ${fmtMin(inf.done)} of the ${fmtMin(planned)} planned for ${range}, so the ${fmtMin(inf.shift)} you're behind is shared across the ${nLeft} day${nLeft > 1 ? 's' : ''} left.` : `You logged ${fmtMin(inf.done)} against the ${fmtMin(planned)} planned for ${range}. That's ${fmtMin(-inf.shift)} ahead, so the ${nLeft} day${nLeft > 1 ? 's' : ''} left get lighter.`;
+    return `<button class="awhy ${tg > orig ? 'up' : 'dn'}" data-act="aimWhy" data-k="${k}">${tg > orig ? '↑' : '↓'} adjusted from ${fmtMin(orig)} · ${open ? 'hide' : 'why?'}</button>${open ? `<p class="awhyt">${why} This week's daily aims add up to ${fmtMin(inf.week)}, with ${fmtMin(inf.left)} still to go.</p>` : ''}`;
+  };
   const tileFor = k => {
     const tg = dt[k] || 0, mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
     const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+G[k] || 0) * 60), c = `var(--${k.toLowerCase()})`;
@@ -1946,7 +1956,7 @@ function dayAims(D) {
     let dayLine;
     if (dayClosed(D)) { const cp = calPlanned(D, k), dd = loggedOn(D, k), pc = cp ? Math.round(dd / cp * 100) : null;
       dayLine = `<div class="aline"><span class="alab"><i class="ai">${AICON.sun}</i>${dn} · did / planned</span><span class="anum">${fmtMin(dd)}<small> / ${fmtMin(cp)}</small>${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}</span></div>${bar(dd, cp)}<span class="anote">aim was ${fmtMin(tg)}</span>`; }
-    else dayLine = `<div class="aline"><span class="alab"><i class="ai">${AICON.sun}</i>${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? 'rest from this one today' : pl + 15 >= tg ? '✓ all planned!' : fmtMin(tg - pl) + ' left to plan'}</span>`;
+    else dayLine = `<div class="aline"><span class="alab"><i class="ai">${AICON.sun}</i>${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? 'rest from this one today' : pl + 15 >= tg ? '✓ all planned!' : fmtMin(tg - pl) + ' left to plan'}</span>` + aimWhy(k, tg);
     const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 };
       return `<li><span><i class="adot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z"/></svg></i>${esc(r.name)}</span><span>${x.done >= r.min ? '<b class="good-t">✓</b> ' : ''}${fmtMin(x.done)}<small> / ${fmtMin(r.min)}</small></span></li>`; }).join('');
     return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${AICON[k]}</span><span class="atitle"><b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b><small>${k}</small></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
@@ -4210,6 +4220,7 @@ const ACT = {
     if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
+  aimWhy: el => { UI.aimWhy = UI.aimWhy || {}; UI.aimWhy[el.dataset.k] = !UI.aimWhy[el.dataset.k]; render(); },
   dayMove: el => { const o = dayOrder(), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; S.core.settings.dayOrder = o; commit('core'); },
   dayHideTog: el => { const k = el.dataset.k, h = new Set(S.core.settings.dayHide || []); h.has(k) ? h.delete(k) : h.add(k); S.core.settings.dayHide = [...h]; commit('core'); },
   dayReset: () => { S.core.settings.dayOrder = Object.keys(DAY_SECS); S.core.settings.dayHide = []; commit('core'); toast('Daily view is back to the default order'); },
