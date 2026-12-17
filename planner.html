@@ -1440,6 +1440,7 @@ function vGamsat() {
       <div class="gcol">
       <section class="card flat"><div class="chead"><h3>Hours goals</h3><span class="lab">${sws === mondayOf(T) ? 'this week' : 'week of ' + fmtShort(sws)}</span></div>
         <p class="small muted" style="margin:0">Run your calculator, then type each section's hours. They add up to the week's goal.</p>
+        ${followBox(addDays(sws, -7), sws === mondayOf(T) ? 'last week' : 'this week')}
         ${['S1', 'S2', 'S3'].map(s => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span>${hmIn(secGoalsFor(sws)[s] ?? '', 'gSecGoal', `data-ws="${sws}" data-s="${s}"`, s + ' goal')}</div>`).join('')}
         ${secGoalSum(sws) > 0 ? `<p class="small"><b>Week goal: ${fmtMin(Math.round(goalFor(sws) * 60))}</b></p>` : `<label class="row small"><span class="muted">No section hours yet. Week goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goalFor(sws)}" data-ch="gWeekGoal" data-ws="${sws}"><span class="muted">hours</span></label>`}
         ${dayGoalsTable(sws)}
@@ -1750,6 +1751,25 @@ function adjDays(ws, mix) {
   return { days: out, info };
 }
 /* top of Today: the viewed day's S1/S2/S3 aims (rebalanced) and how each splits into task types, vs what's planned that day */
+/* follow-through: time you put in the calendar for a section (task blocks) vs time you actually logged that day. Catches over-planning. */
+function calPlanned(d, k) {
+  const mix = mixFor(mondayOf(d)); let m = 0;
+  for (const b of (day(d).blocks || [])) { if (!b.taskId) continue; const t = S.tasks.list.find(x => x.id === b.taskId); if (!t || t.mtype === '-') continue;
+    if ((((mix && mixRowOf(t, mix.rows)) || {}).sec || secOf(t)) === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); }
+  return m;
+}
+const dayClosed = d => d < today() || (d === today() && S.core.settings.gamsat.dayDone === today());
+function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[k] = { pl: 0, dn: 0, days: 0 }; for (let i = 0; i < 7; i++) { const d = addDays(ws, i); if (!dayClosed(d)) continue; const pl = calPlanned(d, k); if (!pl) continue; o[k].pl += pl; o[k].dn += loggedOn(d, k); o[k].days++; } } return o; }
+const pctCls = p => p >= 90 ? 'good-t' : p >= 70 ? '' : 'over';
+function followBox(ws, label) {
+  const F = followWeek(ws), ks = ['S1', 'S2', 'S3'].filter(k => F[k].pl);
+  if (!ks.length) return `<p class="small muted" style="margin:0"><b>Follow-through ${label}:</b> nothing to compare yet. It fills in once a day with tasks in the calendar is over: what you planned vs what you logged.</p>`;
+  const tot = ks.reduce((a, k) => [a[0] + F[k].pl, a[1] + F[k].dn], [0, 0]), tp = Math.round(tot[1] / tot[0] * 100);
+  const verdict = tp < 70 ? `You're planning a lot more than you get through. Plan closer to what you actually do (about ${fmtMin(Math.round(tot[1] / Math.max(1, Math.max(...ks.map(k => F[k].days)))))} a day) and add more only once you hit it.` : tp < 90 ? 'A bit over-planned. Trim the plan slightly or protect the time you set.' : tp <= 115 ? 'Your plans match what you actually do. 👍' : 'You do more than you plan. You can safely plan a bit more.';
+  return `<div class="field" style="gap:4px"><span class="lab">Follow-through ${label}: did / planned</span>
+    <div class="row" style="gap:14px;flex-wrap:wrap">${ks.map(k => { const p = Math.round(F[k].dn / F[k].pl * 100); return `<span class="small" style="white-space:nowrap">${secPill(k)} ${fmtMin(F[k].dn)}<span class="muted"> / ${fmtMin(F[k].pl)}</span> <b class="${pctCls(p)}">${p}%</b></span>`; }).join('')}</div>
+    <span class="small muted">${verdict} Counts finished days only: hours in the calendar (scheduled tasks) vs hours logged (timer or by hand).</span></div>`;
+}
 function dayAims(D) {
   const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dn = D === today() ? 'Today' : DAYN[i];
   if (!mix || !mix.days || !mix.days[DAYN[i]]) return mix ? `<div class="card flat aims"><span class="small muted">No study aims for ${dn} yet. <button class="link" data-act="meOpen" data-ws="${ws}">Add each day's hours</button></span></div>` : '';
@@ -1763,13 +1783,16 @@ function dayAims(D) {
   const rowsFor = k => {
     const tg = dt[k] || 0, mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
     const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+G[k] || 0) * 60);
-    const todayCell = tg ? `${frac(pl, tg, false)}<span class="small ${pl + 15 >= tg ? '' : 'muted'}" style="display:block;${pl + 15 >= tg ? 'color:var(--good)' : ''}">${pl + 15 >= tg ? '✓ planned' : fmtMin(tg - pl) + ' left to plan'}</span>` : '<span class="muted">–</span>';
+    if (dayClosed(D)) { const cp = calPlanned(D, k), dd = loggedOn(D, k), pc = cp ? Math.round(dd / cp * 100) : null;
+      var doneCell = `${frac(dd, cp, false)}${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}<span class="small muted" style="display:block">aim ${fmtMin(tg)}</span>`; }
+    const todayCell = dayClosed(D) ? doneCell : tg ? `${frac(pl, tg, false)}<span class="small ${pl + 15 >= tg ? '' : 'muted'}" style="display:block;${pl + 15 >= tg ? 'color:var(--good)' : ''}">${pl + 15 >= tg ? '✓ planned' : fmtMin(tg - pl) + ' left to plan'}</span>` : '<span class="muted">–</span>';
     const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 };
       return `<tr class="small"><td style="padding-left:22px" class="muted">${esc(r.name)}</td><td></td><td style="${num}">${frac(x.done, r.min, false)}</td></tr>`; }).join('');
     return `<tr><td style="white-space:nowrap">${secPill(k)}${D === today() ? ` <button class="link small" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</td><td style="${num}">${todayCell}</td><td style="${num}">${wgl ? frac(wdn, wgl, false) : '<span class="muted">no goal</span>'}${wgl ? `<div class="bar thin" style="margin-top:3px"><i style="width:${Math.min(100, wdn / wgl * 100)}%;background:var(--${k.toLowerCase()})"></i></div>` : ''}</td></tr>${types}`; };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><span class="lab">Study aims</span><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
-    <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th></th><th>${dn}: planned / aim</th><th>This week: done / goal</th></tr></thead><tbody>${secs.map(rowsFor).join('')}</tbody></table></div>
-    <span class="small muted"><b>${dn}</b>: time you've put in the calendar vs the day's aim. <b>This week</b>: hours you've logged (timer or by hand) vs the week's goal; the grey rows under it are task types, counted from tasks you've ticked off.</span></div>`;
+    <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th></th><th>${dn}: ${dayClosed(D) ? 'did / planned' : 'planned / aim'}</th><th>This week: done / goal</th></tr></thead><tbody>${secs.map(rowsFor).join('')}</tbody></table></div>
+    ${followBox(ws, D >= mondayOf(today()) ? 'this week' : 'that week')}
+    <span class="small muted"><b>${dn}</b>: ${dayClosed(D) ? 'day finished, so it shows hours logged vs hours you had in the calendar.' : "time you've put in the calendar vs the day's aim."} <b>This week</b>: hours you've logged (timer or by hand) vs the week's goal; the grey rows under it are task types, counted from tasks you've ticked off.</span></div>`;
 }
 function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
