@@ -234,8 +234,17 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .rstat.done::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .rlink{color:inherit;text-decoration:none}.rlink:hover{color:var(--accent-ink);text-decoration:underline}
 .done .rlink{text-decoration:line-through}
-.routine{columns:2 380px;column-gap:18px}
-.routine .card{margin-bottom:18px}
+.routine{max-width:760px;display:flex;flex-direction:column;gap:10px}
+.routine .card{margin:0;padding-top:14px;padding-bottom:14px}
+.rt summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer}
+.rt summary::-webkit-details-marker{display:none}
+.rt-n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font-family:var(--f-mono);font-size:13px}
+.rt.now .rt-n{background:var(--accent);color:#fff}
+.rt-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rt-t b{font-size:16px;font-weight:600}
+.rt-c{transition:transform .2s;color:var(--muted)}
+.rt[open] .rt-c{transform:rotate(180deg)}
+.rt[open] .steps-ol{margin-top:14px}
 .routine .card.now{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .steps-ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
 .steps-ol li{padding-left:4px;line-height:1.45}
@@ -2827,41 +2836,31 @@ async function tdPull() {
 
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
-  ['sunday', 'Every Sunday', '30–45 minutes · your Weekly Scaffold', [
-    ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
-    ['<b>Notion:</b> do the reflection and goals check-in in that template. (Taper weeks: just these two, then fill the time with low-intensity study.)', '', '', ''],
-    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffold', ''],
-    ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
-    ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
-    ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
-  ]],
-  ['morning', 'Every morning', '5 minutes', [
+  ['morning', 'Every morning', '5 min', 'day', [
     ['Look at today\'s time blocks and to-do at the top of Today.', 'Today', 'go', 'today'],
     ['Anything overdue? It\'s at the top of Tasks → Scheduled. Move it to today or give it a new date.', 'Tasks', 'go', 'tasks'],
-    ['Check <b>Redo today</b> on Today. If it lists questions, fit them into a time block (steps below).', 'Today', 'go', 'today'],
-    ['Check <b>Review today</b> on Today. For each S3 topic listed, tap <b>Quiz me</b> (about 5 min), answer from memory. The score sets the rating for you. S1/S2 topics: tap how well you know it.', 'Today', 'go', 'today'],
+    ['Then start your first study session with the warm-up below (steps 2 and 3).', '', '', ''],
   ]],
-  ['redo', 'Redoing wrong questions', 'daily · about 15 min', [
+  ['review', 'Start of your first session: review due topics', 'S3 · about 5 min per topic', 'day', [
+    ['Open <b>Review today</b> on Today. It lists the topics due (most urgent first) and a “Review N topics” to-do reminds you. Nothing to track yourself: the next date is set for you (Nil 1 day, Sub 4, At rec 14, Over 30 days).', 'Today', 'go', 'today'],
+    ['Tap <b>Quiz me</b>. Answer from memory, no notes. A word or a sentence is enough; leave blanks if you don\'t know.', '', '', ''],
+    ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
+    ['You don’t rate yourself: your score sets it (under 40% Nil, under 70% Sub, under 90% At rec, 90%+ with the extras right Over) and the next quiz date, and saves it to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
+  ]],
+  ['redo', 'Then: redo wrong questions', 'S1 + S3 · about 15 min', 'day', [
     ['You don\'t pick them. <b>Redo today</b> (on Today, left column above Top 3) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Today', 'go', 'today'],
     ['Tap the Q# to open its Notion row. Don\'t read your notes yet. Find the question in the resource and redo it untimed, using your framework.', '', '', ''],
     ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
     ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
     ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
   ]],
-  ['review', 'Reviewing content topics', 'daily · 5 min per topic', [
-    ['First time you study a topic (any S3 content or maths skill): in the Content tab, tick it. That’s all. The next day it comes up for its first quiz.', 'Content', 'goContent', ''],
-    ['After that you don\'t track anything. When a topic is due (Nil 1 day, Sub 4, At rec 14, Over 30 days later), a to-do appears on Today (“Review N topics”) and the topics are listed in <b>Review today</b>, most urgent first. The to-do ticks itself once they’re all done.', 'Today', 'go', 'today'],
-    ['Tap <b>Quiz me</b>. Answer from memory, no notes. A word or a sentence is enough; leave blanks if you don\'t know.', '', '', ''],
-    ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
-    ['You don’t rate yourself: your score sets it (under 40% Nil, under 70% Sub, under 90% At rec, 90%+ with the extras right Over) and the next quiz date, and saves it to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
-  ]],
-  ['during', 'During a GAMSAT session', 'as you go', [
+  ['during', 'During a GAMSAT session', 'as you go', 'day', [
     ['Start the Focus stopwatch when you sit down and pick the section. Press Stop & log when you finish. This is what counts your study hours.', 'Focus timer', 'focus', ''],
     ['<b>Untimed questions:</b> mark each one as you go. Wrong? Try it again with a different approach before moving on.', '', '', ''],
     ['<b>Timed sets and essays/plans:</b> mark as soon as the timer ends, then re-attempt the wrong ones.', '', '', ''],
     ['Stopping partway? Open the task → More options → Mark as started, and note where you\'re up to.', '', '', ''],
   ]],
-  ['after', 'After every GAMSAT session', '10–20 minutes', [
+  ['after', 'After every GAMSAT session', '10–20 min', 'day', [
     ['<b>Notion, S1 / S3:</b> log every question in that section\'s Analysis Database, one column at a time.', '', '', ''],
     ['Right <i>and</i> you know why? Fill only up to “Correct or incorrect?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
     ['<b>Notion, S2:</b> reflect on every essay or plan, timed or untimed, in the S2 Analysis database. Then add one reusable idea to your ideas bank here.', 'Ideas bank', 'goTab', 'practice'],
@@ -2869,16 +2868,24 @@ const ROUTINE = [
     ['For the redo list to find a wrong question, set <b>Correct or incorrect?</b> to Incorrect (guesses too) and fill in <b>Date Completed</b>. A week later it shows up in Redo today by itself.', '', '', ''],
     ['Studied a new content topic? Tick it in the Content tab. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
   ]],
-  ['night', 'Every night', '5–10 minutes', [
+  ['night', 'Every night', '5–10 min', 'day', [
     ['Log any study you didn\'t time (GAMSAT tab → + Log time studied without the timer).', '', '', ''],
     ['Tap 🌙 Plan tomorrow on Today. It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Today', 'go', 'today'],
     ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section\'s goal shows ✓ blocked.', '', '', ''],
   ]],
-  ['mock', 'After a mock or evaluation', 'that day + the next 2 days', [
+  ['sunday', 'Every Sunday', '30–45 min · Weekly Scaffold', 'some', [
+    ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
+    ['<b>Notion:</b> do the reflection and goals check-in in that template. (Taper weeks: just these two, then fill the time with low-intensity study.)', '', '', ''],
+    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffold', ''],
+    ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
+    ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Week & month', 'go', 'plan'],
+    ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
+  ]],
+  ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
     ['<b>Notion, straight after:</b> do the evaluation reflection prompts (stamina, focus and so on).', '', '', ''],
     ['<b>Notion, over the next days, not on the day:</b> mark and log every question in the Analysis databases. Spreading it out stops tired, lazy reflection. The review tasks the planner added are for this.', '', '', ''],
   ]],
-  ['month', 'Once a month', '15 minutes', [
+  ['month', 'Once a month', '15 min', 'some', [
     ['<b>Notion:</b> check each section\'s Accuracy dashboard (over time, by phase, stem type, timed vs untimed, subject).', '', '', ''],
     ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and add tasks to drill them next week.', 'Tasks', 'go', 'tasks'],
     ['Check your pace targets. Are you on track for timing?', 'Pace targets', 'goTab', 'practice'],
@@ -2886,10 +2893,13 @@ const ROUTINE = [
 ];
 function vRoutine() {
   const now = new Date().getHours(), dow = new Date().getDay();
-  const focus = dow === 0 ? 'sunday' : now < 11 ? 'morning' : now >= 19 ? 'night' : 'after';
-  return header('The whole system on one page', 'My routine', '', '') +
-    `<div class="routine">${ROUTINE.map(([k, t, sub, steps]) => `<section class="card flat ${k === focus ? 'now' : ''}" id="rt-${k}"><div class="chead"><h3>${t}</h3>${k === focus ? '<span class="due-chip soon">now</span>' : sub ? `<span class="lab">${sub}</span>` : ''}</div>${k === focus && sub ? `<span class="lab">${sub}</span>` : ''}
-      <ol class="steps-ol">${steps.map(([txt, lbl, act, v]) => `<li><span>${txt}</span>${lbl ? `<button class="link" data-act="${act}" data-v="${v}" data-t="${v}" data-m="${v}">${lbl} →</button>` : ''}</li>`).join('')}</ol></section>`).join('')}</div>`;
+  const focus = dow === 0 && now < 19 ? 'sunday' : now < 11 ? 'morning' : now >= 19 ? 'night' : 'during';
+  const open = UI.rtOpen || (UI.rtOpen = { [focus]: true });
+  let n = 0;
+  const card = ([k, t, sub, g, steps]) => { const num = g === 'day' ? ++n : 0; return `<details class="card flat rt ${k === focus ? 'now' : ''}" id="rt-${k}" ${open[k] ? 'open' : ''} data-k="${k}"><summary><span class="rt-n">${num || '•'}</span><span class="rt-t"><b>${t}</b><span class="small muted">${sub}${k === focus ? ' · <span class="due-chip soon">now</span>' : ''}</span></span><span class="rt-c" aria-hidden="true">▾</span></summary>
+      <ol class="steps-ol">${steps.map(([txt, lbl, act, v]) => `<li><span>${txt}</span>${lbl ? `<button class="link" data-act="${act}" data-v="${v}" data-t="${v}" data-m="${v}">${lbl} →</button>` : ''}</li>`).join('')}</ol></details>`; };
+  return header('The whole system on one page', 'My routine', '<span>Tap a step to open it. Steps 1–6 are your day, in order.</span>', '') +
+    `<div class="routine"><span class="lab">Every day, in order</span>${ROUTINE.filter(r => r[3] === 'day').map(card).join('')}<span class="lab" style="margin-top:10px">Only sometimes</span>${ROUTINE.filter(r => r[3] === 'some').map(card).join('')}</div>`;
 }
 
 /* ============================== weekly Game Plan import ============================== */
@@ -3237,6 +3247,7 @@ const sheetHead = (title, extra = '') => `<div class="chead"><h2>${title}</h2><d
 const catSelect = (v, attrs, studyOnly) => `<select class="in" ${attrs}>${studyOnly && v ? '' : '<option value="">No list</option>'}${cats().map(c => `<option value="${c.id}" ${v === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`;
 
 document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('tmore')) UI.tMore = e.target.open; }, true);
+document.addEventListener('toggle', e => { const t = e.target; if (t && t.classList && t.classList.contains('rt') && t.dataset.k) (UI.rtOpen = UI.rtOpen || {})[t.dataset.k] = t.open; }, true);
 function taskSheet(id) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${l}</option>`).join('');
