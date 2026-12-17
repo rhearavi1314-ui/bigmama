@@ -2411,8 +2411,8 @@ async function sylLoad() {
     for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n !== 'number' || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = n.toFixed(2); map[k] = r.url; const c = UNDER.indexOf(plainTxt(r['Your understanding'])); if (c > 0) rated[k] = c; }
     if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
   }
-  try { const p = await notionCall('notion-query-data-sources', { data: { mode: 'view', view_url: MATH_VIEW, page_size: 50, filter_properties: ['Skill/Concept'] } });
-    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const m = /^\s*(\d+)\./.exec(plainTxt(r['Skill/Concept'])); if (m && typeof r.url === 'string' && r.url.startsWith('https://')) map[(4 + m[1] / 100).toFixed(2)] = r.url; } } catch (e) {}
+  try { const p = await notionCall('notion-query-data-sources', { data: { mode: 'view', view_url: MATH_VIEW, page_size: 50, filter_properties: ['Skill/Concept', 'Score/4'] } });
+    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const m = /^\s*(\d+)\./.exec(plainTxt(r['Skill/Concept'])); if (!m || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = (4 + m[1] / 100).toFixed(2); map[k] = r.url; const sc = Math.round(+r['Score/4']); if (sc >= 1 && sc <= 4) rated[k] = sc; } } catch (e) {}
   let got = 0;
   for (const tp of S.core.topics) { const k = tp.sec === 'S3' && tp.num ? numKey(tp.num) : ''; if (k && rated[k] && tp.status === 'todo' && !tp.conf) { Object.assign(tp, { conf: rated[k], status: 'reviewed', reviewedAt: today(), last: today(), nsync: rated[k] }); got++; } }
   g.nmap = map; g.nmapAt = today(); g.nmapV = 2; touch('core');
@@ -2429,8 +2429,8 @@ async function sylSync(tp) {
   tp.npend = true; touch('core');
   try {
     const url = await sylUrl(tp); if (!url) { tp.npend = false; return; }
-    await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: isMath(tp) ? { 'Reviewed?': '__YES__' } : { 'Your understanding': UNDER[tp.conf], 'Studied?': '__YES__' } });
-    tp.npend = false; tp.nsync = tp.conf; touch('core'); toast(isMath(tp) ? 'Notion updated: Reviewed ✓' : `Notion updated: ${UNDER[tp.conf]}`);
+    await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: isMath(tp) ? { 'Reviewed?': '__YES__', 'Score/4': tp.conf } : { 'Your understanding': UNDER[tp.conf], 'Studied?': '__YES__' } });
+    tp.npend = false; tp.nsync = tp.conf; touch('core'); toast(isMath(tp) ? `Notion updated: Score ${tp.conf}/4` : `Notion updated: ${UNDER[tp.conf]}`);
   } catch (e) { toast('Rating saved here, not yet in Notion. It retries next time you open the planner. ' + notionErr(e).replace(/;? ?tap Refresh then\./, '.')); }
 }
 function sylRetry() { const ts = S.core.topics.filter(tp => tp.npend).slice(0, 10); (async () => { for (const tp of ts) await sylSync(tp); })(); }
@@ -2793,7 +2793,7 @@ const ROUTINE = [
     ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
   ]],
   ['review', 'Reviewing content topics', 'daily · 5 min per topic', [
-    ['First time you study a topic (any S3 content or maths skill): in the Content tab, tick it and tap how well you know it: <b>Nil</b>, <b>Sub</b>, <b>At rec</b> or <b>Over</b>. That starts its review cycle. It also updates your Notion syllabus.', 'Content', 'goContent', ''],
+    ['First time you study a topic (any S3 content or maths skill): in the Content tab, tick it and tap how well you know it: <b>Nil</b>, <b>Sub</b>, <b>At rec</b> or <b>Over</b>. That starts its review cycle. It also updates your Notion syllabus (for maths, Score/4: Nil 1, Sub 2, At rec 3, Over 4).', 'Content', 'goContent', ''],
     ['After that you don\'t track anything. When a topic is due (Nil 1 day, Sub 4, At rec 14, Over 30 days later), it shows in <b>Review today</b> on Today, most urgent first.', 'Today', 'go', 'today'],
     ['Tap <b>Quiz me</b>. Answer from memory, no notes. A word or a sentence is enough; leave blanks if you don\'t know.', '', '', ''],
     ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
