@@ -968,6 +968,7 @@ function render() {
   applyLook(); renderSide();
   if (UI.view === 'projects') UI.view = 'today';
   const v = VIEWS[UI.view] || VIEWS.today;
+  if (booted) try { reviewTaskSync(); } catch (e) {}
   $('#main').innerHTML = `<div class="wrap">${v()}</div>`;
   afterRender();
   renderPill();
@@ -2418,6 +2419,18 @@ async function sylLoad() {
   g.nmap = map; g.nmapAt = today(); g.nmapV = 2; touch('core');
   if (got) { toast(`Copied ${got} rating${got > 1 ? 's' : ''} from your Notion syllabus`); safeRender(); }
 }
+/* one to-do a day while topics are due: "Review N topics", ticks itself when they're all rated; yesterday's unfinished one is replaced */
+function reviewTaskSync() {
+  if (!S.tasks || !S.core || S.core.settings.reviewTask === false) return;
+  const T = today(), due = reviewDue(), n = due.length, L = S.tasks.list; let ch = false;
+  for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (t.auto === 'review' && t.date < T && !t.done && !t.td) { L.splice(i, 1); ch = true; } }
+  let t = L.find(x => x.auto === 'review' && x.date === T);
+  const secs = [...new Set(due.map(x => x.sec))], title = `Review ${n} topic${n > 1 ? 's' : ''}: tap Quiz me in Review today`;
+  if (n && !t) { L.push(newTask({ title, date: T, sec: secs.length === 1 ? secs[0] : '', est: n * 5, auto: 'review' })); ch = true; }
+  else if (t && !t.done && n && (t.title !== title || t.est !== n * 5)) { Object.assign(t, { title, est: n * 5 }); ch = true; }
+  else if (t && !t.done && !n) { t.done = true; t.doneAt = Date.now(); t.title = 'Review topics: all done'; ch = true; }
+  if (ch) touch('tasks');
+}
 async function sylUrl(tp) {
   const g = S.core.settings.gamsat; const k = numKey(tp.num);
   if (!g.nmap || g.nmapV !== 2 || (!g.nmap[k] && g.nmapAt !== today())) await sylLoad();
@@ -2794,7 +2807,7 @@ const ROUTINE = [
   ]],
   ['review', 'Reviewing content topics', 'daily · 5 min per topic', [
     ['First time you study a topic (any S3 content or maths skill): in the Content tab, tick it and tap how well you know it: <b>Nil</b>, <b>Sub</b>, <b>At rec</b> or <b>Over</b>. That starts its review cycle. It also updates your Notion syllabus (for maths, Score/4: Nil 1, Sub 2, At rec 3, Over 4).', 'Content', 'goContent', ''],
-    ['After that you don\'t track anything. When a topic is due (Nil 1 day, Sub 4, At rec 14, Over 30 days later), it shows in <b>Review today</b> on Today, most urgent first.', 'Today', 'go', 'today'],
+    ['After that you don\'t track anything. When a topic is due (Nil 1 day, Sub 4, At rec 14, Over 30 days later), a to-do appears on Today (“Review N topics”) and the topics are listed in <b>Review today</b>, most urgent first. The to-do ticks itself once you’ve rated them all.', 'Today', 'go', 'today'],
     ['Tap <b>Quiz me</b>. Answer from memory, no notes. A word or a sentence is enough; leave blanks if you don\'t know.', '', '', ''],
     ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
     ['Tap a rating (Claude suggests one). That sets the next review and saves to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
