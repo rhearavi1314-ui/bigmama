@@ -1044,7 +1044,7 @@ function vToday() {
   const sub = [s2l != null && s2l >= 0 ? `<span>S2 in <b>${s2l}</b> days</span>` : '', left != null && left >= 0 ? `<span>S1 + S3 in <b>${left}</b> days</span>` : '', fm ? `<span><b>${fmtMin(fm)}</b> focused today</span>` : ''].filter(Boolean).join('');
   const ex = S.core.settings.hasExamples ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);border-color:transparent"><span class="small">You're looking at <b>example content</b> so you can see how everything works. Items marked <span class="ex">example</span> go away in one tap.</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>` : '';
   const nextMon = addDays(mondayOf(T), 7), gs = S.core.settings.gamsat;
-  const planBanner = isT && (wd(T) === 0 || wd(T) === 6) && !(gs.imported && gs.imported[nextMon]) ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>It's the weekend.</b> <span class="muted">Plan next week (from ${fmtShort(nextMon)})${gs.planDoc ? ' from your Game Plan' : ''}.</span></span><button class="btn pri sm" data-act="scaffold">Start weekly Scaffold</button></div>` : '';
+  const planBanner = isT && (wd(T) === 0 || wd(T) === 6) && !(gs.imported && gs.imported[nextMon]) ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>It's the weekend.</b> <span class="muted">Plan next week (from ${fmtShort(nextMon)})${gs.planDoc ? ' from your Game Plan' : ''}.</span></span><button class="btn pri sm" data-act="scaffoldGo">Start weekly Scaffold</button></div>` : '';
   const onCards = S.core.settings.cards.filter(c => c.on), hasS = onCards.some(c => c.id === 'schedule'), hasT = onCards.some(c => c.id === 'todo'); /* time blocks + to-do side by side at the top */
   const duo = hasS && hasT; /* two columns: timeline + tiles + GAMSAT + Top 3 on the left, to-do + everything else on the right */
   const rest = onCards.filter(c => c.id !== 'schedule' && c.id !== 'todo'), LEFT = ['gamsat', 'top3'];
@@ -1224,6 +1224,12 @@ function vTasks() {
 }
 
 /* ============================== PLAN (week / month) ============================== */
+function top3Card(P) {
+  const ws = weekStartOf(P), prev = addDays(ws, -7), T = today(); const txt = ((day(prev).weekly || {}).next || '').trim();
+  if (!txt && (ws < weekStartOf(T) || ws > addDays(weekStartOf(T), 7))) return '';
+  const items = txt.split(/\n+/).map(x => x.replace(/^\s*([-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+  return `<div class="card flat top3" style="padding:12px 16px;gap:6px"><div class="chead" style="margin:0"><h3 style="font-size:17px">Top 3 this week</h3><button class="link" data-act="openRefl" data-date="${prev}">${txt ? 'Edit' : 'Write them'}</button></div>${txt ? (items.length > 1 ? `<ol class="small" style="margin:0;padding-left:20px">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="small" style="margin:0">${esc(txt)}</p>`) : `<p class="small muted" style="margin:0">From “Next week's top 3” in your weekly review (Scaffold step 1).</p>`}</div>`;
+}
 function vPlan() {
   const P = UI.planDate, T = today();
   let body, title;
@@ -1255,7 +1261,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'day' ? dayAims(P) : '') + body +
+  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
@@ -1496,7 +1502,8 @@ function vReflect() {
       <section class="card flat"><div class="chead"><h3>Week in review</h3><span class="lab">${fmtShort(ws)} – ${fmtShort(we)}</span></div>
         <div class="stats"><div class="stat"><b>${wt}</b><span class="lab">tasks done</span></div><div class="stat"><b>${wsk}</b><span class="lab">skipped</span></div><div class="stat"><b>${due ? Math.round(got / due * 100) + '%' : '–'}</b><span class="lab">habits kept</span></div><div class="stat"><b>${fmtMin(study)}</b><span class="lab">GAMSAT study</span></div><div class="stat"><b>${am ? MOODS[Math.round(am) - 1] : '–'}</b><span class="lab">avg mood</span></div><div class="stat"><b>${avg(sl) ? avg(sl).toFixed(1) + 'h' : '–'}</b><span class="lab">avg sleep</span></div></div>
         ${WEEKLY_PROMPTS.map(([k, l]) => `<div class="prompt"><label for="wp-${k}" style="font-size:18px">${l}</label><textarea id="wp-${k}" class="in" data-auto data-inp="weekly" data-k="${k}" data-date="${ws}" rows="1">${esc(wr[k] || '')}</textarea></div>`).join('')}</section>
-      <section class="card flat"><div class="chead"><h3>Past entries</h3></div><div>${past.map(([d, t]) => `<button class="entry" data-act="openRefl" data-date="${d}" style="width:100%"><span class="lab">${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}</span><p>${esc(t)}</p></button>`).join('') || '<p class="empty">Your entries will collect here.</p>'}</div></section></div></div>`;
+      ${(() => { const pw = []; for (let i = 1; i <= 26; i++) { const w = addDays(weekStartOf(T), -7 * i); const x = (day(w).weekly) || {}; const txt = WEEKLY_PROMPTS.map(([k]) => x[k]).filter(Boolean).join(' · '); if (txt) pw.push([w, txt]); } return `<section class="card flat"><div class="chead"><h3>Past weekly reviews</h3></div><div>${pw.map(([w, t]) => `<button class="entry" data-act="openRefl" data-date="${w}" style="width:100%"><span class="lab">Week of ${fmtShort(w)}</span><p>${esc(t)}</p></button>`).join('') || '<p class="empty">Your weekly reviews will collect here.</p>'}</div></section>`; })()}
+      <section class="card flat"><div class="chead"><h3>Past daily entries</h3></div><div>${past.map(([d, t]) => `<button class="entry" data-act="openRefl" data-date="${d}" style="width:100%"><span class="lab">${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}</span><p>${esc(t)}</p></button>`).join('') || '<p class="empty">Your entries will collect here.</p>'}</div></section></div></div>`;
 }
 
 /* ============================== WELLNESS ============================== */
@@ -1927,7 +1934,7 @@ function testDatesCard() {
   return `<section class="card flat"><div class="chead"><h3>Test dates</h3><span class="lab">March 2027</span></div>
     <div class="grid2">${cd(g.s2Date, 'days to S2 (remote)')}${cd(g.date, 'days to S1 + S3')}</div>
     <div class="grid2"><div class="field"><span class="lab">S2 · Written Communication</span><input type="date" class="in" value="${g.s2Date || ''}" data-ch="gS2Date"></div><div class="field"><span class="lab">S1 + S3 · test centre</span><input type="date" class="in" value="${g.date || ''}" data-ch="gDate"></div></div>
-    <div class="row"><button class="btn sm soft" data-act="prepTasks">Add test-prep tasks to my plan</button><button class="link" data-act="scaffold">Weekly Scaffold</button></div></section>`;
+    <div class="row"><button class="btn sm soft" data-act="prepTasks">Add test-prep tasks to my plan</button><button class="link" data-act="scaffoldGo">Weekly Scaffold</button></div></section>`;
 }
 function prepTasks() {
   const g = S.core.settings.gamsat, k = g.keys || {}, T = today(); const G = gamsatCat() ? gamsatCat().id : '';
@@ -1970,7 +1977,7 @@ function paceCard() {
     <p class="small muted">S1 target ${targetPace('S1').toFixed(2)} min/Q (62 Q in 100 min) · S3 ${targetPace('S3').toFixed(2)} min/Q (75 Q in 150 min) · S2 30 min per essay. Add any extra-time allowance to these yourself.</p></section>`;
 }
 /* ---- weekly scaffold ---- */
-const SCAF = [['reflect', 'Reflect on last week', 'What went well, what didn\'t, and why.'], ['goals', 'Check goals + set section hours', 'Run your calculator, then paste its summary (sets section, task-type and day targets), or type S1/S2/S3 hours.'], ['import', 'Pull in the week from your Game Plan', 'Tasks, commitments and study blocks.'], ['schedule', 'Put study blocks in the calendar', 'Drag anything left in “To schedule” onto a time.'], ['queue', 'Clear the review queue', 'Re-review content gaps and rate them.'], ['dates', 'Check dates coming up', 'Registration, tests, deadlines.']];
+const SCAF = [['reflect', 'Reflect on last week', 'What went well, what didn\'t, and why. Your “top 3” shows on Schedule ahead all week.'], ['goals', 'Check goals + set section hours', 'Run your calculator, then paste its summary (sets section, task-type and day targets), or type S1/S2/S3 hours.'], ['import', 'Pull in the week from your Game Plan', 'Tasks, commitments and study blocks.'], ['schedule', 'Put study blocks in the calendar', 'Drag anything left in “To schedule” onto a time.'], ['queue', 'Clear the review queue', 'Re-review content gaps and rate them.'], ['dates', 'Check dates coming up', 'Registration, tests, deadlines.']];
 function scaffoldSheet() {
   const T = today(); const ws = wd(T) === 0 || wd(T) === 6 ? addDays(mondayOf(T), 7) : mondayOf(T); const last = addDays(ws, -7);
   const g = S.core.settings.gamsat; const st = (g.scaffold || {})[ws] || {};
@@ -2920,7 +2927,7 @@ const ROUTINE = [
   ['sunday', 'Every Sunday', '30–45 min · Weekly Scaffold', 'some', [
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the reflection and goals check-in in that template. (Taper weeks: just these two, then fill the time with low-intensity study.)', '', '', ''],
-    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffold', ''],
+    ['Run your calculator, then type this week\'s S1 / S2 / S3 hours here.', 'Open Scaffold', 'scaffoldGo', ''],
     ['Plan my week: import this week\'s tasks from your Game Plan doc.', 'Plan my week', 'impOpen', ''],
     ['Drag each task onto a day and time. Then check Task mix: each section\'s hours should be covered.', 'Schedule ahead', 'go', 'plan'],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
@@ -3307,7 +3314,7 @@ function taskSheet(id) {
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${l}</option>`).join('');
   openSheet(sheetHead('Task', t.ex ? '<span class="ex">example</span>' : '') + `
     <input class="in" style="font-size:17px" value="${esc(t.title)}" data-ch="tf" data-f="title" data-id="${id}" aria-label="Title">
-    ${t.auto === 'scaffold' || /^weekly scaffold$/i.test(t.title) ? `<button class="btn soft sm" style="align-self:flex-start" data-act="scaffold">Open the Scaffold checklist</button>` : ''}
+    ${t.auto === 'scaffold' || /^weekly scaffold$/i.test(t.title) ? `<button class="btn soft sm" style="align-self:flex-start" data-act="scaffoldGo">Open the Scaffold checklist</button>` : ''}
     ${(() => { const b = bigOf(t); return b ? `<div class="row small" style="gap:6px;background:var(--sunk);border-radius:12px;padding:8px 12px"><span class="muted">Part of</span><button class="link" data-act="edit" data-id="${b.p.id}" style="text-align:left">${esc(b.p.title)}</button><span class="muted">· ${b.n}/${b.of} steps done</span></div>` : ''; })()}
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
@@ -3726,6 +3733,7 @@ const ACT = {
   keyDel: el => { const g = S.core.settings.gamsat; g.customKeys = (g.customKeys || []).filter(c => c.id !== el.dataset.id); commit('core'); },
   prepTasks: () => prepTasks(),
   scaffold: () => scaffoldSheet(),
+  scaffoldGo: () => { UI.view = 'gamsat'; UI.gTab = 'week'; saveUI(); $('#sheet').innerHTML = ''; render(); window.scrollTo(0, 0); scaffoldSheet(); },
   mixOpen: el => mixSheet(el.dataset.ws),
   meOpen: el => { MIXE = null; mixEdit(el.dataset.ws); },
   meAdd: () => { meGather(); MIXE.rows.push({ sec: 'S3', name: '', min: 0 }); mixEdit(MIXE.ws); const n = $('#me-name-' + (MIXE.rows.length - 1)); if (n) n.focus(); },
