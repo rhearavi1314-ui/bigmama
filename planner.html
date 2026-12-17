@@ -142,7 +142,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 2px 0 color-mix(in oklch,var(--line) 70%,transparent);padding:16px 18px 18px;break-inside:avoid;margin-bottom:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .card.flat{margin-bottom:0}
 .chead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.chead h3{font-family:var(--f-display);font-size:24px;line-height:1.1}.chead h3 .hico{display:inline-flex;width:22px;height:22px;margin-right:8px;vertical-align:-3px;border-radius:8px}.chead h3 .hico svg{width:100%;height:100%}
+.chead h3{font-family:var(--f-body);font-weight:800;font-size:18px;line-height:1.2;display:flex;align-items:center;letter-spacing:-.005em}.chead h3 .hico{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;margin-right:10px;border-radius:11px;color:var(--hc,var(--accent));background:color-mix(in oklch,var(--hc,var(--accent)) 15%,transparent)}.chead h3 .hico svg{width:19px;height:19px}
 .muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:13px}
 .empty{color:var(--muted);font-size:14px;padding:6px 0}
 .gcol{display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -200,7 +200,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tside .glance{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 .gl{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
 .gl:hover{border-color:var(--faint)}
-.gl b{font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
+.gl b{font-family:var(--f-body);font-weight:800;font-size:26px;line-height:1.05;font-variant-numeric:tabular-nums}
 .gl span{font-size:12.5px;color:var(--muted)}.gl .glic{position:absolute;top:10px;right:12px;width:20px;height:20px;color:var(--glc,var(--accent));opacity:.9}.gl .glic svg{width:100%;height:100%}
 .gl.alert{background:var(--bad-soft);border-color:transparent}.gl.alert b{color:var(--bad)}
 .gl.good b{color:var(--good)}
@@ -299,6 +299,8 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .tst b{color:var(--tc)!important;font-weight:800}
 .fring{position:relative}.fring .fdeco{position:absolute;width:20px;height:20px;color:var(--fc);opacity:.75}.ring.fring .fdeco svg{width:100%;height:100%;transform:none}.fdeco.a{top:4%;left:14%}.fdeco.b{top:10%;right:12%;width:16px;height:16px}.fdeco.c{bottom:8%;left:18%;width:15px;height:15px}
 .ring.fring .t b{color:var(--fc)}.fmug{display:block;width:24px;height:24px;margin:0 auto 2px;color:var(--fc)}.ring.fring .fmug svg{width:100%;height:100%;transform:none}
+.sgh{list-style:none;border:0;padding:16px 0 4px}.stask .chk{border-color:color-mix(in oklch,var(--tc) 60%,transparent)}.stask .ttitle{font-weight:700}
+.areah{display:inline-flex;align-items:center;gap:8px}.areah i{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;background:color-mix(in oklch,var(--tc) 15%,transparent);color:var(--tc)}.areah i svg{width:16px;height:16px}.areah b{font-weight:800;font-size:15px;color:var(--tc)}
 .tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
 .tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
@@ -351,7 +353,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .big{font-family:var(--f-display);font-size:54px;line-height:.95;font-variant-numeric:tabular-nums}
 .stat{display:flex;flex-direction:column;gap:2px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
-.stat b{font-family:var(--f-display);font-weight:400;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.stat b{font-family:var(--f-body);font-weight:800;font-size:28px;line-height:1;font-variant-numeric:tabular-nums;color:var(--stc,var(--ink))}.stats .stat{padding:12px 14px;border-radius:16px;background:color-mix(in oklch,var(--stc) 10%,transparent)}.stats .stat:nth-child(5n+1){--stc:var(--s2)}.stats .stat:nth-child(5n+2){--stc:var(--s1)}.stats .stat:nth-child(5n+3){--stc:var(--good)}.stats .stat:nth-child(5n+4){--stc:var(--warn)}.stats .stat:nth-child(5n+5){--stc:var(--s3)}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .fchip{padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted);background:var(--surface)}
 .fchip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
@@ -1071,13 +1073,14 @@ const CUTE = {
   sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>'
 };
 const HEAD_IC = { "Today's schedule": 'flower', 'Schedule': 'flower', 'Top 3': 'star', 'Redo today': 'heart', 'Carried over': 'cloud', 'Retries & drills': 'sparkle', 'Review today': 'leaf', 'Done today': 'cherry', 'Done': 'cherry', 'Habits': 'sprout', 'Check-in': 'mug', 'Reflection': 'moon', 'Weekly Scaffold': 'bow', 'Hours goals': 'sun', 'Task mix': 'cherry', 'Top 3 this week': 'star' };
-const HEAD_COL = ['var(--s2)', 'var(--s1)', 'var(--s3)', 'var(--good)', 'var(--accent)'];
+const HEAD_COL = ['var(--s2)', 'var(--s1)', 'var(--good)', 'var(--warn)', 'var(--s3)'];
 function decorateHeads() {
   const keys = Object.keys(CUTE);
-  document.querySelectorAll('.chead > h3:not([data-ic])').forEach(h => {
+  const hs = [...document.querySelectorAll('.chead > h3')];
+  hs.forEach((h, i) => { if (h.dataset.ic) return;
     const t = h.textContent.trim(); let n = 0; for (const ch of t) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
     const ic = HEAD_IC[t] || keys[n % keys.length];
-    h.dataset.ic = 1; h.insertAdjacentHTML('afterbegin', `<i class="hico" style="color:${HEAD_COL[n % HEAD_COL.length]}">${CUTE[ic]}</i>`);
+    h.dataset.ic = 1; h.style.setProperty('--hc', HEAD_COL[i % HEAD_COL.length]); h.insertAdjacentHTML('afterbegin', `<i class="hico">${CUTE[ic]}</i>`);
   });
 }
 function afterRender() {
@@ -1127,7 +1130,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><i class="glic" style="--glc:var(--good)">${CUTE.sprout}</i><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `${glance}${rest.some(c => c.id === 'top3') ? CARD.top3(D) : ''}${dayAims(D)}${CARD.schedule(D)}<div class="dgrid">${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `${glance}${rest.some(c => c.id === 'top3') ? CARD.top3(D) : ''}${CARD.schedule(D)}${dayAims(D)}<div class="dgrid">${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1522,7 +1525,7 @@ function vGamsat() {
       <div class="gcol">${scaffoldCard()}</div>
       <div class="gcol">
       <section class="card flat"><div class="chead"><h3>Hours goals</h3><span class="lab">${sws === mondayOf(T) ? 'this week' : 'week of ' + fmtShort(sws)}</span></div>
-        <p class="small muted" style="margin:0">Run your calculator, then type each section's hours. They add up to the week's goal.</p>
+        
         ${followBox(addDays(sws, -7), sws === mondayOf(T) ? 'last week' : 'this week')}
         ${['S1', 'S2', 'S3'].map(s => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span>${hmIn(secGoalsFor(sws)[s] ?? '', 'gSecGoal', `data-ws="${sws}" data-s="${s}"`, s + ' goal')}</div>`).join('')}
         ${secGoalSum(sws) > 0 ? `<p class="small"><b>Week goal: ${fmtMin(Math.round(goalFor(sws) * 60))}</b></p>` : `<label class="row small"><span class="muted">No section hours yet. Week goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goalFor(sws)}" data-ch="gWeekGoal" data-ws="${sws}"><span class="muted">hours</span></label>`}
@@ -1536,10 +1539,10 @@ function vGamsat() {
     <div class="sec-grid" ${gH('practice')}>
       <div class="gcol">${testDatesCard()}
       <section class="card flat"><div class="chead"><h3>Hours studied this week</h3><span class="lab">${fmtMin(weekMin)} studied / ${fmtMin(Math.round(goal * 60))} goal</span></div>
-        <p class="small muted" style="margin:0">Actual time from your timer, stopwatch and manual logs. Not planned time.</p>
+        
         <div class="bar" style="display:flex" title="${['S1', 'S2', 'S3'].map(k => k + ' ' + fmtMin(secMin(k))).join(' · ')}">${(() => { const den = Math.max(target, weekMin) || 1; return ['S1', 'S2', 'S3'].map(k => { const w = secMin(k) / den * 100; return w > 0 ? `<i style="border-radius:0;width:${w}%;background:var(--${k.toLowerCase()})"></i>` : ''; }).join(''); })()}</div>
         ${['S1', 'S2', 'S3'].map(s => { const m = secMin(s); const sg = +secGoalsFor(wk)[s] || 0; return `<div class="field" style="gap:4px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span><span class="small muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(m)}${sg ? ' / ' + fmtMin(Math.round(sg * 60)) : ''}</span></div><div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : weekMin ? m / weekMin * 100 : 0}%;background:var(--${s.toLowerCase()})"></i></div></div>`; }).join('')}
-        <p class="small muted">Goals are set on the <button class="link" data-act="go" data-v="gamsat">Scaffold</button> page.</p>
+        
         <div class="row" style="gap:14px"><button class="link" data-act="logStudy">+ Log time studied without the timer</button><button class="link" data-act="sessions">See logged sessions</button></div></section>
 
       ${!S.core.settings.showAnalysis ? '' : (() => { const ed = errDue(addDays(T, 7)); const now = ed.filter(x => x.due <= T), soon = ed.filter(x => x.due > T); return ed.length ? `<section class="card flat"><div class="chead"><h3>Retries &amp; drills</h3>${now.length ? `<span class="lab">${now.length} due</span>` : ''}</div><ul class="tasks">${now.map(errItem).join('')}${soon.map(errItem).join('')}</ul></section>` : ''; })()}
@@ -1548,12 +1551,12 @@ function vGamsat() {
         <div class="legend"><span><i style="background:var(--s1)"></i>S1</span><span><i style="background:var(--s2)"></i>S2</span><span><i style="background:var(--s3)"></i>S3</span><span><i style="background:var(--ink)"></i>Overall</span></div>
         <div class="table-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Source</th><th>S1</th><th>S2</th><th>S3</th><th>Overall</th></tr></thead><tbody>
         ${sc.slice().reverse().map(s => `<tr data-act="scoreEdit" data-id="${s.id}" style="cursor:pointer"><td>${fmtShort(s.date)}</td><td>${esc(s.src || '')}${s.ex ? ' <span class="ex">example</span>' : ''}</td><td>${s.s1 ?? '–'}</td><td>${s.s2 ?? '–'}</td><td>${s.s3 ?? '–'}</td><td><b>${overall(s) ?? '–'}</b></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No tests logged yet.</td></tr>'}</tbody></table></div>
-        <p class="small muted">Overall uses ACER's weighting: (S1 + S2 + 2 × S3) ÷ 4. Practice-paper percentages are not scaled scores, so use this to track your trend, not to predict your result.</p></section>` : ''}
+        <p class="small muted">Overall uses ACER's weighting: (S1 + S2 + 2 × S3) ÷ 4. </p></section>` : ''}
       ${S.core.settings.showAnalysis ? patternsCard() : ''}
       </div>
       <div class="gcol">
       ${paceCard()}
-      <section class="card flat"><div class="chead"><h3>Mock days</h3><button class="link" data-act="mockNew">+ Plan a mock</button></div><p class="small muted">Blocks the real section timings in your calendar and adds the review work for the next two days.</p>${(() => { const ms = []; for (const [mk_, mo] of Object.entries(S.months)) for (const [d, x] of Object.entries(mo.days)) for (const bl of (x.blocks || [])) if (/^Mock S/.test(bl.t)) ms.push([d, bl]); ms.sort((a, b) => a[0] < b[0] ? -1 : 1); return ms.length ? `<ul class="tasks">${ms.slice(-6).map(([d, bl]) => `<li class="task"><div class="tmain"><span class="ttitle">${esc(bl.t)}</span><span class="tmeta"><span>${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${bl.s}</span></span></div></li>`).join('')}</ul>` : '<p class="empty">No mocks planned yet.</p>'; })()}</section>
+      <section class="card flat"><div class="chead"><h3>Mock days</h3><button class="link" data-act="mockNew">+ Plan a mock</button></div>${(() => { const ms = []; for (const [mk_, mo] of Object.entries(S.months)) for (const [d, x] of Object.entries(mo.days)) for (const bl of (x.blocks || [])) if (/^Mock S/.test(bl.t)) ms.push([d, bl]); ms.sort((a, b) => a[0] < b[0] ? -1 : 1); return ms.length ? `<ul class="tasks">${ms.slice(-6).map(([d, bl]) => `<li class="task"><div class="tmain"><span class="ttitle">${esc(bl.t)}</span><span class="tmeta"><span>${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })} · ${bl.s}</span></span></div></li>`).join('')}</ul>` : '<p class="empty">No mocks planned yet.</p>'; })()}</section>
       ${drillsCard()}
       ${S.core.settings.showAnalysis ? errorCard() : ''}
       </div>
@@ -1846,7 +1849,7 @@ function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[
 const pctCls = p => p >= 90 ? 'good-t' : p >= 70 ? '' : 'over';
 function followBox(ws, label) {
   const F = followWeek(ws), ks = ['S1', 'S2', 'S3'].filter(k => F[k].pl);
-  if (!ks.length) return `<p class="small muted" style="margin:0"><b>Follow-through ${label}:</b> nothing to compare yet. It fills in after a day with tasks in the calendar is over.</p>`;
+  if (!ks.length) return `<p class="small muted" style="margin:0"><b>Follow-through ${label}:</b> nothing to compare yet.</p>`;
   const tot = ks.reduce((a, k) => [a[0] + F[k].pl, a[1] + F[k].dn], [0, 0]), tp = Math.round(tot[1] / tot[0] * 100);
   const verdict = tp < 70 ? `You're planning a lot more than you get through. Plan closer to what you actually do (about ${fmtMin(Math.round(tot[1] / Math.max(1, Math.max(...ks.map(k => F[k].days)))))} a day) and add more only once you hit it.` : tp < 90 ? 'A bit over-planned. Trim the plan slightly or protect the time you set.' : tp <= 115 ? 'Your plans match what you actually do. 👍' : 'You do more than you plan. You can safely plan a bit more.';
   return `<div class="afollow"><span style="font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><i class="ai" style="color:var(--accent)">${AICON.chart}</i><b>Follow-through ${label}</b> <span class="muted" style="font-size:13px">· did / planned</span></span>
@@ -1930,7 +1933,7 @@ function dayGoalsTable(ws) {
 }
 function mixCard(ws) {
   const mix = mixFor(ws); const head = `<div class="chead"><h3>Task mix</h3><span class="lab">${ws === mondayOf(today()) ? 'this week' : 'week of ' + fmtShort(ws)}</span></div>`;
-  if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Enter your calculator's hours for each type of task, then give each task a type. This shows if you've planned enough of each.</p><div class="row"><button class="btn sm pri" data-act="meOpen" data-ws="${ws}">Enter targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste them</button></div></section>`;
+  if (!mix || !mix.rows.length) return `<section class="card flat">${head}<p class="small muted">Not set yet.</p><div class="row"><button class="btn sm pri" data-act="meOpen" data-ws="${ws}">Enter targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste them</button></div></section>`;
   const { out, other, miss } = mixTally(ws, mix);
   const row = r => { const x = out.get(r); const gap = r.min - x.plan;
     return `<div class="field" style="gap:3px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span class="small">${secPill(r.sec)} ${esc(r.name)}</span><span class="small" style="white-space:nowrap;font-variant-numeric:tabular-nums"><span class="${r.min && x.done >= r.min ? 'good-t' : ''}">${fmtMin(x.done)} done</span> <span class="muted">· ${fmtMin(x.plan)} planned / ${fmtMin(r.min)}</span></span></div><div class="bar" style="display:flex" title="${fmtMin(x.done)} done, ${fmtMin(Math.max(0, x.plan - x.done))} more scheduled"><i style="border-radius:0;width:${r.min ? Math.min(100, x.done / r.min * 100) : 0}%;background:var(--${r.sec.toLowerCase()})"></i><i style="border-radius:0;width:${r.min ? Math.min(100 - Math.min(100, x.done / r.min * 100), Math.max(0, x.plan - x.done) / r.min * 100) : 0}%;background:var(--${r.sec.toLowerCase()});opacity:.35"></i></div>${gap > 15 ? `<span class="small over">plan ${fmtMin(gap)} more</span>` : ''}</div>`; };
@@ -2014,14 +2017,14 @@ function contentTracker() {
     const sortT = UI.topicSort === 'yield' ? (a, b) => topicYield(b) - topicYield(a) : (a, b) => (a.num ?? 999) - (b.num ?? 999);
     const st = all.filter(tp => tp.status !== 'todo'), cnt = [0, 0, 0, 0, 0]; st.forEach(tp => cnt[tp.conf || 0]++);
     const summ = all.length ? `<div class="field" style="gap:4px"><div class="row small" style="justify-content:space-between"><span><b>${st.length}/${all.length}</b> studied · <b style="color:var(--good)">${cnt[3] + cnt[4]}</b> at recommended or above</span><span class="muted">${[[4, 'Over'], [3, 'At rec'], [2, 'Sub'], [1, 'Nil'], [0, 'not quizzed']].filter(([n]) => cnt[n]).map(([n, l]) => `${cnt[n]} ${l}`).join(' · ')}</span></div><div class="bar" style="display:flex">${[[4, 'good'], [3, 'good'], [2, 'warn'], [1, 'bad'], [0, 'line']].map(([n, c]) => cnt[n] ? `<i style="width:${cnt[n] / all.length * 100}%;background:var(--${c});opacity:${n === 4 ? 1 : n === 3 ? .7 : .8};border-radius:0"></i>` : '').join('')}</div></div>` : '';
-    body = summ + `<div class="row small" style="justify-content:space-between"><span class="muted">${sec === 'S3' ? 'Tick a topic once you\'ve studied it. Ticks stay ticked; your quiz score sets the rating chip, which is your real progress.' : 'Tick a topic once you\'ve done your first review, then rate your understanding against the recommended depth.'}</span><div class="chip-row"><button class="fchip ${UI.topicSort !== 'yield' ? 'on' : ''}" data-act="topicSort" data-v="course">Course order</button><button class="fchip ${UI.topicSort === 'yield' ? 'on' : ''}" data-act="topicSort" data-v="yield">Highest yield first</button><button class="fchip ${UI.topicTodo ? 'on' : ''}" data-act="topicTodoOnly" title="Hide what you've already studied">Not studied yet only</button></div></div>` + areas.map(a => { const ts0 = all.filter(tp => topicArea(tp) === a).sort(sortT), ts = UI.topicTodo ? ts0.filter(tp => tp.status === 'todo') : ts0; if (!ts.length) return ''; const done = ts0.filter(tp => tp.status !== 'todo').length; const key = (sec || 'all') + '|' + a;
+    body = summ + `<div class="row small" style="justify-content:space-between"><span></span><div class="chip-row"><button class="fchip ${UI.topicSort !== 'yield' ? 'on' : ''}" data-act="topicSort" data-v="course">Course order</button><button class="fchip ${UI.topicSort === 'yield' ? 'on' : ''}" data-act="topicSort" data-v="yield">Highest yield first</button><button class="fchip ${UI.topicTodo ? 'on' : ''}" data-act="topicTodoOnly" title="Hide what you've already studied">Not studied yet only</button></div></div>` + areas.map(a => { const ts0 = all.filter(tp => topicArea(tp) === a).sort(sortT), ts = UI.topicTodo ? ts0.filter(tp => tp.status === 'todo') : ts0; if (!ts.length) return ''; const done = ts0.filter(tp => tp.status !== 'todo').length; const key = (sec || 'all') + '|' + a;
       const open = UI.openAreas[key] ?? (a === firstOpen || ts.length <= 6);
-      return `<div class="field" style="gap:2px"><button class="row" style="justify-content:space-between;width:100%" data-act="areaToggle" data-k="${esc(key)}" data-o="${open ? 1 : 0}" aria-expanded="${open}"><span class="lab">${open ? '▾' : '▸'} ${esc(a)}</span><span class="small muted">${done}/${ts0.length} studied${(() => { const g = ts0.filter(tp => tp.status !== 'todo' && tp.conf >= 3).length; return done ? ` · <span style="color:var(--good)">${g} at rec+</span>` : ''; })()}${ts.some(tp => tp.gap) ? ' · <span class="over">gaps</span>' : ''}</span></button><div class="bar" style="height:4px"><i style="width:${ts.length ? done / ts.length * 100 : 0}%"></i></div>
+      return `<div class="field" style="gap:2px"><button class="row" style="justify-content:space-between;width:100%" data-act="areaToggle" data-k="${esc(key)}" data-o="${open ? 1 : 0}" aria-expanded="${open}"><span class="areah" style="--tc:var(--${AREA_IC(a)[1]})"><i>${CUTE[AREA_IC(a)[0]] || AICON[AREA_IC(a)[0]]}</i><b>${esc(a)}</b><span class="muted">${open ? '▾' : '▸'}</span></span><span class="small muted">${done}/${ts0.length} studied${(() => { const g = ts0.filter(tp => tp.status !== 'todo' && tp.conf >= 3).length; return done ? ` · <span style="color:var(--good)">${g} at rec+</span>` : ''; })()}${ts.some(tp => tp.gap) ? ' · <span class="over">gaps</span>' : ''}</span></button><div class="bar" style="height:6px;--bc:var(--${AREA_IC(a)[1]})"><i style="width:${ts.length ? done / ts.length * 100 : 0}%;background:var(--bc)"></i></div>
         ${open ? '' : '</div>'}${!open ? '' : `<ul class="tasks">${ts.map(tp => `<li class="task ${tp.status !== 'todo' ? '' : ''}"><button class="chk ${tp.status !== 'todo' ? 'on' : ''}" data-act="topicTick" data-id="${tp.id}" aria-label="${tp.status !== 'todo' ? 'Mark not reviewed' : 'Mark reviewed'}"></button><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${esc(tp.name)}</span><span class="tmeta">${sec ? '' : secPill(tp.sec)}${meta(tp)}${tp.status !== 'todo' ? (tp.conf ? `<span class="due-chip" style="background:color-mix(in oklch, var(--${['', 'bad', 'warn', 'good', 'good'][tp.conf]}) ${tp.conf === 4 ? 38 : 22}%, transparent);color:var(--ink)">${UNDER[tp.conf]}${tp.sec === 'S3' && tp.qscore ? ' · quiz ' + esc(tp.qscore) : ''}</span>` : `<span class="due-chip">not quizzed yet</span>`) : ''}${missBadge(tp)}${tp.notes ? `<span>${esc(tp.notes.slice(0, 60))}</span>` : ''}${tp.ex ? '<span class="ex">example</span>' : ''}</span></button>${tp.sec === 'S3' ? (tp.status !== 'todo' && QZ.avail !== false ? `<button class="btn sm" data-act="qzStart" data-id="${tp.id}">Quiz</button>` : '') : tp.status !== 'todo' ? confBtns(tp) : ''}</li>`).join('')}</ul></div>`}`; }).join('') ||
       `<p class="empty">No ${sec || ''} topics yet.</p>`;
-    if (!S.core.settings.gamsat.wbLoaded) body = `<div class="carry" style="background:var(--accent-soft)"><span class="small"><b>Load the syllabus from your Notion workbooks:</b> the 40-concept S3 Literacy Syllabus and 9-skill Maths Syllabus (with frequency, depth and mode of assessment), the S1 thinking skills and stem types, and the S2 essay rubric.</span><button class="btn sm pri" style="align-self:flex-start" data-act="loadWorkbook">Load my workbook syllabus</button></div>` + body;
+    if (!S.core.settings.gamsat.wbLoaded) body = `<div class="carry" style="background:var(--accent-soft)"><span class="small"><b>Syllabus not loaded yet.</b></span><button class="btn sm pri" style="align-self:flex-start" data-act="loadWorkbook">Load my workbook syllabus</button></div>` + body;
   } else if (view === 'queue') {
-    body = `<p class="small muted">Topics due for review, most urgent first (content gaps from wrong answers, then overdue ones). These also show in Review today on Daily view, with a Quiz me button. Rate a topic to set its next review.</p>
+    body = `
       <ul class="tasks">${queue.map(tp => { const last = S.core.mistakes.filter(m => m.topicId === tp.id).sort((a, b) => a.date < b.date ? 1 : -1)[0];
         return `<li class="task"><span class="dot" style="--h:${tp.gap ? 25 : 70};margin-top:6px"></span><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${secPill(tp.sec)} ${esc(tp.name)}</span><span class="tmeta"><span>${esc(topicArea(tp))}</span>${meta(tp)}${missBadge(tp)}${tp.gap ? `<span class="over">content gap${last ? ` · ${esc(last.src || fmtShort(last.date))}` : ''}</span>` : '<span>spaced review due</span>'}</span></button>${confBtns(tp)}</li>`; }).join('') || '<li class="empty">Nothing due for review. A topic shows up here (and in Review today) once you\'ve rated it and its review date comes round.</li>'}</ul>`;
   } else {
@@ -2048,7 +2051,7 @@ function drillsCard() {
   return `<section class="card flat"><div class="chead"><h3>Practice sets</h3><button class="link" data-act="drillNew">+ Log a practice set</button></div>
     ${rows.length ? `<div class="table-wrap"><table class="tbl"><thead><tr><th>Type</th><th>Sets</th><th>Accuracy (last 3)</th><th>Pace (last 3)</th></tr></thead><tbody>${rows.map(r => `<tr><td>${secPill(r.sec)} ${esc(r.t)}<br><span class="small muted">last ${fmtShort(r.last)}</span></td><td>${r.count}</td><td>${pct(r.recent.acc)}${arrow(r.recent.acc, r.prev.acc, true)}</td><td>${r.recent.pace ? r.recent.pace.toFixed(2) + ' min/Q' : '–'}${arrow(r.recent.pace, r.prev.pace, false)}</td></tr>`).join('')}</tbody></table></div>
     <span class="lab">Recent</span><div class="table-wrap"><table class="tbl"><tbody>${ds.slice(0, 8).map(d => `<tr data-act="drillEdit" data-id="${d.id}" style="cursor:pointer"><td style="white-space:nowrap">${fmtShort(d.date)}</td><td>${secPill(d.sec)} ${esc(d.type)}</td><td style="white-space:nowrap">${d.correct}/${d.n}</td><td style="white-space:nowrap">${d.min ? d.min + 'm' : ''}</td></tr>`).join('')}</tbody></table></div>`
-    : '<p class="empty">Log each timed practice set with questions attempted, correct and minutes. You\'ll see accuracy and pace per drill type, and whether they\'re improving.</p>'}
+    : '<p class="empty">No practice sets yet.</p>'}
     <p class="small muted">▲▼ compare your last 3 sessions with the 3 before.</p></section>`;
 }
 function mistakeSheet(id) {
@@ -2141,7 +2144,6 @@ function paceCard() {
     return `<tr><td>${secPill(s)}</td><td><input type="number" step="${s === 'S2' ? 1 : 0.01}" min="0" class="in" style="width:78px;padding:4px 6px" value="${s === 'S2' ? p.S2start || '' : p[s] || ''}" data-ch="paceDiag" data-s="${s}" placeholder="${s === 'S2' ? 'e.g. 40' : 'e.g. 2.1'}" aria-label="${s} starting pace"></td><td>${f(i.target)}</td><td><b>${f(i.now)}</b></td><td class="${ok === false ? 'over' : ''}" style="${ok ? 'color:var(--good)' : ''}">${f(i.actual)}${ok == null ? '' : ok ? ' ✓' : ' behind'}</td></tr>`; };
   const i1 = paceInfo('S1');
   return `<section class="card flat"><div class="chead"><h3>Pace targets</h3><span class="lab">${i1.weeks ? `week ${i1.wi} of ${i1.weeks}` : 'set your dates'}</span></div>
-    <p class="small muted">From your course's “Finding your pace”: target = (time limit − 20 min) ÷ questions. You step from your diagnostic pace to the target, evenly across Phases 2–3. “Actual” is the average of your last 3 practice sets (S2: last 3 essays).</p>
     <div class="grid2"><div class="field"><span class="lab">Pace work starts (Phase 2)</span><input type="date" class="in" value="${p.start || ''}" data-ch="paceDate" data-k="start"></div><div class="field"><span class="lab">Ends (end of Phase 3)</span><input type="date" class="in" value="${p.end || ''}" data-ch="paceDate" data-k="end"></div></div>
     <div class="table-wrap"><table class="tbl"><thead><tr><th></th><th>Diagnostic</th><th>Final target</th><th>This week</th><th>Actual</th></tr></thead><tbody>${row('S1')}${row('S3')}${row('S2')}</tbody></table></div>
     <p class="small muted">S1 target ${targetPace('S1').toFixed(2)} min/Q (62 Q in 100 min) · S3 ${targetPace('S3').toFixed(2)} min/Q (75 Q in 150 min) · S2 30 min per essay. Add any extra-time allowance to these yourself.</p></section>`;
@@ -2150,18 +2152,20 @@ function paceCard() {
 /* the week the Scaffold page shows: this week, Monday to Saturday. On Sunday (Scaffold day) it moves to next week, blank and ready to fill. */
 const scafWeek = (T = today()) => wd(T) === 0 ? addDays(T, 1) : mondayOf(T);
 const SCAF = [
-  ['notion', 'Do your Weekly Scaffold in Notion', 'Reflection, goals check-in and planning all happen there. The box above shows how last week went, to help with the reflection. Wherever Notion says <b>“label it in your Game Plan”</b>, use this list instead: section hours, task types and review sessions go in below, and stamina sessions get “stamina” added to their name in Todoist.', 'In Notion'],
-  ['goals', 'Type in your section hours', 'From the calculator: your S1, S2 and S3 hours go in Hours goals on this page.', 'Then back here'],
-  ['types', 'Type in your task-type hours', 'From the calculator: the hours for each type of task go in Task mix on this page.', 'Then back here'],
-  ['import', 'Pull in this week\'s tasks', 'From your Game Plan weekly task list, or from Todoist.', 'Then back here'],
-  ['sessions', 'Put your study sessions in Todoist', 'Each session and how long it is, so you can plan everything else around it. No sections yet.', 'Then back here'],
-  ['blocks', 'Decide which section each session is for', 'Open the week calendar here, tap the time of each Todoist study session, and pick S1, S2 or S3 for it. Doing two sections in one session (say 1h S1, then 1h S3)? Add two, one after the other. Keep going until the hours below match your goals.', 'Then back here'],
-  ['reviews', 'Add your review sessions', 'The hard-skills (S1, S3) and past essays/plans (S2) you picked from your analysis in Notion. One 45m task each. Drag them onto a session after.', 'Then back here'],
-  ['place', 'Put your tasks on days and times', 'Drag each task into a session for its section. Use the task-type hours above to choose what goes where. Anything marked “behind last week” gets placed first.', 'Then back here'],
-  ['top3', 'Copy your top 3 here', 'The goals that most need your focus this week, from your goals check-in. One per line. They show on Daily view and Week view.', 'Then back here'],
-  ['queue', 'Plan your re-reviews', 'Don\'t do them now. Just make sure there\'s time for them this week.', 'Planner extras'],
+  ['notion', 'Do your Weekly Scaffold in Notion', 'Where Notion says <b>“label it in your Game Plan”</b>, do it below instead. Stamina sessions get “stamina” in their Todoist name.', 'In Notion'],
+  ['goals', 'Type in your section hours', 'From the calculator, into Hours goals.', 'Then back here'],
+  ['types', 'Type in your task-type hours', 'From the calculator, into Task mix.', 'Then back here'],
+  ['import', 'Pull in this week\'s tasks', 'From your Game Plan or Todoist.', 'Then back here'],
+  ['sessions', 'Put your study sessions in Todoist', 'Each session and its length. No sections yet.', 'Then back here'],
+  ['blocks', 'Decide which section each session is for', 'Tap each session in the week calendar and pick S1, S2 or S3. Two sections in one session? Add two blocks.', 'Then back here'],
+  ['reviews', 'Add your review sessions', 'Hard-skills (S1, S3) and past essays (S2) from your Notion analysis. 45m each.', 'Then back here'],
+  ['place', 'Put your tasks on days and times', 'Drag each task into a session for its section. “Behind last week” goes first.', 'Then back here'],
+  ['top3', 'Copy your top 3 here', 'One per line.', 'Then back here'],
+  ['queue', 'Plan your re-reviews', 'Just make sure there\'s time for them.', 'Planner extras'],
   ['dates', 'Check dates coming up', 'Registration, tests, deadlines.', 'Planner extras'],
 ];
+const AREA_IC = a => { const x = String(a).toLowerCase(); return /bio/.test(x) ? ['sprout', 'good'] : /chem/.test(x) ? ['S3', 's3'] : /phys/.test(x) ? ['star', 's1'] : /math/.test(x) ? ['sparkle', 'warn'] : /essay|s2|writ/.test(x) ? ['S2', 's2'] : /skill|s1|reason/.test(x) ? ['S1', 's1'] : ['flower', 's2']; };
+const SG_COL = { 'In Notion': ['bow', 's1'], 'Then back here': ['heart', 's2'], 'Planner extras': ['sparkle', 'good'] };
 function scaffoldCard() {
   const T = today(); const ws = scafWeek(T); const last = addDays(ws, -7);
   const g = S.core.settings.gamsat; const st = (g.scaffold || {})[ws] || {};
@@ -2179,8 +2183,8 @@ function scaffoldCard() {
   const btn = {
     notion: `<div class="row small"><a class="btn soft sm cute" style="text-decoration:none" href="${NOTION_LINKS.scaffold}" target="_blank" rel="noopener">${ICON.reflect}Weekly Scaffold in Notion ↗</a></div>`,
     sessions: '',
-    goals: `<span class="small ${['S1', 'S2', 'S3'].some(k => +sg[k]) ? '' : 'muted'}">${['S1', 'S2', 'S3'].some(k => +sg[k]) ? ['S1', 'S2', 'S3'].map(k => `${secPill(k)} ${fmtMin(Math.round((+sg[k] || 0) * 60))}`).join(' &nbsp;') : 'Not set yet. Hours goals is on the right (below on a phone).'}</span>`,
-    types: (() => { const rows = mx && mx.rows ? mx.rows.filter(r => r.min) : []; if (!rows.length) return '<span class="small muted">Not set yet. Task mix is on the right (below on a phone).</span>';
+    goals: `<span class="small ${['S1', 'S2', 'S3'].some(k => +sg[k]) ? '' : 'muted'}">${['S1', 'S2', 'S3'].some(k => +sg[k]) ? ['S1', 'S2', 'S3'].map(k => `${secPill(k)} ${fmtMin(Math.round((+sg[k] || 0) * 60))}`).join(' &nbsp;') : 'Not set yet.'}</span>`,
+    types: (() => { const rows = mx && mx.rows ? mx.rows.filter(r => r.min) : []; if (!rows.length) return '<span class="small muted">Not set yet.</span>';
       return `<div class="small" style="display:flex;flex-direction:column;gap:2px">${['S1', 'S2', 'S3'].map(k => { const rs = rows.filter(r => r.sec === k); if (!rs.length) return ''; const tot = rs.reduce((a, r) => a + r.min, 0), gl = Math.round((+sg[k] || 0) * 60);
         return `<span>${secPill(k)} ${rs.map(r => `<span style="white-space:nowrap">${esc(r.name)} ${fmtMin(r.min)}${behind(r) ? ' <span class="over">behind last week</span>' : ''}</span>`).join(' · ')}${gl && tot !== gl ? ` <span class="over">= ${fmtMin(tot)}, but your ${k} goal is ${fmtMin(gl)}. Fix one so they match.</span>` : ''}</span>`; }).join('')}</div>`; })(),
     blocks: `<div class="field" style="gap:3px;min-width:240px">${['S1', 'S2', 'S3'].map(k => { const m = bm(k), gl = Math.round((+sg2[k] || 0) * 60); return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span>${secPill(k)} in your calendar</span><span class="${gl && m >= gl ? 'good-t' : 'muted'}" style="font-variant-numeric:tabular-nums">${fmtMin(m)}${gl ? ' / ' + fmtMin(gl) + (m >= gl ? ' ✓' : '') : ' (no goal yet: set it in Hours goals)'}</span></div>`; }).join('')}<div>${cal}</div></div>`,
@@ -2192,19 +2196,19 @@ function scaffoldCard() {
     dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
   return `<section class="card flat"><div class="chead"><h3>Weekly Scaffold</h3><span class="lab">${n}/${SCAF.length} done</span></div>
-    <p class="small muted" style="margin:0">${ws === mondayOf(T) ? `This week: <b>${fmtLong(ws)}</b>. On Sunday the page moves to next week, blank and ready for your Scaffold.` : `Planning the week of <b>${fmtLong(ws)}</b>. Ticks start fresh each week.`}</p>
+    <p class="small muted" style="margin:0">Week of <b>${fmtLong(ws)}</b></p>
     ${(() => { const lsg = secGoalsFor(last), lmix = mixFor(last); const cmp = (got, goal) => goal ? `<span class="${got >= goal ? 'good-t' : 'over'}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(got)} / ${fmtMin(goal)}${got >= goal ? ' ✓' : ''}</span>` : `<span class="muted" style="white-space:nowrap">${fmtMin(got)}</span>`;
       const secRows = ['S1', 'S2', 'S3'].map(k => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} hours</span>${cmp(focusIn(last, addDays(last, 6), f => f.sec === k), Math.round((+lsg[k] || 0) * 60))}</div>`).join('');
       const typeRows = lmix && lmix.rows.length ? (() => { const { out } = mixTally(last, lmix); return `<span class="lab" style="margin-top:6px">Task types (done / target)</span>` + lmix.rows.map(r => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span style="min-width:0">${secPill(r.sec)} ${esc(r.name)}</span>${cmp(out.get(r).done, r.min)}</div>`).join(''); })() : '';
       return `<div style="background:var(--sunk);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px" class="small"><span class="lab">How ${last === mondayOf(T) ? 'this week is going' : 'the week went'} (${fmtShort(last)} – ${fmtShort(addDays(last, 6))})</span>${secRows}${typeRows}<span class="muted" style="margin-top:4px">${done} tasks done · ${skp} skipped${mk ? ` · ${mk} wrong answers logged` : ''}. Use the gaps to set next week's targets.</span></div>`; })()}
-    <ul class="tasks">${SCAF.map(([k, t, d, grp], i) => `${i === 0 || SCAF[i - 1][3] !== grp ? `<li class="lab" style="list-style:none;padding:12px 0 2px;border:0">${grp}</li>` : ''}<li class="task ${st[k] ? 'done' : ''}" style="align-items:flex-start"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${/^s[123]$/.test(k) ? secPill(k.toUpperCase()) + ' ' : ''}${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
+    <ul class="tasks">${SCAF.map(([k, t, d, grp], i) => `${i === 0 || SCAF[i - 1][3] !== grp ? `<li class="sgh" style="--tc:var(--${SG_COL[grp] ? SG_COL[grp][1] : 's2'})">${tgh(grp, SCAF.filter(x => x[3] === grp).length, ...(SG_COL[grp] || ['flower', 's2']))}</li>` : ''}<li class="task stask ${st[k] ? 'done' : ''}" style="align-items:flex-start;--tc:var(--${SG_COL[grp] ? SG_COL[grp][1] : 's2'})"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${/^s[123]$/.test(k) ? secPill(k.toUpperCase()) + ' ' : ''}${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
     </section>`;
 }
 /* ---- mock day ---- */
 function mockSheet() {
   const T = today();
   openSheet(sheetHead('Plan a mock day') + `
-    <p class="small muted">Blocks the real timings in your calendar, then adds the review work for the next two days so the mock isn't wasted.</p>
+    
     <div class="field"><span class="lab">Which sections</span><div class="seg" id="mk-type">${[['s13', 'S1 + S3 (test centre)'], ['s2', 'S2 (two essays)'], ['s1', 'S1 only'], ['s3', 'S3 only']].map(([k, l], i) => `<button class="${i === 0 ? 'on' : ''}" data-act="segPick" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" id="mo-d" value="${addDays(T, 7 - ((wd(T) + 1) % 7))}"></div><div class="field"><span class="lab">Start time</span><input type="time" class="in" id="mo-s" value="09:00"></div>
     <div class="field"><span class="lab">Paper / source</span><input class="in" id="mo-src" list="mk-res2" placeholder="e.g. ACER ONLINE A"><datalist id="mk-res2">${RESOURCES.map(r => `<option value="${r}">`).join('')}</datalist></div><div class="field"><span class="lab">Break between S1 and S3 (min)</span><input type="number" class="in" id="mo-b" value="30" min="0" max="90"></div></div>
@@ -2237,7 +2241,6 @@ function ideasCard() {
   const essaysOn = th => S.core.essays.filter(e => (e.theme || '').toLowerCase() === th.toLowerCase()).length;
   const shown = ideas.filter(i => !f || i.theme === f).sort((a, b) => a.theme < b.theme ? -1 : 1);
   return `<section class="card flat"><div class="chead"><h3>S2 ideas bank</h3><span class="lab">${ideas.length} ideas</span></div>
-    <p class="small muted">Keep angles and examples you've actually used so they're ready to adapt on the day. One theme can serve many quote sets.</p>
     ${themes.length ? `<div class="chip-row"><button class="fchip ${!f ? 'on' : ''}" data-act="ideaF" data-v="">All</button>${themes.map(t => `<button class="fchip ${f === t ? 'on' : ''}" data-act="ideaF" data-v="${esc(t)}">${esc(t)}<span class="n">${ideas.filter(i => i.theme === t).length}·${essaysOn(t)}✎</span></button>`).join('')}</div>` : ''}
     <ul class="tasks">${shown.map(i => `<li class="task"><div class="tmain"><span class="ttitle"><b>${esc(i.theme)}</b> · ${esc(i.idea)}</span>${i.example ? `<span class="small muted">e.g. ${esc(i.example)}</span>` : ''}</div><button class="star" data-act="ideaDel" data-id="${i.id}" aria-label="Delete">×</button></li>`).join('') || '<li class="empty">No ideas yet. Add one after each essay.</li>'}</ul>
     <div class="field" style="gap:6px"><div class="addrow"><input class="in" id="id-th" list="id-ths" placeholder="Theme (e.g. Justice)" style="flex:1" value="${esc(f)}"><datalist id="id-ths">${themes.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
