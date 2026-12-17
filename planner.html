@@ -2823,7 +2823,7 @@ const ROUTINE = [
     ['You don’t rate yourself: your score sets it (under 40% Nil, under 70% Sub, under 90% At rec, 90%+ with the extras right Over) and the next quiz date, and saves it to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
   ]],
   ['during', 'During a GAMSAT session', 'as you go', [
-    ['Start the Focus timer and pick the section. This is what counts your study hours.', 'Focus timer', 'focus', ''],
+    ['Start the Focus stopwatch when you sit down and pick the section. Press Stop & log when you finish. This is what counts your study hours.', 'Focus timer', 'focus', ''],
     ['<b>Untimed questions:</b> mark each one as you go. Wrong? Try it again with a different approach before moving on.', '', '', ''],
     ['<b>Timed sets and essays/plans:</b> mark as soon as the timer ends, then re-attempt the wrong ones.', '', '', ''],
     ['Stopping partway? Open the task → More options → Mark as started, and note where you\'re up to.', '', '', ''],
@@ -3354,64 +3354,84 @@ function qaGo() {
 }
 
 /* ---- focus timer ---- */
-let F = { dur: 25, left: 25 * 60, running: false, endAt: 0, sec: 'S3', label: '', tick: null };
+let F = { mode: 'watch', dur: 25, left: 25 * 60, running: false, endAt: 0, el: 0, startAt: 0, nagAt: 180, sec: 'S3', label: '', tick: null };
+const fEl = () => Math.max(0, Math.floor(F.el + (F.running && F.mode === 'watch' ? (Date.now() - F.startAt) / 1000 : 0)));
+const fShown = () => F.mode === 'watch' ? fEl() : F.left;
+const fIdle = () => !F.running && (F.mode === 'watch' ? F.el < 1 : F.left === F.dur * 60);
+const hClock = s => s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(Math.floor(s % 60))}` : toClock(s);
 function focusSheet() {
-  const pct = F.left / (F.dur * 60); const C = 2 * Math.PI * 96;
+  const W = F.mode === 'watch', idle = fIdle(), C = 2 * Math.PI * 96;
+  const pct = W ? (fEl() % 3600) / 3600 : F.left / (F.dur * 60);
   openSheet(sheetHead('Focus') + `
-    <div class="chip-row">${[15, 25, 45, 60, 90].map(m => `<button class="fchip ${F.dur === m ? 'on' : ''}" data-act="fDur" data-m="${m}" ${F.running ? 'disabled' : ''}>${m}m</button>`).join('')}</div>
-    <div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="none" stroke="var(--sunk)" stroke-width="10"/><circle id="f-arc" cx="110" cy="110" r="96" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><div class="t"><div><b id="f-time">${toClock(F.left)}</b><div class="lab">${F.running ? 'focus' : 'ready'}</div></div></div></div>
+    <div class="chip-row" style="justify-content:center"><button class="fchip ${W ? 'on' : ''}" data-act="fMode" data-m="watch" ${idle ? '' : 'disabled'}>Stopwatch</button><button class="fchip ${W ? '' : 'on'}" data-act="fMode" data-m="timer" ${idle ? '' : 'disabled'}>Timer</button></div>
+    ${W ? '' : `<div class="chip-row">${[15, 25, 45, 60, 90].map(m => `<button class="fchip ${F.dur === m ? 'on' : ''}" data-act="fDur" data-m="${m}" ${F.running ? 'disabled' : ''}>${m}m</button>`).join('')}</div>`}
+    <div class="ring"><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="none" stroke="var(--sunk)" stroke-width="10"/><circle id="f-arc" cx="110" cy="110" r="96" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><div class="t"><div><b id="f-time">${hClock(fShown())}</b><div class="lab">${F.running ? (W ? 'studying' : 'focus') : idle ? 'ready' : 'paused'}</div></div></div></div>
     <div class="grid2"><div class="field"><span class="lab">Counts towards</span><select class="in" id="f-sec" data-ch="fSec"><option value="S1" ${F.sec === 'S1' ? 'selected' : ''}>GAMSAT S1</option><option value="S2" ${F.sec === 'S2' ? 'selected' : ''}>GAMSAT S2</option><option value="S3" ${F.sec === 'S3' ? 'selected' : ''}>GAMSAT S3</option><option value="" ${!F.sec ? 'selected' : ''}>Other (not counted)</option></select></div>
     <div class="field"><span class="lab">Working on</span><input class="in" id="f-label" value="${esc(F.label)}" placeholder="e.g. Kinematics problems" data-ch="fLabel"></div></div>
-    <div class="row" style="justify-content:center"><button class="btn" data-act="fReset">Reset</button><button class="btn pri" data-act="fToggle" style="min-width:120px">${F.running ? 'Pause' : F.left < F.dur * 60 ? 'Resume' : 'Start'}</button>${F.running || F.left < F.dur * 60 ? `<button class="btn" data-act="fFinish">Finish & log</button>` : ''}</div>
-    <p class="small muted" style="text-align:center">Sessions are logged automatically and add up in your GAMSAT study hours.</p>`);
+    <div class="row" style="justify-content:center"><button class="btn" data-act="fReset">Reset</button><button class="btn pri" data-act="fToggle" style="min-width:120px">${F.running ? 'Pause' : idle ? 'Start' : 'Resume'}</button>${idle ? '' : `<button class="btn" data-act="fFinish">${W ? 'Stop & log' : 'Finish & log'}</button>`}</div>
+    <p class="small muted" style="text-align:center">${W ? 'Press Start when you sit down and Stop &amp; log when you finish. It logs exactly the time that passed (paused time isn\'t counted). After 3 hours it checks you\'re still there.' : 'When time\'s up a popup tells you and the session is logged by itself.'}</p>`);
 }
 const toClock = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 function fTick() {
   if (!F.running) return;
-  F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000));
-  const t = $('#f-time'); if (t) t.textContent = toClock(F.left);
-  const a = $('#f-arc'); if (a) { const C = 2 * Math.PI * 96; a.setAttribute('stroke-dashoffset', C * (1 - F.left / (F.dur * 60))); }
-  const p = $('#fp-t'); if (p) p.textContent = toClock(F.left);
+  const W = F.mode === 'watch';
+  if (!W) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000));
+  const v = fShown(), C = 2 * Math.PI * 96;
+  const t = $('#f-time'); if (t) t.textContent = hClock(v);
+  const a = $('#f-arc'); if (a) a.setAttribute('stroke-dashoffset', C * (1 - (W ? (v % 3600) / 3600 : F.left / (F.dur * 60))));
+  const p = $('#fp-t'); if (p) p.textContent = hClock(v);
+  if (W) { if (v >= F.nagAt * 60) fNag(); return; }
   if (F.left <= 0) fComplete(F.dur, ymd(new Date(F.endAt)), 'live');
 }
-/* alarm: scheduled on the audio clock when you press Start, so it rings on time even if the tab is in the background */
-function fArm() {
-  fDisarm();
-  try {
-    F.ac = F.ac || new (window.AudioContext || window.webkitAudioContext)(); if (F.ac.state === 'suspended') F.ac.resume();
-    const t0 = F.ac.currentTime + Math.max(0, (F.endAt - Date.now()) / 1000), nodes = [];
-    for (let r = 0; r < 8; r++) [523, 659, 784, 1047].forEach((f, i) => { const o = F.ac.createOscillator(), g = F.ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(F.ac.destination); const t = t0 + r * 2.2 + i * .16; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .55); o.start(t); o.stop(t + .6); nodes.push(o); });
-    F.alarm = nodes;
-  } catch (e) { F.alarm = null; }
-}
-function fDisarm() { if (F.alarm) { for (const o of F.alarm) { try { o.stop(); o.disconnect(); } catch (e) {} } } F.alarm = null; }
 function fAskNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) {} }
+function fNotify(title, body) { try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, tag: 'focus-timer' }); } catch (e) {} }
 function fAlert(min, late) {
   const msg = `${fmtMin(Math.round(min))}${F.sec ? ' of ' + F.sec : ''} logged`;
-  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(late ? 'Your study timer finished' : 'Time\'s up! Study timer done', { body: msg + '. Take a short break.', tag: 'focus-timer' }); } catch (e) {}
-  try { navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
-  openSheet(sheetHead(late ? 'Your timer finished while you were away' : 'Time\'s up! ⏰') + `<p><b>${esc(msg)}</b>${late ? ` (ended ${pad(new Date(F.endAt).getHours())}:${pad(new Date(F.endAt).getMinutes())})` : ''}. It\'s in your GAMSAT hours already, nothing to do.</p><p class="small muted">Take a short break, then tick the task if you finished it.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="fAlarmOk" autofocus>OK</button></div>`, { onClose: fDisarm });
+  fNotify(late ? 'Your study timer finished' : 'Time\'s up! Study timer done', msg + '. Take a short break.');
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+  openSheet(sheetHead(late ? 'Your timer finished while you were away' : 'Time\'s up! ⏰') + `<p><b>${esc(msg)}</b>${late ? ` (ended ${pad(new Date(F.endAt).getHours())}:${pad(new Date(F.endAt).getMinutes())})` : ''}. It\'s in your GAMSAT hours already, nothing to do.</p><p class="small muted">Take a short break, then tick the task if you finished it.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="fAlarmOk" autofocus>OK</button></div>`);
+}
+/* stopwatch: a check-in after 3h (then every hour) in case you forgot to stop it */
+function fNag() {
+  const v = fEl(); F.nagAt = Math.floor(v / 3600) * 60 + 60; fSave();
+  fNotify('Still studying?', `Your stopwatch has been running ${fmtMin(Math.floor(v / 60))}.`);
+  fFixSheet(v, true);
+}
+function fFixSheet(v, running) {
+  const m = Math.floor(v / 60);
+  openSheet(sheetHead(running ? 'Still studying? ⏱' : 'That\'s a long session') + `<p>The stopwatch has been running <b>${fmtMin(m)}</b>${F.sec ? ' for ' + F.sec : ''}.</p>
+    <div class="row" style="flex-wrap:wrap">${running ? '<button class="btn pri" data-act="fKeep">Yes, keep going</button>' : ''}<button class="btn ${running ? '' : 'pri'}" data-act="fLogW" data-m="${m}">Log all ${fmtMin(m)}</button></div>
+    <div class="field"><span class="lab">Forgot to stop it? Log what you actually did</span><div class="row"><input type="number" min="1" max="${m}" class="in" id="fw-min" style="width:100px" placeholder="min"><span class="muted small">minutes</span><button class="btn sm" data-act="fLogW">Log this</button></div></div>`);
+}
+function fLogWatch(min) {
+  F.running = false; clearInterval(F.tick); F.el = 0; F.startAt = 0; F.nagAt = 180; fSave();
+  if (min >= 1) { logFocus(today(), Math.round(min), F.sec, F.label); toast(`${fmtMin(Math.round(min))} logged${F.sec ? ' to ' + F.sec : ''}. Nice work.`); chime(); }
+  else toast('Under a minute, nothing logged');
+  closeSheet(); render();
 }
 /* the timer is saved in this browser so a reload or app switch can't lose a session */
 const LSF = 'bloom-planner-focus';
-function fSave() { try { localStorage.setItem(LSF, JSON.stringify({ dur: F.dur, left: F.left, running: F.running, endAt: F.endAt, sec: F.sec, label: F.label })); } catch (e) {} }
+function fSave() { try { localStorage.setItem(LSF, JSON.stringify({ mode: F.mode, dur: F.dur, left: F.left, running: F.running, endAt: F.endAt, el: F.el, startAt: F.startAt, nagAt: F.nagAt, sec: F.sec, label: F.label })); } catch (e) {} }
 function fRestore() {
   let j = null; try { j = JSON.parse(localStorage.getItem(LSF) || 'null'); } catch (e) {}
   if (!j || !j.dur) return;
-  Object.assign(F, { dur: j.dur, left: j.left, running: !!j.running, endAt: j.endAt || 0, sec: j.sec ?? 'S3', label: j.label || '' });
-  if (F.running) { if (F.endAt <= Date.now()) { F.left = 0; fComplete(F.dur, ymd(new Date(F.endAt)), 'late'); return; } clearInterval(F.tick); F.tick = setInterval(fTick, 500); fArm(); fTick(); }
+  const mode = j.mode || (j.running || j.left !== j.dur * 60 ? 'timer' : 'watch');
+  Object.assign(F, { mode, dur: j.dur, left: j.left, running: !!j.running, endAt: j.endAt || 0, el: j.el || 0, startAt: j.startAt || 0, nagAt: j.nagAt || 180, sec: j.sec ?? 'S3', label: j.label || '' });
+  if (F.running) {
+    if (F.mode === 'timer' && F.endAt <= Date.now()) { F.left = 0; fComplete(F.dur, ymd(new Date(F.endAt)), 'late'); return; }
+    clearInterval(F.tick); F.tick = setInterval(fTick, 500); fTick();
+  }
   renderPill();
 }
 function fComplete(min, date, how) {
   F.running = false; clearInterval(F.tick);
-  const armed = !!F.alarm; if (!how) fDisarm();
-  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label); if (!how) toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); if (!armed && how !== 'late') chime(); }
+  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label); if (!how) { toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); chime(); } }
   F.left = F.dur * 60; fSave();
   if (how && min >= 1) { render(); fAlert(min, how === 'late'); return; }
   if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
 }
 function chime() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [523, 659, 784].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + i * .18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.start(t); o.stop(t + .65); }); } catch (e) {} }
-function renderPill() { $('#fpill').innerHTML = F.running || F.left < F.dur * 60 ? `<button class="fpill" data-act="focus">${ICON.timer.replace('<svg', '<svg width="16" height="16"')}<span id="fp-t">${toClock(F.left)}</span>${F.sec ? `<span class="secpill ${F.sec}">${F.sec}</span>` : ''}</button>` : ''; }
+function renderPill() { $('#fpill').innerHTML = !fIdle() ? `<button class="fpill" data-act="focus">${ICON.timer.replace('<svg', '<svg width="16" height="16"')}<span id="fp-t">${hClock(fShown())}</span>${F.sec ? `<span class="secpill ${F.sec}">${F.sec}</span>` : ''}</button>` : ''; }
 
 /* ---- toast ---- */
 function toast(msg, undo) {
@@ -3720,10 +3740,23 @@ const ACT = {
   focus: () => focusSheet(),
   focusSec: el => { F.sec = el.dataset.sec; focusSheet(); },
   fDur: el => { F.dur = +el.dataset.m; F.left = F.dur * 60; fSave(); focusSheet(); },
-  fToggle: () => { if (F.running) { F.running = false; clearInterval(F.tick); fDisarm(); F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); } else { F.running = true; F.endAt = Date.now() + F.left * 1000; clearInterval(F.tick); F.tick = setInterval(fTick, 500); fArm(); fAskNotify(); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} } fSave(); focusSheet(); renderPill(); },
-  fAlarmOk: () => { fDisarm(); closeSheet(); },
-  fReset: () => { F.running = false; clearInterval(F.tick); fDisarm(); F.left = F.dur * 60; fSave(); focusSheet(); renderPill(); },
-  fFinish: () => { if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
+  fMode: el => { if (!fIdle()) return; F.mode = el.dataset.m; fSave(); focusSheet(); },
+  fToggle: () => {
+    const wake = () => { fAskNotify(); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} };
+    if (F.mode === 'watch') { if (F.running) { F.el = fEl(); F.running = false; clearInterval(F.tick); } else { F.startAt = Date.now(); F.running = true; clearInterval(F.tick); F.tick = setInterval(fTick, 500); wake(); } }
+    else if (F.running) { F.running = false; clearInterval(F.tick); F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); }
+    else { F.running = true; F.endAt = Date.now() + F.left * 1000; clearInterval(F.tick); F.tick = setInterval(fTick, 500); wake(); }
+    fSave(); focusSheet(); renderPill(); },
+  fAlarmOk: () => closeSheet(),
+  fKeep: () => closeSheet(),
+  fLogW: el => { const inp = $('#fw-min'); const m = el.dataset.m ? +el.dataset.m : inp ? +inp.value : 0; if (!el.dataset.m && !(m >= 1)) { toast('Type the minutes you studied'); return; } fLogWatch(m); },
+  fReset: () => {
+    if (F.mode === 'watch') { const prev = fEl(); F.running = false; clearInterval(F.tick); F.el = 0; F.nagAt = 180; fSave(); focusSheet(); renderPill();
+      if (prev >= 60) toast(`Stopwatch reset (${fmtMin(Math.floor(prev / 60))} not logged)`, () => { F.el = prev; fSave(); renderPill(); if ($('#f-time')) focusSheet(); }); return; }
+    F.running = false; clearInterval(F.tick); F.left = F.dur * 60; fSave(); focusSheet(); renderPill(); },
+  fFinish: () => {
+    if (F.mode === 'watch') { F.el = fEl(); F.running = false; clearInterval(F.tick); fSave(); renderPill(); if (F.el > 3 * 3600) { fFixSheet(F.el, false); return; } fLogWatch(F.el / 60); return; }
+    if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
   cardMove: el => { const a = S.core.settings.cards, i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; commit('core'); },
