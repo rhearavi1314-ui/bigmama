@@ -187,6 +187,9 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .astart{background:var(--sc);color:#fff;border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px color-mix(in oklch,var(--sc) 40%,transparent)}.astart:hover{filter:brightness(1.07)}
 .aline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}.alab{font-size:14px;font-weight:500;color:var(--ink)}.anum{font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}.anum small{font-size:14px;font-weight:500;color:var(--muted)}
 .abar{height:10px;border-radius:99px;background:color-mix(in oklch,var(--sc) 18%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px;background:var(--sc)}
+.agenda{display:flex;flex-direction:column;gap:8px}.agi{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:stretch}.agt{border:0;background:none;font:inherit;font-family:var(--f-mono);font-size:13px;font-weight:600;color:var(--ink);text-align:right;padding:10px 0;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;gap:1px}.agt small{font-size:11px;font-weight:400;color:var(--muted)}.agt em{font-style:normal;font-size:10px;color:#fff;background:var(--accent);border-radius:99px;padding:1px 6px;margin-top:3px}
+.agb{border-left:4px solid var(--ac);background:color-mix(in oklch,var(--ac) 8%,var(--surface));border-radius:12px;padding:2px 10px;min-width:0}.agb .tasks{margin:0}.agb .task{border:0}.agi.now .agb{box-shadow:0 0 0 2px var(--accent)}.agi.done .agb,.agi.past .agb{opacity:.55}.agi.late .agb{border-left-style:dashed}
+.agblk{border:0;background:none;font:inherit;text-align:left;width:100%;padding:10px 0;cursor:pointer;color:var(--ink)}.seg.sm{flex:none}.seg.sm button{padding:5px 11px;font-size:12.5px;white-space:nowrap;flex:none}
 .anote{font-size:13.5px;font-weight:500;color:var(--ink);opacity:.75}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
 .atypes{list-style:none;margin:0;padding:8px 10px;border-radius:12px;background:color-mix(in oklch,var(--surface) 70%,transparent);display:flex;flex-direction:column;gap:5px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;color:var(--ink)}.atypes small{color:var(--muted);font-weight:400}.adot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sc);margin-right:7px;vertical-align:1px}
 .aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
@@ -584,7 +587,7 @@ const dayKey = date => 'm:' + mkey(date);
 
 let localTimer;
 function saveLocal() { clearTimeout(localTimer); localTimer = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }, 250); }
-function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide })); } catch (e) {} }
+function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide, schedMode: UI.schedMode })); } catch (e) {} }
 function touch(...keys) {
   if (typeof tdSoon === 'function' && S.tasks && S.tasks.list.some(t => t.td)) tdSoon();
   const now = Date.now();
@@ -1131,7 +1134,8 @@ const CARD = {
   },
   schedule(D) {
     /* the drag-and-drop day calendar (Daily view's main card) */
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>${D === today() ? "Today's schedule" : "Schedule"}</h3><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div>${vCalendar([D])}</section>`;
+    const lm = UI.schedMode === 'list';
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>${D === today() ? "Today's schedule" : "Schedule"}</h3><span class="row" style="gap:10px"><span class="seg sm">${[['cal', '🗓 Calendar'], ['list', '☰ List']].map(([k, l]) => `<button class="${(lm ? 'list' : 'cal') === k ? 'on' : ''}" data-act="schedMode" data-v="${k}">${l}</button>`).join('')}</span><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></span></div>${lm ? agendaList(D) : vCalendar([D])}</section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -1178,6 +1182,21 @@ const CARD = {
   },
 };
 /* how a block looks: done (ticked task: grey + crossed out), late (task whose time is over, not ticked: red), past (event that's over: grey) */
+/* Today's schedule, List mode: the day in time order, full-width and readable. Tick, open steps, or tap a block to edit it */
+function agendaList(D) {
+  const bl = blocksOn(D).slice().sort((a, b) => toMin(a.s) - toMin(b.s));
+  const nm = new Date().getHours() * 60 + new Date().getMinutes(), isT = D === today();
+  const secC = k => ['S1', 'S2', 'S3'].includes(k) ? `var(--${k.toLowerCase()})` : k === 'All' ? 'var(--good)' : 'var(--line)';
+  const rows = bl.map(x => { const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const st = blkState(x, D);
+    const now = isT && toMin(x.s) <= nm && toMin(x.e) > nm;
+    const c = secC(tk ? secOf(tk) : x.sec);
+    const body = tk ? `<ul class="tasks">${taskRow(tk, { steps: true })}</ul>` : `<button class="agblk" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}">${x.sec ? secPill(x.sec) + ' ' : ''}<b>${esc(x.t)}</b>${x.rec ? ' <span class="small muted">↻</span>' : ''}</button>`;
+    return `<div class="agi ${st} ${now ? 'now' : ''}" style="--ac:${c}"><button class="agt" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}" title="Change the time">${x.s}<small>${x.e}</small>${now ? '<em>now</em>' : ''}</button><div class="agb">${body}</div></div>`; }).join('');
+  const un = sortTasks(tasksOn(D).filter(t => !t.done && !t.skipped && !taskSlot(t)));
+  return `<div class="agenda">${rows || `<p class="small muted" style="margin:0">Nothing on the schedule yet. Switch to 🗓 Calendar to drag tasks onto times.</p>`}
+    ${un.length ? `<div class="field" style="gap:2px;margin-top:6px"><span class="lab">No time yet · ${un.length}</span><ul class="tasks">${un.map(t => taskRow(t)).join('')}</ul></div>` : ''}
+    <input class="in" placeholder="+ Add a task for this day, e.g. S3 chem 45m" data-enter="addPlan" data-date="${D}"></div>`;
+}
 function blkState(x, d) {
   const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); if (tk && tk.done) return 'done';
   const T = today(), n = new Date(), over = d < T || (d === T && toMin(x.e) <= n.getHours() * 60 + n.getMinutes());
@@ -3773,6 +3792,7 @@ const ACT = {
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
+  schedMode: el => { UI.schedMode = el.dataset.v; saveUI(); render(); },
   trayTog: () => { UI.trayHide = !UI.trayHide; saveUI(); render(); },
   planNav: el => { const d = +el.dataset.d; if (d === 0) UI.planDate = today(); else if (UI.planMode === 'day') UI.planDate = addDays(UI.planDate, d); else if (UI.planMode !== 'month') UI.planDate = addDays(UI.planDate, 7 * d); else { const x = pd(UI.planDate.slice(0, 8) + '01'); x.setMonth(x.getMonth() + d); UI.planDate = ymd(x); } render(); },
   hm: el => { const d = +el.dataset.d; if (d === 0) UI.habitMonth = mkey(today()); else { const x = pd(UI.habitMonth + '-01'); x.setMonth(x.getMonth() + d); UI.habitMonth = mkey(ymd(x)); } render(); },
@@ -4176,7 +4196,7 @@ function startApp(withEx) {
 }
 async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
-  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide }); } catch (e) {}
+  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal' }); } catch (e) {}
   UI.lastSeen = today();
   if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
