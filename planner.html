@@ -186,7 +186,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .good-t{color:var(--good)}
 .bar.thin{height:5px;display:flex}
 .bar.thin i{border-radius:0}
-.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tside .glance{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 .gl{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
 .gl:hover{border-color:var(--faint)}
 .gl b{font-family:var(--f-display);font-weight:400;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums}
@@ -202,7 +202,7 @@ li.subs .task{padding:5px 0;border:0;font-size:14px}
 li.subs .chk{width:17px;height:17px;border-radius:5px}
 li.subs .chk::after{left:5px;top:1px;width:4px;height:9px}
 li.subs .in{padding:6px 10px;font-size:13.5px}
-.cal-wrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:14px;align-items:start}
+.cal-wrap{display:grid;grid-template-columns:185px minmax(0,1fr);gap:14px;align-items:start}.cal-wrap.notray{grid-template-columns:52px minmax(0,1fr)}.tray.slim{padding:6px;align-items:center}.tray.slim .btn{padding:8px 6px;line-height:1.3}
 .tray{position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 32px);overflow:auto}
 .tchips{display:flex;flex-direction:column;gap:6px}
 .tchip{border:1px solid var(--line);border-left:3px solid oklch(var(--dotL) 0.13 var(--h));background:var(--surface);border-radius:9px;padding:7px 9px;font-size:13px;text-align:left;cursor:grab;user-select:none;display:flex;flex-direction:column;gap:2px;flex:none}
@@ -264,7 +264,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .addrow .in{flex:1}
 
 /* timeline */
-.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.qz{display:flex;flex-direction:column;gap:12px}.qzq{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.qzq textarea{resize:vertical}.qzi{display:inline-block;width:1.2em}.qz-right .qzi{color:var(--good)}.qz-half .qzi{color:var(--warn,var(--muted))}.qz-wrong .qzi{color:var(--bad)}.qzwait{animation:qzp 1.6s ease-in-out infinite}@keyframes qzp{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.qzwait{animation:none}}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
+.topduo{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.qz{display:flex;flex-direction:column;gap:12px}.qzq{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-top:1px solid var(--line)}.qzq textarea{resize:vertical}.qzi{display:inline-block;width:1.2em}.qz-right .qzi{color:var(--good)}.qz-half .qzi{color:var(--warn,var(--muted))}.qz-wrong .qzi{color:var(--bad)}.qzwait{animation:qzp 1.6s ease-in-out infinite}@keyframes qzp{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.qzwait{animation:none}}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
 .tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
 .tl .hr{position:absolute;left:-46px;right:0;font-family:var(--f-mono);font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:0;height:0}
@@ -528,7 +528,7 @@ const FONTS = {
   modern: { name: 'Modern', d: "'Bricolage Grotesque', system-ui, sans-serif" },
 };
 const SECS = { S1: 'Reasoning in Humanities & Social Sciences', S2: 'Written Communication', S3: 'Reasoning in Biological & Physical Sciences' };
-const CARDS = { top3: 'Top 3 priorities', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', reflect: 'Reflection' }; /* the GAMSAT card was retired: its Start buttons live in Study aims */
+const CARDS = { top3: 'Top 3 priorities', schedule: 'Daily schedule', habits: 'Habits', checkin: 'Check-in', reflect: 'Reflection' }; /* the GAMSAT card was retired: its Start buttons live in Study aims */
 const REPEATS = { '': 'Does not repeat', daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', fortnightly: 'Every 2 weeks', monthly: 'Every month' };
 const parseEvery = r => { const m = /^every:(\d+):(day|week|month)$/.exec(r || ''); return m ? { n: +m[1], u: m[2] } : null; };
 const repLabel = r => { const c = parseEvery(r); return c ? `Every ${c.n === 1 ? '' : c.n + ' '}${c.u}${c.n === 1 ? '' : 's'}` : (REPEATS[r] || ''); };
@@ -576,7 +576,7 @@ const dayKey = date => 'm:' + mkey(date);
 
 let localTimer;
 function saveLocal() { clearTimeout(localTimer); localTimer = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }, 250); }
-function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab })); } catch (e) {} }
+function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide })); } catch (e) {} }
 function touch(...keys) {
   if (typeof tdSoon === 'function' && S.tasks && S.tasks.list.some(t => t.td)) tdSoon();
   const now = Date.now();
@@ -981,7 +981,7 @@ function applyLook() {
 
 /* ============================== shell ============================== */
 const NAV = [
-  ['Plan', [['today', 'Today'], ['routine', 'My routine'], ['plan', 'Schedule ahead'], ['tasks', 'All tasks']]],
+  ['Plan', [['today', 'Daily view'], ['routine', 'My routine'], ['plan', 'Week view'], ['tasks', 'All tasks']]],
   ['Study', [['gamsat', 'Scaffold'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
@@ -993,7 +993,7 @@ function renderSide() {
     <button class="btn pri" data-act="quick">${ICON.plus} Quick add <kbd style="color:inherit;border-color:currentColor;opacity:.7">${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
     ${NAV.map(([g, items]) => g === 'More' && !(UI.navMore ?? items.some(([v]) => v === UI.view)) ? `<div class="navg"><button class="nav ${items.some(([v]) => v === UI.view) ? 'on' : ''}" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gcontent' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}${g === 'Study' ? `<button class="nav" data-act="focus">${ICON.timer}Focus timer</button>` : ''}${g === 'More' ? `<button class="nav" data-act="navLess">Less ▴</button>` : ''}</div>`).join('')}
     <div class="sync ${syncState}" id="sync"><i></i><span>${syncLabel()}</span></div>`;
-  const tabs = [['today', 'Today'], ['tasks', 'All tasks'], null, ['gamsat', 'Scaffold'], ['more', 'More']];
+  const tabs = [['today', 'Daily view'], ['tasks', 'All tasks'], null, ['gamsat', 'Scaffold'], ['more', 'More']];
   const inMore = !['today', 'tasks', 'gamsat'].includes(UI.view);
   $('#bnav').innerHTML = tabs.map(t => t ? `<button class="${UI.view === t[0] || (t[0] === 'more' && inMore) ? 'on' : ''}" data-act="${t[0] === 'more' ? 'more' : 'go'}" data-v="${t[0]}">${ICON[t[0]]}${t[1]}</button>` : `<button class="plus" data-act="quick" aria-label="Quick add">${ICON.plus}</button>`).join('');
 }
@@ -1048,9 +1048,9 @@ function vToday() {
   const nextMon = addDays(mondayOf(T), 7), gs = S.core.settings.gamsat;
   const planBanner = isT && (wd(T) === 0 || wd(T) === 6) && !(gs.imported && gs.imported[nextMon]) ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>It's the weekend.</b> <span class="muted">Plan next week (from ${fmtShort(nextMon)})${gs.planDoc ? ' from your Game Plan' : ''}.</span></span><button class="btn pri sm" data-act="scaffoldGo">Start weekly Scaffold</button></div>` : '';
   const onCards = S.core.settings.cards.filter(c => c.on), hasS = onCards.some(c => c.id === 'schedule'), hasT = false; /* the old To-do card is now: quick-add in the calendar, Carried over, Retries & drills, and Done at the bottom */ /* time blocks + to-do side by side at the top */
-  const duo = hasS; /* two columns: timeline + tiles + GAMSAT + Top 3 on the left, to-do + everything else on the right */
+  const duo = hasS; /* two columns: the calendar on the left; Study aims, tiles, Top 3, Redo, Carried over, Retries, Review on the right */
   const rest = onCards.filter(c => c.id !== 'schedule' && c.id !== 'todo'), LEFT = ['gamsat', 'top3'];
-  const cards = duo ? '' : rest.map(c => CARD[c.id](D)).join('');
+  const cards = rest.filter(c => !(duo && c.id === 'top3')).map(c => CARD[c.id](D)).join(''); /* habits, check-in, reflection: at the very bottom */
   const odN = isT ? overdue().length : 0, wk = mondayOf(D), gl = goalFor(wk), wm = focusIn(wk, addDays(wk, 6), f => !!f.sec);
   const rq = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const nextBlock = isT ? blocksOn(D).find(b => toMin(b.e) > new Date().getHours() * 60 + new Date().getMinutes()) : null;
@@ -1065,7 +1065,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${dayAims(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '') + CARD.done(D);
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}</div><div class="tside">${dayAims(D)}${glance}${rest.some(c => c.id === 'top3') ? CARD.top3(D) : ''}${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1091,15 +1091,14 @@ const CARD = {
     const T = today(), isT = D === T;
     const od = isT ? bySec(overdue()) : [];
     const lo = D === addDays(T, 1) ? bySec(S.tasks.list.filter(t => !t.done && !t.skipped && t.date && t.date <= T)) : [];
-    if (!od.length && !lo.length) return '';
-    return `<section class="card" id="card-carry"><div class="chead"><h3>Carried over</h3></div>
+    return `<section class="card" id="card-carry"><div class="chead"><h3>Carried over</h3></div>${!od.length && !lo.length ? `<p class="small muted" style="margin:0">${isT ? 'Nothing carried over from earlier days.' : 'Nothing carried over.'}</p>` : ''}
       ${lo.length ? `<div class="carry"><div class="chead"><span class="over">${lo.length} left from today</span><button class="link" data-act="moveTmr">Move all to tomorrow</button></div><ul class="tasks">${lo.map(t => taskRow(t)).join('')}</ul><p class="small muted" style="margin:4px 0 0">Move them here, then drag what you'll do onto tomorrow's calendar. Anything you don't move shows up tomorrow as carried over.</p></div>` : ''}
       ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} from earlier days</span><span class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}</section>`;
   },
   /* Today, right column: only shows when retries or drills are due */
   retries(D) {
-    const ed = D === today() ? errDue(D) : []; if (!ed.length) return '';
-    return `<section class="card" id="card-retries"><div class="chead"><h3>Retries &amp; drills</h3><span class="lab">${ed.length} due</span></div><ul class="tasks">${ed.map(errItem).join('')}</ul></section>`;
+    const ed = D === today() ? errDue(D) : [];
+    return `<section class="card" id="card-retries"><div class="chead"><h3>Retries &amp; drills</h3><span class="lab">${ed.length} due</span></div>${ed.length ? `<ul class="tasks">${ed.map(errItem).join('')}</ul>` : `<p class="small muted" style="margin:0">${D === today() ? 'None due today.' : 'Shows the retries and drills due on the day itself.'}</p>`}</section>`;
   },
   /* bottom of Today: what you've finished */
   done(D) {
@@ -1122,8 +1121,8 @@ const CARD = {
       <div class="addrow"><input class="in" id="todo-add" placeholder="Add a task… try &quot;S3 flashcards 30m #gamsat&quot;" data-enter="addTodo"><button class="btn sm" data-act="addTodo">Add</button></div></section>`;
   },
   schedule(D) {
-    /* the same drag-and-drop day calendar as Schedule ahead → Day, so you can plan without leaving Today */
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div>${vCalendar([D])}</section>`;
+    /* the drag-and-drop day calendar (Daily view's main card) */
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>${D === today() ? "Today's schedule" : "Schedule"}</h3><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div>${vCalendar([D])}</section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -1226,7 +1225,7 @@ function vTasks() {
     body = [[un, 'Not scheduled yet (no time)'], [sc, 'Scheduled (has a time)'], [dn, 'Done']].filter(([l]) => l.length).map(([l, h]) => `<div class="field" style="gap:2px"><span class="lab">${h} · ${l.length}</span>${rows(l, l === sc)}</div>`).join('') || '<p class="empty">Nothing due today.</p>';
   } else if (f === 'unsched') {
     const key = t => t.date || t.due || '', srt = l => sortTasks(l).sort((x, y) => (key(x) || '9').localeCompare(key(y) || '9'));
-    body = `<p class="small muted">Tasks without a time slot yet, by section, then soonest first (by date, or due date if there's no date; no date last). Drag them onto the calendar in Schedule ahead to give them a time.</p>` + ['S1', 'S2', 'S3', 'All', ''].map(k => [k, list.filter(t => secOf(t) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${srt(l).map(t => taskRow(t, { steps: true, date: true })).join('')}</ul></div>`).join('') || '<p class="empty">Everything has a time slot.</p>';
+    body = `<p class="small muted">Tasks without a time slot yet, by section, then soonest first (by date, or due date if there's no date; no date last). Drag them onto the calendar in Daily view or Week view to give them a time.</p>` + ['S1', 'S2', 'S3', 'All', ''].map(k => [k, list.filter(t => secOf(t) === k)]).filter(([, l]) => l.length).map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${srt(l).map(t => taskRow(t, { steps: true, date: true })).join('')}</ul></div>`).join('') || '<p class="empty">Everything has a time slot.</p>';
   } else if (f === 'someday') {
     const L = bySec(list); const groupsS = ['S1', 'S2', 'S3', 'All', ''].map(k => [k, L.filter(t => secOf(t) === k)]).filter(([, l]) => l.length);
     body = groupsS.map(([k, l]) => `<div class="field" style="gap:2px"><span class="lab">${k ? `${secPill(k)} ${SECS[k] || 'All sections'}` : 'No section'} · ${l.length}</span><ul class="tasks">${l.map(t => taskRow(t, { steps: true })).join('')}</ul></div>`).join('') || '<p class="empty">No undated tasks.</p>';
@@ -1258,6 +1257,7 @@ function top3Card(P) {
   return `<div class="card flat top3" style="padding:12px 16px;gap:6px"><div class="chead" style="margin:0"><h3 style="font-size:17px">Top 3 this week</h3><button class="link" data-act="openRefl" data-date="${prev}">${txt ? 'Edit' : 'Write them'}</button></div>${txt ? (items.length > 1 ? `<ol class="small" style="margin:0;padding-left:20px">${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="small" style="margin:0">${esc(txt)}</p>`) : `<p class="small muted" style="margin:0">Type them in the Scaffold step “Copy your top 3 here”, or tap Write them.</p>`}</div>`;
 }
 function vPlan() {
+  if (UI.planMode === 'day') UI.planMode = 'week'; /* Day mode retired: Daily view does that */
   const P = UI.planDate, T = today();
   let body, title;
   if (UI.planMode === 'day' || UI.planMode === 'week') {
@@ -1288,7 +1288,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['day', 'Day'], ['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
+  return header('Plan it once, it lands on the day', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
@@ -1317,17 +1317,19 @@ function vCalendar(days) {
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
+  const grid = `<div class="cal" id="cal"><div class="cal-grid" style="--cols:${days.length};--minc:${days.length === 1 ? 200 : 84}px">
+      <div class="cal-h gut"></div>${days.map(d => `<button class="cal-h ${d === T ? 'today' : ''}" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b> <span class="lab">${DOW[wd(d)]}</span>${(day(d).events || []).map(e => `<span class="ev" style="display:block;margin-top:3px">${esc(e.t)}</span>`).join('')}${S.core.projects.filter(p => p.due === d && !p.done).map(p => `<span class="due" style="display:block">Due: ${esc(p.title)}</span>`).join('')}</button>`).join('')}
+      <div class="gut" style="height:${H}px">${Array.from({ length: b - a + 1 }, (_, i) => `<span style="top:${i * CAL_PX}px">${pad(a + i)}:00</span>`).join('')}</div>${days.map(col).join('')}
+    </div></div>`;
+  if (UI.trayHide) return `<div class="cal-wrap notray"><aside class="tray slim"><button class="btn sm soft" data-act="trayTog" title="Show tasks not scheduled yet" aria-label="Show tasks not scheduled yet">☰<br>${tray.length}</button></aside>${grid}</div>`;
   return `<div class="cal-wrap">
-    <aside class="tray"><div class="chead"><b>Not scheduled yet</b><span class="small muted">${tray.length}</span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
+    <aside class="tray"><div class="chead"><b>To schedule</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
       <div class="chip-row">${[['range', days.length === 1 ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
       <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar">${secPill(t.sec)} ${esc(t.title)}<small>${t.date && t.date < T ? `<span class="over">from ${fmtShort(t.date)}</span> · ` : t.date && days.length > 1 ? fmt(t.date, { weekday: 'short' }) + ' · ' : ''}${fmtMin(taskEst(t) || 60)}</small></button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
       ${(() => { const sc = S.tasks.list.filter(t => !t.done && sched.has(t.id) && t.date >= days[0] && t.date <= days[days.length - 1]).sort((x, y) => (sched.get(x.id).date + sched.get(x.id).s) < (sched.get(y.id).date + sched.get(y.id).s) ? -1 : 1);
         return sc.length ? `<details class="small"><summary class="muted" style="cursor:pointer">✓ Scheduled · ${sc.length}</summary><ul style="margin:4px 0;padding-left:16px">${sc.map(t => `<li><b>${days.length > 1 ? fmt(sched.get(t.id).date, { weekday: 'short' }) + ' ' : ''}${sched.get(t.id).s}</b> ${esc(t.title)}</li>`).join('')}</ul></details>` : ''; })()}
       <p class="small muted">${picked ? `<b>Now tap a time</b> on the calendar to place “${esc(picked.title.slice(0, 40))}”. <button class="link" data-act="pick" data-id="${picked.id}">Cancel</button>` : 'Drag a task onto a time. On a phone: tap a task, then tap a time. Tap an empty slot to add a block.'}</p></aside>
-    <div class="cal" id="cal"><div class="cal-grid" style="--cols:${days.length};--minc:${days.length === 1 ? 200 : 84}px">
-      <div class="cal-h gut"></div>${days.map(d => `<button class="cal-h ${d === T ? 'today' : ''}" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b> <span class="lab">${DOW[wd(d)]}</span>${(day(d).events || []).map(e => `<span class="ev" style="display:block;margin-top:3px">${esc(e.t)}</span>`).join('')}${S.core.projects.filter(p => p.due === d && !p.done).map(p => `<span class="due" style="display:block">Due: ${esc(p.title)}</span>`).join('')}</button>`).join('')}
-      <div class="gut" style="height:${H}px">${Array.from({ length: b - a + 1 }, (_, i) => `<span style="top:${i * CAL_PX}px">${pad(a + i)}:00</span>`).join('')}</div>${days.map(col).join('')}
-    </div></div></div>`;
+    ${grid}</div>`;
 }
 function scheduleTask(id, date, min) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
@@ -1556,7 +1558,7 @@ function vWellness() {
     return `<section class="card flat"><div class="chead"><h3>${label}</h3><span class="lab">last 30 days</span></div><div class="row" style="align-items:baseline;gap:10px"><span class="big" style="font-size:42px">${avg == null ? '–' : fmtv(avg)}</span><span class="small muted">average${delta != null ? ` · ${delta >= 0 ? '▲' : '▼'} ${fmtv(Math.abs(delta))} vs the 30 days before` : ''}</span></div>
       <svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="height:80px" role="img" aria-label="${label} over 30 days">${bars}</svg><div class="row small faint" style="justify-content:space-between"><span>${fmtShort(days[0])}</span><span>${got.length}/30 days logged</span><span>Today</span></div></section>`;
   };
-  return header('How you are actually doing', 'Wellness', '<span>A day you did not log is a gap, never a zero. Log from the Check-in card on Today.</span>', `<button class="btn" data-act="go" data-v="today">Check in now</button>`) +
+  return header('How you are actually doing', 'Wellness', '<span>A day you did not log is a gap, never a zero. Log from the Check-in card on Daily view.</span>', `<button class="btn" data-act="go" data-v="today">Check in now</button>`) +
     `<div class="sec-grid">${metric('mood', 'Mood', 5, v => MOODS[Math.round(v) - 1] || v.toFixed(1), 350)}${metric('energy', 'Energy', 5, v => v.toFixed(1) + '/5', 60)}${metric('sleep', 'Sleep', 11, v => v.toFixed(1) + 'h', 260)}${metric('water', 'Water', Math.max(8, S.core.settings.water), v => v.toFixed(1), 230)}</div>`;
 }
 
@@ -1898,7 +1900,7 @@ function contentTracker() {
       `<p class="empty">No ${sec || ''} topics yet.</p>`;
     if (!S.core.settings.gamsat.wbLoaded) body = `<div class="carry" style="background:var(--accent-soft)"><span class="small"><b>Load the syllabus from your Notion workbooks:</b> the 40-concept S3 Literacy Syllabus and 9-skill Maths Syllabus (with frequency, depth and mode of assessment), the S1 thinking skills and stem types, and the S2 essay rubric.</span><button class="btn sm pri" style="align-self:flex-start" data-act="loadWorkbook">Load my workbook syllabus</button></div>` + body;
   } else if (view === 'queue') {
-    body = `<p class="small muted">Topics due for review, most urgent first (content gaps from wrong answers, then overdue ones). These also show in Review today on Today, with a Quiz me button. Rate a topic to set its next review.</p>
+    body = `<p class="small muted">Topics due for review, most urgent first (content gaps from wrong answers, then overdue ones). These also show in Review today on Daily view, with a Quiz me button. Rate a topic to set its next review.</p>
       <ul class="tasks">${queue.map(tp => { const last = S.core.mistakes.filter(m => m.topicId === tp.id).sort((a, b) => a.date < b.date ? 1 : -1)[0];
         return `<li class="task"><span class="dot" style="--h:${tp.gap ? 25 : 70};margin-top:6px"></span><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${secPill(tp.sec)} ${esc(tp.name)}</span><span class="tmeta"><span>${esc(topicArea(tp))}</span>${meta(tp)}${missBadge(tp)}${tp.gap ? `<span class="over">content gap${last ? ` · ${esc(last.src || fmtShort(last.date))}` : ''}</span>` : '<span>spaced review due</span>'}</span></button>${confBtns(tp)}</li>`; }).join('') || '<li class="empty">Nothing due for review. A topic shows up here (and in Review today) once you\'ve rated it and its review date comes round.</li>'}</ul>`;
   } else {
@@ -2035,7 +2037,7 @@ const SCAF = [
   ['blocks', 'Decide which section each session is for', 'Open the week calendar here, tap the time of each Todoist study session, and pick S1, S2 or S3 for it. Doing two sections in one session (say 1h S1, then 1h S3)? Add two, one after the other. Keep going until the hours below match your goals.', 'Then back here'],
   ['reviews', 'Add your review sessions', 'The hard-skills (S1, S3) and past essays/plans (S2) you picked from your analysis in Notion. One 45m task each. Drag them onto a session after.', 'Then back here'],
   ['place', 'Put your tasks on days and times', 'Drag each task into a session for its section. Use the task-type hours above to choose what goes where. Anything marked “behind last week” gets placed first.', 'Then back here'],
-  ['top3', 'Copy your top 3 here', 'The goals that most need your focus this week, from your goals check-in. One per line. They show at the top of Schedule ahead.', 'Then back here'],
+  ['top3', 'Copy your top 3 here', 'The goals that most need your focus this week, from your goals check-in. One per line. They show on Daily view and Week view.', 'Then back here'],
   ['queue', 'Plan your re-reviews', 'Don\'t do them now. Just make sure there\'s time for them this week.', 'Planner extras'],
   ['dates', 'Check dates coming up', 'Registration, tests, deadlines.', 'Planner extras'],
 ];
@@ -2105,7 +2107,7 @@ function mockCreate() {
     if (type === 's2') { add(`Self-mark both essays against the rubric${tag}`, 1, 45, 'S2'); add('Log essays + add useful ideas to your ideas bank', 1, 15, 'S2'); }
     touch('tasks');
   }
-  closeSheet(); UI.view = 'plan'; UI.planMode = 'day'; UI.planDate = d; render(); toast('Mock day added');
+  closeSheet(); UI.view = 'today'; UI.date = d; render(); toast('Mock day added');
 }
 /* ---- S2 ideas bank ---- */
 function ideasCard() {
@@ -2557,7 +2559,7 @@ try { if (window.claude && window.claude.use) window.claude.use('sample').then(s
 const canQuiz = tp => tp.sec === 'S3' && QZ.avail !== false;
 function reviewDue() { return S.core.topics.filter(tp => tp.status !== 'todo' && ['gap', 'due'].includes(topicState(tp))).sort((a, b) => (b.gap ? 1 : 0) - (a.gap ? 1 : 0) || (b.misses || 0) - (a.misses || 0) || (topicDue(a) < topicDue(b) ? -1 : 1)); }
 function reviewCard() {
-  const due = reviewDue(); if (!due.length) return '';
+  const due = reviewDue(); if (!due.length) return `<section class="card" id="card-review"><div class="chead"><h3>Review today</h3><button class="link small" data-act="goContent">All topics</button></div><p class="small muted" style="margin:0">No topics due for review today.</p></section>`;
   const show = UI.rvMore ? due : due.slice(0, 3);
   const row = tp => `<div class="rdq"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${secPill(tp.sec)} <b>${esc(tp.name)}</b>${tp.num ? ` <span class="small muted">#${esc(tp.sec === 'S3' ? numKey(tp.num) : String(tp.num))}</span>` : ''}</span>
       ${canQuiz(tp) ? `<button class="btn sm pri" data-act="qzStart" data-id="${tp.id}">Quiz me</button>` : ''}</div>
@@ -2968,18 +2970,18 @@ async function tdPull() {
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
   ['morning', 'Every morning', '5 min', 'day', [
-    ['Look at today\'s time blocks and to-do at the top of Today.', 'Today', 'go', 'today'],
+    ['Look at today\'s time blocks and Study aims at the top of Daily view.', 'Daily view', 'go', 'today'],
     ['Anything overdue? It\'s at the top of All tasks → Scheduled. Move it to today or give it a new date.', 'All tasks', 'go', 'tasks'],
     ['Then start your first study session with the warm-up below (steps 2 and 3).', '', '', ''],
   ]],
   ['review', 'Start of your first session: review due topics', 'S3 · about 5 min per topic', 'day', [
-    ['Open <b>Review today</b> on Today. It lists the topics due (most urgent first) and a “Review N topics” to-do reminds you. Nothing to track yourself: the next date is set for you (Nil 1 day, Sub 4, At rec 14, Over 30 days).', 'Today', 'go', 'today'],
+    ['Open <b>Review today</b> on Daily view. It lists the topics due (most urgent first) and a “Review N topics” to-do reminds you. Nothing to track yourself: the next date is set for you (Nil 1 day, Sub 4, At rec 14, Over 30 days).', 'Daily view', 'go', 'today'],
     ['Tap <b>Quiz me</b>. Answer from memory, no notes. A word or a sentence is enough; leave blanks if you don\'t know.', '', '', ''],
     ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
     ['You don’t rate yourself: your score sets it (under 40% Nil, under 70% Sub, under 90% At rec, 90%+ with the extras right Over) and the next quiz date, and saves it to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
   ]],
   ['redo', 'Then: redo wrong questions', 'S1 + S3 · about 15 min', 'day', [
-    ['You don\'t pick them. <b>Redo today</b> (on Today, left column above Top 3) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Today', 'go', 'today'],
+    ['You don\'t pick them. <b>Redo today</b> (on Daily view, next to the calendar, under Top 3) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Daily view', 'go', 'today'],
     ['Tap the Q# to open its Notion row. Don\'t read your notes yet. Find the question in the resource and redo it untimed, using your framework.', '', '', ''],
     ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
     ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
@@ -3001,12 +3003,12 @@ const ROUTINE = [
   ]],
   ['night', 'Every night', '5–10 min', 'day', [
     ['Log any study you didn\'t time (Results tracker → + Log time studied without the timer).', 'Results tracker', 'go', 'gpractice'],
-    ['Tap 🌙 Plan tomorrow on Today. It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Today', 'go', 'today'],
+    ['Tap 🌙 Plan tomorrow on Daily view. It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Daily view', 'go', 'today'],
     ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section in <b>study aims</b> at the top shows ✓ planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
-    ['<i>Optional, 1 min:</i> fill the Reflection card at the bottom of Today (a win, what got in the way). It\'s a personal journal, not part of your GAMSAT marking: session reflections go in Notion (step 5) and the weekly one on Sunday. Skim these on Sunday to spot what keeps getting in the way.', 'Today', 'go', 'today'],
+    ['<i>Optional, 1 min:</i> fill the Reflection card at the bottom of Daily view (a win, what got in the way). It\'s a personal journal, not part of your GAMSAT marking: session reflections go in Notion (step 5) and the weekly one on Sunday. Skim these on Sunday to spot what keeps getting in the way.', 'Daily view', 'go', 'today'],
   ]],
   ['sunday', 'Every Sunday', '45–60 min · Weekly Scaffold', 'some', [
-    ['A <b>Weekly Scaffold</b> to-do lands on Today every Sunday. Give it a time.', 'Today', 'go', 'today'],
+    ['A <b>Weekly Scaffold</b> to-do lands on Daily view every Sunday. Give it a time.', 'Daily view', 'go', 'today'],
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
     ['<b>Planner:</b> open the Scaffold page and work down “Then back here”: section hours, task-type hours, pull in tasks, study sessions in Todoist, a section for each session, review sessions, tasks onto days and times, your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
@@ -3428,8 +3430,8 @@ function blockSheet(date, id, rec, at) {
   if (!b) return;
   const recDays = rec ? b.days : [];
   const lt = b.taskId ? S.tasks.list.find(t => t.id === b.taskId) : null;
-  openSheet(sheetHead(isNew ? 'Block time' : rec ? 'Repeating block' : 'Time block') + `
-    ${lt ? `<div class="row" style="justify-content:space-between;background:var(--sunk);border-radius:12px;padding:10px 12px"><span class="small">${lt.done ? '✓ Done' : 'Not done yet'}</span><button class="btn ${lt.done ? '' : 'pri'}" data-act="blkDone" data-tid="${lt.id}">${lt.done ? 'Undo done' : '✓ Mark done'}</button></div>${lt.subs.length ? `<div class="field" style="gap:2px"><span class="lab" id="bk-stc">Steps · ${lt.subs.filter(x => x.done).length}/${lt.subs.length} done</span><ul class="tasks"><li class="subs"><ul>${lt.subs.map(x => `<li class="task ${x.done ? 'done' : ''}"><button class="chk" data-act="blkSub" data-tid="${lt.id}" data-s="${x.id}" data-bid="${id}" data-date="${date}" data-rec="${rec ? 1 : ''}" aria-label="${x.done ? 'Mark step not done' : 'Mark step done'}"></button><span class="tmain"><span class="ttitle">${esc(x.t)}</span>${x.est ? `<span class="tmeta"><span>${fmtMin(x.est)}</span></span>` : ''}</span></li>`).join('')}</ul></li></ul></div>` : ''}` : ''}
+  openSheet(sheetHead(isNew ? 'Block time' : rec ? 'Repeating block' : lt ? 'Scheduled task' : 'Time block') + `
+    ${lt ? `<div class="row" style="justify-content:space-between;background:var(--sunk);border-radius:12px;padding:10px 12px"><span class="small">${lt.done ? '✓ Done' : 'Not done yet'} · <button class="link" data-act="edit" data-id="${lt.id}">Open full task</button></span><button class="btn ${lt.done ? '' : 'pri'}" data-act="blkDone" data-tid="${lt.id}">${lt.done ? 'Undo done' : '✓ Mark done'}</button></div>${lt.subs.length ? `<div class="field" style="gap:2px"><span class="lab" id="bk-stc">Steps · ${lt.subs.filter(x => x.done).length}/${lt.subs.length} done</span><ul class="tasks"><li class="subs"><ul>${lt.subs.map(x => `<li class="task ${x.done ? 'done' : ''}"><button class="chk" data-act="blkSub" data-tid="${lt.id}" data-s="${x.id}" data-bid="${id}" data-date="${date}" data-rec="${rec ? 1 : ''}" aria-label="${x.done ? 'Mark step not done' : 'Mark step done'}"></button><span class="tmain"><span class="ttitle">${esc(x.t)}</span>${x.est ? `<span class="tmeta"><span>${fmtMin(x.est)}</span></span>` : ''}</span></li>`).join('')}</ul></li></ul></div>` : ''}` : ''}
     <input class="in" id="bk-t" style="font-size:17px" value="${esc(b.t)}" placeholder="What's this time for?" autofocus>
     <div class="grid2"><div class="field"><span class="lab">From</span><input type="time" class="in" id="bk-s" value="${b.s}"></div><div class="field"><span class="lab">To</span><input type="time" class="in" id="bk-e" value="${b.e}"></div>
     <div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div><div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
@@ -3514,7 +3516,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Schedule ahead'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week view'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
@@ -3718,6 +3720,7 @@ const ACT = {
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
+  trayTog: () => { UI.trayHide = !UI.trayHide; saveUI(); render(); },
   planNav: el => { const d = +el.dataset.d; if (d === 0) UI.planDate = today(); else if (UI.planMode === 'day') UI.planDate = addDays(UI.planDate, d); else if (UI.planMode !== 'month') UI.planDate = addDays(UI.planDate, 7 * d); else { const x = pd(UI.planDate.slice(0, 8) + '01'); x.setMonth(x.getMonth() + d); UI.planDate = ymd(x); } render(); },
   hm: el => { const d = +el.dataset.d; if (d === 0) UI.habitMonth = mkey(today()); else { const x = pd(UI.habitMonth + '-01'); x.setMonth(x.getMonth() + d); UI.habitMonth = mkey(ymd(x)); } render(); },
   habit: el => toggleHabit(el.dataset.id, el.dataset.date),
@@ -3803,7 +3806,7 @@ const ACT = {
   goTasks: el => { UI.view = 'tasks'; UI.taskFilter = el.dataset.f; saveUI(); render(); window.scrollTo(0, 0); },
   goContent: el => { UI.fromScaf = !!(el && el.dataset && el.dataset.scaf); UI.view = 'gamsat'; UI.gTab = 'content'; UI.topicView = 'queue'; UI.topicSec = ''; saveUI(); render(); window.scrollTo(0, 0); },
   scrollTo: el => { const c = document.getElementById('card-' + el.dataset.to); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.animate([{ boxShadow: '0 0 0 3px var(--accent)' }, { boxShadow: '0 0 0 0 transparent' }], { duration: 1200 }); } },
-  calDay: el => { UI.view = 'plan'; UI.planMode = 'day'; UI.planDate = el.dataset.date; saveUI(); render(); window.scrollTo(0, 0); },
+  calDay: el => { UI.view = 'today'; UI.date = el.dataset.date; saveUI(); render(); window.scrollTo(0, 0); },
   subOpen: el => { UI.openSubs = UI.openSubs || {}; UI.openSubs[el.dataset.id] = !UI.openSubs[el.dataset.id]; render(); const n = document.getElementById('sa-' + el.dataset.id); if (n && !S.tasks.list.find(t => t.id === el.dataset.id).subs.length) n.focus(); },
   subTick: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const s = t.subs.find(x => x.id === el.dataset.s); s.done = !s.done; syncTaskFrom(t, s); commit('tasks'); if (s.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tick the task off too?', null); },
   subRm: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); t.subs = t.subs.filter(x => x.id !== el.dataset.s); commit('tasks'); },
@@ -4120,7 +4123,7 @@ function startApp(withEx) {
 }
 async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
-  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week' }); } catch (e) {}
+  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide }); } catch (e) {}
   UI.lastSeen = today();
   if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
