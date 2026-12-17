@@ -181,12 +181,14 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .cnt{font-family:var(--f-mono);font-size:11px;background:var(--bad-soft);color:var(--bad);border-radius:20px;padding:1px 7px}
 .cnt.acc{background:var(--accent-soft);color:var(--accent-ink)}
 .aims{gap:12px}.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.atile{background:color-mix(in oklch,var(--sc) 9%,var(--surface));border:1px solid color-mix(in oklch,var(--sc) 28%,transparent);border-top:4px solid var(--sc);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
-.ahead{display:flex;align-items:center;gap:7px;margin-bottom:2px}.ahead b{font-size:15px;flex:1;color:color-mix(in oklch,var(--sc) 70%,var(--ink))}.ahead .secpill{font-size:12px;padding:2px 7px}
-.aline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}.alab{font-size:13px;color:var(--muted)}.anum{font-size:16px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.anum small{font-size:13px;font-weight:400;color:var(--muted)}
-.abar{height:7px;border-radius:99px;background:color-mix(in oklch,var(--sc) 16%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px}
-.anote{font-size:12.5px;color:var(--muted)}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
-.atypes{list-style:none;margin:6px 0 0;padding:8px 0 0;border-top:1px dashed color-mix(in oklch,var(--sc) 30%,transparent);display:flex;flex-direction:column;gap:3px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.atypes small{color:var(--muted)}
+.atile{background:color-mix(in oklch,var(--sc) 10%,var(--surface));border:1.5px solid color-mix(in oklch,var(--sc) 35%,transparent);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 0 color-mix(in oklch,var(--sc) 25%,transparent)}
+.ahead{display:flex;align-items:center;gap:10px;margin-bottom:4px}.aico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in oklch,var(--sc) 22%,var(--surface))}
+.atitle{display:flex;flex-direction:column;flex:1;line-height:1.15}.atitle b{font-size:17px;font-weight:700;color:var(--sc)}.atitle small{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--sc);opacity:.8}
+.astart{background:var(--sc);color:#fff;border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px color-mix(in oklch,var(--sc) 40%,transparent)}.astart:hover{filter:brightness(1.07)}
+.aline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}.alab{font-size:14px;font-weight:500;color:var(--ink)}.anum{font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}.anum small{font-size:14px;font-weight:500;color:var(--muted)}
+.abar{height:10px;border-radius:99px;background:color-mix(in oklch,var(--sc) 18%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px;background:var(--sc)}
+.anote{font-size:13.5px;font-weight:500;color:var(--ink);opacity:.75}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
+.atypes{list-style:none;margin:0;padding:8px 10px;border-radius:12px;background:color-mix(in oklch,var(--surface) 70%,transparent);display:flex;flex-direction:column;gap:5px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;color:var(--ink)}.atypes small{color:var(--muted);font-weight:400}.adot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sc);margin-right:7px;vertical-align:1px}
 .aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
 .aim{display:flex;flex-direction:column;gap:5px;min-width:0}
 .good-t{color:var(--good)}
@@ -1773,7 +1775,7 @@ function followBox(ws, label) {
   if (!ks.length) return `<p class="small muted" style="margin:0"><b>Follow-through ${label}:</b> nothing to compare yet. It fills in after a day with tasks in the calendar is over.</p>`;
   const tot = ks.reduce((a, k) => [a[0] + F[k].pl, a[1] + F[k].dn], [0, 0]), tp = Math.round(tot[1] / tot[0] * 100);
   const verdict = tp < 70 ? `You're planning a lot more than you get through. Plan closer to what you actually do (about ${fmtMin(Math.round(tot[1] / Math.max(1, Math.max(...ks.map(k => F[k].days)))))} a day) and add more only once you hit it.` : tp < 90 ? 'A bit over-planned. Trim the plan slightly or protect the time you set.' : tp <= 115 ? 'Your plans match what you actually do. 👍' : 'You do more than you plan. You can safely plan a bit more.';
-  return `<div class="afollow"><span style="font-size:14.5px"><b>Follow-through ${label}</b> <span class="muted" style="font-size:13px">· did / planned</span></span>
+  return `<div class="afollow"><span style="font-size:15px">📊 <b>Follow-through ${label}</b> <span class="muted" style="font-size:13px">· did / planned</span></span>
     <div class="row" style="gap:14px;flex-wrap:wrap">${ks.map(k => { const p = Math.round(F[k].dn / F[k].pl * 100); return `<span class="small" style="white-space:nowrap">${secPill(k)} ${fmtMin(F[k].dn)}<span class="muted"> / ${fmtMin(F[k].pl)}</span> <b class="${pctCls(p)}">${p}%</b></span>`; }).join('')}</div>
     <span style="font-size:13.5px">${verdict}</span></div>`;
 }
@@ -1790,19 +1792,19 @@ function dayAims(D) {
   const tileFor = k => {
     const tg = dt[k] || 0, mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
     const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+G[k] || 0) * 60), c = `var(--${k.toLowerCase()})`;
-    const bar = (got, of) => of ? `<div class="abar"><i style="width:${Math.min(100, got / of * 100)}%;background:${c}"></i></div>` : '';
+    const bar = (got, of) => `<div class="abar"><i style="width:${of ? Math.min(100, got / of * 100) : 0}%"></i></div>`;
     let dayLine;
     if (dayClosed(D)) { const cp = calPlanned(D, k), dd = loggedOn(D, k), pc = cp ? Math.round(dd / cp * 100) : null;
-      dayLine = `<div class="aline"><span class="alab">${dn} · did / planned</span><span class="anum">${fmtMin(dd)}<small> / ${fmtMin(cp)}</small>${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}</span></div>${bar(dd, cp)}<span class="anote">aim was ${fmtMin(tg)}</span>`; }
-    else dayLine = `<div class="aline"><span class="alab">${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? 'no aim today' : pl + 15 >= tg ? '✓ all planned' : fmtMin(tg - pl) + ' left to plan'}</span>`;
+      dayLine = `<div class="aline"><span class="alab">☀️ ${dn} · did / planned</span><span class="anum">${fmtMin(dd)}<small> / ${fmtMin(cp)}</small>${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}</span></div>${bar(dd, cp)}<span class="anote">🎯 aim was ${fmtMin(tg)}</span>`; }
+    else dayLine = `<div class="aline"><span class="alab">☀️ ${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? '🌿 rest from this one today' : pl + 15 >= tg ? '✨ all planned!' : '⏳ ' + fmtMin(tg - pl) + ' left to plan'}</span>`;
     const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 };
-      return `<li><span>${esc(r.name)}</span><span class="${x.done >= r.min ? 'good-t' : ''}">${fmtMin(x.done)}<small> / ${fmtMin(r.min)}</small></span></li>`; }).join('');
-    return `<div class="atile" style="--sc:${c}"><div class="ahead">${secPill(k)} <b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b>${D === today() ? `<button class="link small" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
+      return `<li><span><i class="adot"></i>${esc(r.name)}</span><span>${x.done >= r.min ? '✅ ' : ''}${fmtMin(x.done)}<small> / ${fmtMin(r.min)}</small></span></li>`; }).join('');
+    return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${{ S1: '📚', S2: '✍️', S3: '🧪' }[k]}</span><span class="atitle"><b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b><small>${k}</small></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
       ${dayLine}
-      <div class="aline"><span class="alab">This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
-      ${types ? `<ul class="atypes">${types}</ul>` : ''}</div>`;
+      <div class="aline"><span class="alab">📅 This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
+      ${types ? `<span class="alab" style="margin-top:6px">🧩 Task types</span><ul class="atypes">${types}</ul>` : ''}</div>`;
   };
-  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:19px;margin:0">Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
+  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px;margin:0">🎯 Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
     ${followBox(ws, D >= mondayOf(today()) ? 'this week' : 'that week')}</div>`;
 }
@@ -2634,13 +2636,14 @@ function scaffoldTaskSync() {
   if (!has) { const pc = cats().find(c => c.id === 'planning'); S.tasks.list.push(newTask({ title: 'Weekly Scaffold', date: T, sec: 'All', cat: pc ? pc.id : '', est: 60, auto: 'scaffold', notes: 'Do the Weekly Scaffold in Notion, then enter your hours and plan the week here. Tap “Open the Scaffold checklist” in this task.' })); touch('tasks'); }
   touch('core');
 }
-/* one to-do every evening: the night shutdown (log, close today, plan tomorrow). Ticks itself once you tap 🌙 Plan tomorrow; yesterday's unticked one is cleared away (planner-only tasks, never Todoist ones) */
+/* one to-do every evening: nightly prep (log, close today, plan tomorrow). Ticks itself once you tap 🌙 Plan tomorrow; yesterday's unticked one is cleared away (planner-only tasks, never Todoist ones) */
 function shutdownTaskSync() {
   if (!S.tasks || !S.core || S.core.settings.shutdownTask === false) return;
   const T = today(), L = S.tasks.list; let ch = false;
   for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (t.auto === 'shutdown' && t.date < T && !t.done && !t.td) { L.splice(i, 1); ch = true; } }
   let t = L.find(x => x.auto === 'shutdown' && x.date === T);
-  if (!t) { const pc = cats().find(c => c.id === 'planning'); t = newTask({ title: '🌙 Night shutdown: close today & plan tomorrow', date: T, cat: pc ? pc.id : '', est: 15, mtype: '-', auto: 'shutdown', notes: 'Log any study you didn\'t time, then tap 🌙 Plan tomorrow: it closes today, shows how much of today\'s plan you actually did, and rebalances tomorrow.' }); L.push(t); ch = true; }
+  if (t && /night shutdown/i.test(t.title)) { t.title = t.title.replace(/night shutdown/i, 'Nightly prep'); ch = true; }
+  if (!t) { const pc = cats().find(c => c.id === 'planning'); t = newTask({ title: '🌙 Nightly prep: close today & plan tomorrow', date: T, cat: pc ? pc.id : '', est: 15, mtype: '-', auto: 'shutdown', notes: 'Log any study you didn\'t time, then tap 🌙 Plan tomorrow: it closes today, shows how much of today\'s plan you actually did, and rebalances tomorrow.' }); L.push(t); ch = true; }
   if (S.core.settings.gamsat.dayDone === T && !t.done) { t.done = true; t.doneAt = Date.now(); ch = true; }
   if (ch) touch('tasks');
 }
@@ -3048,7 +3051,7 @@ const ROUTINE = [
     ['Studied a new content topic? Tick it in the Content tracker. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
   ]],
   ['night', 'Every night', '5–10 min', 'day', [
-    ['A <b>🌙 Night shutdown</b> to-do lands on Daily view every day, so you don\'t forget this. It ticks itself when you finish step 3.', '', '', ''],
+    ['A <b>🌙 Nightly prep</b> to-do lands on Daily view every day, so you don\'t forget this. It ticks itself when you finish step 3.', '', '', ''],
     ['Log any study you didn\'t time (Results tracker → + Log time studied without the timer).', 'Results tracker', 'go', 'gpractice'],
     ['Tap 🌙 Plan tomorrow on Daily view (that\'s “I\'m done for today”). It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Daily view', 'go', 'today'],
     ['Check <b>Follow-through</b> under Study aims: what you did vs what you planned, per section. Under 70% means you over-planned, so plan tomorrow lighter instead of copying today\'s plan.', 'Daily view', 'go', 'today'],
