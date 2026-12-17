@@ -1,7 +1,7 @@
 <title>gamsat planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;500;600;700;800&family=Caveat:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;500;600;700;800&family=Fredoka:wght@400;500;600;700&family=Caveat:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
 <style>
 /* Layout: sidebar + paper-textured main column of cards; bottom tab bar on phones.
    Colours are hue-driven so accent + paper are user-selectable. */
@@ -27,7 +27,7 @@
   --chipL: 0.935; --chipC: 0.045; --chipTL: 0.42; --dotL: 0.66;
   --scrim: oklch(0.25 0.02 var(--ph) / 0.35);
   --shadow: 0 1px 2px oklch(0.3 0.02 var(--ph) / 0.05), 0 6px 22px oklch(0.3 0.02 var(--ph) / 0.06);
-  --f-display: 'Instrument Serif', Georgia, serif;
+  --f-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
   --f-body: 'Nunito', 'Figtree', system-ui, -apple-system, sans-serif; /* rounded, softer and easier to read than Figtree */
   --f-mono: 'Nunito', 'Figtree', system-ui, sans-serif; /* labels & times: rounded and friendly (was DM Mono) */
   --r: 20px; --r-sm: 12px;
@@ -106,7 +106,7 @@ body.pat-lined main{background-image:linear-gradient(transparent 27px,var(--line
 
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .top .eyebrow{margin-bottom:6px}
-.title{font-family:var(--f-display);font-size:clamp(34px,5vw,50px);line-height:1.02;letter-spacing:-.01em}
+.title{font-family:var(--f-display);font-size:clamp(34px,5vw,50px);line-height:1.02;letter-spacing:-.01em}.fb .title{font-weight:600;letter-spacing:-.015em;font-size:clamp(30px,4.4vw,44px)}.fb .title em{font-style:normal;color:var(--accent)}
 .title em{color:var(--accent-ink)}
 .sub{color:var(--muted);margin-top:8px;display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px}
 .sub b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
@@ -568,6 +568,7 @@ const MOODS = ['Rough', 'Low', 'Okay', 'Good', 'Great'];
 const ACCENTS = [['Rose', 350, .14], ['Coral', 25, .14], ['Apricot', 58, .12], ['Butter', 92, .11], ['Sage', 145, .08], ['Teal', 190, .09], ['Sky', 238, .11], ['Lavender', 292, .11], ['Ink', 260, .035]];
 const PAPERS = [['Linen', 75, .018], ['Cotton', 95, .003], ['Blush', 15, .02], ['Mist', 235, .014], ['Pistachio', 135, .018]];
 const FONTS = {
+  bubbly: { name: 'Bubbly', d: "'Fredoka', 'Nunito', system-ui, sans-serif" },
   editorial: { name: 'Editorial', d: "'Instrument Serif', Georgia, serif" },
   soft: { name: 'Soft serif', d: "'Fraunces', Georgia, serif", b: "'Nunito', system-ui, sans-serif" },
   hand: { name: 'Handwritten', d: "'Caveat', 'Segoe Print', cursive" },
@@ -597,7 +598,7 @@ const dirty = new Set(), inflight = new Set();
 let col = null, syncState = 'local', booted = false, pendingRender = false;
 
 function defaultSettings() {
-  return { name: '', theme: 'system', accent: 0, paper: 0, pattern: 'plain', font: 'editorial', weekStart: 1, dayStart: 7, dayEnd: 22, water: 8,
+  return { name: '', theme: 'system', accent: 0, paper: 0, pattern: 'plain', font: 'bubbly', weekStart: 1, dayStart: 7, dayEnd: 22, water: 8,
     cards: Object.keys(CARDS).map(id => ({ id, on: true })), gamsat: { date: '', weekTarget: 15 } };
 }
 function blankCore() {
@@ -1017,12 +1018,13 @@ function applyLook() {
   const a = ACCENTS[st.accent] || ACCENTS[0], p = PAPERS[st.paper] || PAPERS[0];
   r.style.setProperty('--ah', a[1]); r.style.setProperty('--ac', a[2]);
   r.style.setProperty('--ph', p[1]); r.style.setProperty('--pc', p[2]);
-  const f = FONTS[st.font] || FONTS.editorial;
+  if (!st.fontV2) { st.fontV2 = 1; if (st.font === 'editorial') st.font = 'bubbly'; } /* serif headings retired as the default (still in Customise) */
+  const f = FONTS[st.font] || FONTS.bubbly;
   r.style.setProperty('--f-display', f.d);
   if (f.b) r.style.setProperty('--f-body', f.b); else r.style.removeProperty('--f-body');
   if (st.theme === 'light' || st.theme === 'dark') r.setAttribute('data-theme', st.theme);
   else if (origTheme) r.setAttribute('data-theme', origTheme); else r.removeAttribute('data-theme');
-  document.body.className = 'pat-' + st.pattern + (st.font === 'hand' ? ' hand' : '');
+  document.body.className = 'pat-' + st.pattern + (st.font === 'hand' ? ' hand' : '') + (st.font === 'bubbly' ? ' fb' : '');
 }
 
 /* ============================== shell ============================== */
@@ -1288,7 +1290,7 @@ function projProgress(p) { const ts = S.tasks.list.filter(t => t.projectId === p
 /* ============================== TASKS ============================== */
 const TG_DAY = [['flower', 's1'], ['star', 's3'], ['cloud', 'good'], ['leaf', 's2'], ['bow', 's1'], ['cherry', 's3'], ['sprout', 'good']];
 const TG_SEC = { S1: ['S1', 's1'], S2: ['S2', 's2'], S3: ['S3', 's3'], All: ['sparkle', 'good'], '': ['cloud', 'muted'] };
-function tgh(label, n, ic, col, extra = '') { const svg = CUTE[ic] || AICON[ic] || CUTE.flower; return `<div class="tgh" style="--tc:var(--${col})"><i>${svg}</i><b>${label}</b><span class="tgn">${n}</span>${extra}</div>`; }
+function tgh(label, n, ic, col, extra = '') { const svg = CUTE[ic] || AICON[ic] || CUTE.flower; return `<div class="tgh" style="--tc:var(--${col})"><i>${svg}</i><b>${label}</b>${n !== '' ? `<span class="tgn">${n}</span>` : ''}${extra}</div>`; }
 const tgDay = (d, T) => d === '0' ? ['heart', 's2'] : d === T ? ['sun', 'good'] : TG_DAY[wd(d)];
 function vTasks() {
   const T = today(), all = S.tasks.list;
@@ -2212,7 +2214,7 @@ function scaffoldCard() {
       const secRows = ['S1', 'S2', 'S3'].map(k => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} hours</span>${cmp(focusIn(last, addDays(last, 6), f => f.sec === k), Math.round((+lsg[k] || 0) * 60))}</div>`).join('');
       const typeRows = lmix && lmix.rows.length ? (() => { const { out } = mixTally(last, lmix); return `<span class="lab" style="margin-top:6px">Task types (done / target)</span>` + lmix.rows.map(r => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span style="min-width:0">${secPill(r.sec)} ${esc(r.name)}</span>${cmp(out.get(r).done, r.min)}</div>`).join(''); })() : '';
       return `<div style="background:var(--sunk);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:4px" class="small"><span class="lab">How ${last === mondayOf(T) ? 'this week is going' : 'the week went'} (${fmtShort(last)} – ${fmtShort(addDays(last, 6))})</span>${secRows}${typeRows}<span class="muted" style="margin-top:4px">${done} tasks done · ${skp} skipped${mk ? ` · ${mk} wrong answers logged` : ''}. Use the gaps to set next week's targets.</span></div>`; })()}
-    <ul class="tasks">${SCAF.map(([k, t, d, grp], i) => `${i === 0 || SCAF[i - 1][3] !== grp ? `<li class="sgh" style="--tc:var(--${SG_COL[grp] ? SG_COL[grp][1] : 's2'})">${tgh(grp, SCAF.filter(x => x[3] === grp).length, ...(SG_COL[grp] || ['flower', 's2']))}</li>` : ''}<li class="task stask ${st[k] ? 'done' : ''}" style="align-items:flex-start;--tc:var(--${SG_COL[grp] ? SG_COL[grp][1] : 's2'})"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${/^s[123]$/.test(k) ? secPill(k.toUpperCase()) + ' ' : ''}${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
+    <ul class="tasks">${SCAF.map(([k, t, d, grp], i) => `${i === 0 || SCAF[i - 1][3] !== grp ? `<li class="sgh" style="--tc:var(--${SG_COL[grp] ? SG_COL[grp][1] : 's2'})">${tgh(grp, '', ...(SG_COL[grp] || ['flower', 's2']))}</li>` : ''}<li class="task stask ${st[k] ? 'done' : ''}" style="align-items:flex-start;--tc:var(--${SG_COL[grp] ? SG_COL[grp][1] : 's2'})"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${/^s[123]$/.test(k) ? secPill(k.toUpperCase()) + ' ' : ''}${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
     </section>`;
 }
 /* ---- mock day ---- */
