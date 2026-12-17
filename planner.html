@@ -528,7 +528,7 @@ const FONTS = {
   modern: { name: 'Modern', d: "'Bricolage Grotesque', system-ui, sans-serif" },
 };
 const SECS = { S1: 'Reasoning in Humanities & Social Sciences', S2: 'Written Communication', S3: 'Reasoning in Biological & Physical Sciences' };
-const CARDS = { top3: 'Top 3 priorities', todo: 'To-do list', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', gamsat: 'GAMSAT', reflect: 'Reflection' };
+const CARDS = { top3: 'Top 3 priorities', todo: 'To-do list', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', reflect: 'Reflection' }; /* the GAMSAT card was retired: its Start buttons live in Study aims */
 const REPEATS = { '': 'Does not repeat', daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', fortnightly: 'Every 2 weeks', monthly: 'Every month' };
 const parseEvery = r => { const m = /^every:(\d+):(day|week|month)$/.exec(r || ''); return m ? { n: +m[1], u: m[2] } : null; };
 const repLabel = r => { const c = parseEvery(r); return c ? `Every ${c.n === 1 ? '' : c.n + ' '}${c.u}${c.n === 1 ? '' : 's'}` : (REPEATS[r] || ''); };
@@ -1102,8 +1102,8 @@ const CARD = {
       <div class="addrow"><input class="in" id="todo-add" placeholder="Add a task… try &quot;S3 flashcards 30m #gamsat&quot;" data-enter="addTodo"><button class="btn sm" data-act="addTodo">Add</button></div></section>`;
   },
   schedule(D) {
-    const ev = day(D).events || [];
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><div class="row" style="gap:12px"><button class="link" data-act="calDay" data-date="${D}">Drag tasks in</button><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div></div>${ev.length ? `<div class="evs">${ev.map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${D}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}</div>` : ''}<div class="tlwrap">${timeline(D)}</div></section>`;
+    /* the same drag-and-drop day calendar as Schedule ahead → Day, so you can plan without leaving Today */
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div>${vCalendar([D])}</section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -1744,7 +1744,7 @@ function dayAims(D) {
     const todayCell = tg ? `${frac(pl, tg, false)}<span class="small ${pl + 15 >= tg ? '' : 'muted'}" style="display:block;${pl + 15 >= tg ? 'color:var(--good)' : ''}">${pl + 15 >= tg ? '✓ planned' : fmtMin(tg - pl) + ' left to plan'}</span>` : '<span class="muted">–</span>';
     const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 };
       return `<tr class="small"><td style="padding-left:22px" class="muted">${esc(r.name)}</td><td></td><td style="${num}">${frac(x.done, r.min, false)}</td></tr>`; }).join('');
-    return `<tr><td>${secPill(k)}</td><td style="${num}">${todayCell}</td><td style="${num}">${wgl ? frac(wdn, wgl, false) : '<span class="muted">no goal</span>'}${wgl ? `<div class="bar thin" style="margin-top:3px"><i style="width:${Math.min(100, wdn / wgl * 100)}%;background:var(--${k.toLowerCase()})"></i></div>` : ''}</td></tr>${types}`; };
+    return `<tr><td style="white-space:nowrap">${secPill(k)}${D === today() ? ` <button class="link small" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</td><td style="${num}">${todayCell}</td><td style="${num}">${wgl ? frac(wdn, wgl, false) : '<span class="muted">no goal</span>'}${wgl ? `<div class="bar thin" style="margin-top:3px"><i style="width:${Math.min(100, wdn / wgl * 100)}%;background:var(--${k.toLowerCase()})"></i></div>` : ''}</td></tr>${types}`; };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><span class="lab">Study aims</span><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
     <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th></th><th>${dn}: planned / aim</th><th>This week: done / goal</th></tr></thead><tbody>${secs.map(rowsFor).join('')}</tbody></table></div>
     <span class="small muted"><b>${dn}</b>: time you've put in the calendar vs the day's aim. <b>This week</b>: hours you've logged (timer or by hand) vs the week's goal; the grey rows under it are task types, counted from tasks you've ticked off.</span></div>`;
