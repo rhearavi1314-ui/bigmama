@@ -180,7 +180,13 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .tabs button.on{color:var(--ink);border-color:var(--accent)}
 .cnt{font-family:var(--f-mono);font-size:11px;background:var(--bad-soft);color:var(--bad);border-radius:20px;padding:1px 7px}
 .cnt.acc{background:var(--accent-soft);color:var(--accent-ink)}
-.aims{gap:10px}
+.aims{gap:12px}.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.atile{background:color-mix(in oklch,var(--sc) 9%,var(--surface));border:1px solid color-mix(in oklch,var(--sc) 28%,transparent);border-top:4px solid var(--sc);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+.ahead{display:flex;align-items:center;gap:7px;margin-bottom:2px}.ahead b{font-size:15px;flex:1;color:color-mix(in oklch,var(--sc) 70%,var(--ink))}.ahead .secpill{font-size:12px;padding:2px 7px}
+.aline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:4px}.alab{font-size:13px;color:var(--muted)}.anum{font-size:16px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.anum small{font-size:13px;font-weight:400;color:var(--muted)}
+.abar{height:7px;border-radius:99px;background:color-mix(in oklch,var(--sc) 16%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px}
+.anote{font-size:12.5px;color:var(--muted)}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
+.atypes{list-style:none;margin:6px 0 0;padding:8px 0 0;border-top:1px dashed color-mix(in oklch,var(--sc) 30%,transparent);display:flex;flex-direction:column;gap:3px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.atypes small{color:var(--muted)}
 .aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
 .aim{display:flex;flex-direction:column;gap:5px;min-width:0}
 .good-t{color:var(--good)}
@@ -1006,6 +1012,7 @@ function render() {
   if (UI.view === 'projects') UI.view = 'today';
   const v = VIEWS[UI.view] || VIEWS.today;
   if (booted) try { reviewTaskSync(); } catch (e) {}
+  if (booted) try { shutdownTaskSync(); } catch (e) {}
   if (booted) try { scaffoldTaskSync(); } catch (e) {}
   if (UI.view === 'gamsat') UI.fromScaf = false;
   $('#main').innerHTML = `<div class="wrap">${UI.fromScaf ? '<button class="btn soft sm" data-act="scaffoldGo" style="align-self:flex-start;margin-bottom:8px">← Back to Weekly Scaffold</button>' : ''}${v()}</div>`;
@@ -1763,12 +1770,12 @@ function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[
 const pctCls = p => p >= 90 ? 'good-t' : p >= 70 ? '' : 'over';
 function followBox(ws, label) {
   const F = followWeek(ws), ks = ['S1', 'S2', 'S3'].filter(k => F[k].pl);
-  if (!ks.length) return `<p class="small muted" style="margin:0"><b>Follow-through ${label}:</b> nothing to compare yet. It fills in once a day with tasks in the calendar is over: what you planned vs what you logged.</p>`;
+  if (!ks.length) return `<p class="small muted" style="margin:0"><b>Follow-through ${label}:</b> nothing to compare yet. It fills in after a day with tasks in the calendar is over.</p>`;
   const tot = ks.reduce((a, k) => [a[0] + F[k].pl, a[1] + F[k].dn], [0, 0]), tp = Math.round(tot[1] / tot[0] * 100);
   const verdict = tp < 70 ? `You're planning a lot more than you get through. Plan closer to what you actually do (about ${fmtMin(Math.round(tot[1] / Math.max(1, Math.max(...ks.map(k => F[k].days)))))} a day) and add more only once you hit it.` : tp < 90 ? 'A bit over-planned. Trim the plan slightly or protect the time you set.' : tp <= 115 ? 'Your plans match what you actually do. 👍' : 'You do more than you plan. You can safely plan a bit more.';
-  return `<div class="field" style="gap:4px"><span class="lab">Follow-through ${label}: did / planned</span>
+  return `<div class="afollow"><span style="font-size:14.5px"><b>Follow-through ${label}</b> <span class="muted" style="font-size:13px">· did / planned</span></span>
     <div class="row" style="gap:14px;flex-wrap:wrap">${ks.map(k => { const p = Math.round(F[k].dn / F[k].pl * 100); return `<span class="small" style="white-space:nowrap">${secPill(k)} ${fmtMin(F[k].dn)}<span class="muted"> / ${fmtMin(F[k].pl)}</span> <b class="${pctCls(p)}">${p}%</b></span>`; }).join('')}</div>
-    <span class="small muted">${verdict} Counts finished days only: hours in the calendar (scheduled tasks) vs hours logged (timer or by hand).</span></div>`;
+    <span style="font-size:13.5px">${verdict}</span></div>`;
 }
 function dayAims(D) {
   const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dn = D === today() ? 'Today' : DAYN[i];
@@ -1780,19 +1787,24 @@ function dayAims(D) {
   const frac = (got, of, warn) => `<span class="${of && got >= of ? 'good-t' : warn ? 'over' : ''}">${fmtMin(got)}</span><span class="muted"> / ${fmtMin(of)}</span>`;
   const secs = ['S1', 'S2', 'S3'].filter(k => (dt[k] || 0) || +G[k]);
   if (!secs.length) return `<div class="card flat aims"><span class="small muted">No section hours set for ${dn}.</span></div>`;
-  const rowsFor = k => {
+  const tileFor = k => {
     const tg = dt[k] || 0, mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
-    const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+G[k] || 0) * 60);
+    const wdn = focusIn(ws, addDays(ws, 6), f => f.sec === k), wgl = Math.round((+G[k] || 0) * 60), c = `var(--${k.toLowerCase()})`;
+    const bar = (got, of) => of ? `<div class="abar"><i style="width:${Math.min(100, got / of * 100)}%;background:${c}"></i></div>` : '';
+    let dayLine;
     if (dayClosed(D)) { const cp = calPlanned(D, k), dd = loggedOn(D, k), pc = cp ? Math.round(dd / cp * 100) : null;
-      var doneCell = `${frac(dd, cp, false)}${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}<span class="small muted" style="display:block">aim ${fmtMin(tg)}</span>`; }
-    const todayCell = dayClosed(D) ? doneCell : tg ? `${frac(pl, tg, false)}<span class="small ${pl + 15 >= tg ? '' : 'muted'}" style="display:block;${pl + 15 >= tg ? 'color:var(--good)' : ''}">${pl + 15 >= tg ? '✓ planned' : fmtMin(tg - pl) + ' left to plan'}</span>` : '<span class="muted">–</span>';
+      dayLine = `<div class="aline"><span class="alab">${dn} · did / planned</span><span class="anum">${fmtMin(dd)}<small> / ${fmtMin(cp)}</small>${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}</span></div>${bar(dd, cp)}<span class="anote">aim was ${fmtMin(tg)}</span>`; }
+    else dayLine = `<div class="aline"><span class="alab">${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? 'no aim today' : pl + 15 >= tg ? '✓ all planned' : fmtMin(tg - pl) + ' left to plan'}</span>`;
     const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 };
-      return `<tr class="small"><td style="padding-left:22px" class="muted">${esc(r.name)}</td><td></td><td style="${num}">${frac(x.done, r.min, false)}</td></tr>`; }).join('');
-    return `<tr><td style="white-space:nowrap">${secPill(k)}${D === today() ? ` <button class="link small" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</td><td style="${num}">${todayCell}</td><td style="${num}">${wgl ? frac(wdn, wgl, false) : '<span class="muted">no goal</span>'}${wgl ? `<div class="bar thin" style="margin-top:3px"><i style="width:${Math.min(100, wdn / wgl * 100)}%;background:var(--${k.toLowerCase()})"></i></div>` : ''}</td></tr>${types}`; };
-  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><span class="lab">Study aims</span><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
-    <div class="table-wrap"><table class="tbl" style="width:100%"><thead><tr><th></th><th>${dn}: ${dayClosed(D) ? 'did / planned' : 'planned / aim'}</th><th>This week: done / goal</th></tr></thead><tbody>${secs.map(rowsFor).join('')}</tbody></table></div>
-    ${followBox(ws, D >= mondayOf(today()) ? 'this week' : 'that week')}
-    <span class="small muted"><b>${dn}</b>: ${dayClosed(D) ? 'day finished, so it shows hours logged vs hours you had in the calendar.' : "time you've put in the calendar vs the day's aim."} <b>This week</b>: hours you've logged (timer or by hand) vs the week's goal; the grey rows under it are task types, counted from tasks you've ticked off.</span></div>`;
+      return `<li><span>${esc(r.name)}</span><span class="${x.done >= r.min ? 'good-t' : ''}">${fmtMin(x.done)}<small> / ${fmtMin(r.min)}</small></span></li>`; }).join('');
+    return `<div class="atile" style="--sc:${c}"><div class="ahead">${secPill(k)} <b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b>${D === today() ? `<button class="link small" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
+      ${dayLine}
+      <div class="aline"><span class="alab">This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
+      ${types ? `<ul class="atypes">${types}</ul>` : ''}</div>`;
+  };
+  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:19px;margin:0">Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}
+    <div class="agrid">${secs.map(tileFor).join('')}</div>
+    ${followBox(ws, D >= mondayOf(today()) ? 'this week' : 'that week')}</div>`;
 }
 function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
@@ -2622,6 +2634,16 @@ function scaffoldTaskSync() {
   if (!has) { const pc = cats().find(c => c.id === 'planning'); S.tasks.list.push(newTask({ title: 'Weekly Scaffold', date: T, sec: 'All', cat: pc ? pc.id : '', est: 60, auto: 'scaffold', notes: 'Do the Weekly Scaffold in Notion, then enter your hours and plan the week here. Tap “Open the Scaffold checklist” in this task.' })); touch('tasks'); }
   touch('core');
 }
+/* one to-do every evening: the night shutdown (log, close today, plan tomorrow). Ticks itself once you tap 🌙 Plan tomorrow; yesterday's unticked one is cleared away (planner-only tasks, never Todoist ones) */
+function shutdownTaskSync() {
+  if (!S.tasks || !S.core || S.core.settings.shutdownTask === false) return;
+  const T = today(), L = S.tasks.list; let ch = false;
+  for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (t.auto === 'shutdown' && t.date < T && !t.done && !t.td) { L.splice(i, 1); ch = true; } }
+  let t = L.find(x => x.auto === 'shutdown' && x.date === T);
+  if (!t) { const pc = cats().find(c => c.id === 'planning'); t = newTask({ title: '🌙 Night shutdown: close today & plan tomorrow', date: T, cat: pc ? pc.id : '', est: 15, mtype: '-', auto: 'shutdown', notes: 'Log any study you didn\'t time, then tap 🌙 Plan tomorrow: it closes today, shows how much of today\'s plan you actually did, and rebalances tomorrow.' }); L.push(t); ch = true; }
+  if (S.core.settings.gamsat.dayDone === T && !t.done) { t.done = true; t.doneAt = Date.now(); ch = true; }
+  if (ch) touch('tasks');
+}
 /* one to-do a day while topics are due: "Review N topics", ticks itself when they're all rated; yesterday's unfinished one is replaced */
 function reviewTaskSync() {
   if (!S.tasks || !S.core || S.core.settings.reviewTask === false) return;
@@ -3025,15 +3047,18 @@ const ROUTINE = [
     ['Studied a new content topic? Tick it in the Content tracker. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
   ]],
   ['night', 'Every night', '5–10 min', 'day', [
+    ['A <b>🌙 Night shutdown</b> to-do lands on Daily view every day, so you don\'t forget this. It ticks itself when you finish step 3.', '', '', ''],
     ['Log any study you didn\'t time (Results tracker → + Log time studied without the timer).', 'Results tracker', 'go', 'gpractice'],
-    ['Tap 🌙 Plan tomorrow on Daily view. It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Daily view', 'go', 'today'],
-    ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section in <b>study aims</b> at the top shows ✓ planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
+    ['Tap 🌙 Plan tomorrow on Daily view (that\'s “I\'m done for today”). It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Daily view', 'go', 'today'],
+    ['Check <b>Follow-through</b> under Study aims: what you did vs what you planned, per section. Under 70% means you over-planned, so plan tomorrow lighter instead of copying today\'s plan.', 'Daily view', 'go', 'today'],
+    ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section in <b>Study aims</b> (under the schedule) shows ✓ all planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
     ['<i>Optional, 1 min:</i> fill the Reflection card at the bottom of Daily view (a win, what got in the way). It\'s a personal journal, not part of your GAMSAT marking: session reflections go in Notion (step 5) and the weekly one on Sunday. Skim these on Sunday to spot what keeps getting in the way.', 'Daily view', 'go', 'today'],
   ]],
   ['sunday', 'Every Sunday', '45–60 min · Weekly Scaffold', 'some', [
     ['A <b>Weekly Scaffold</b> to-do lands on Daily view every Sunday. Give it a time.', 'Daily view', 'go', 'today'],
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
+    ['<b>Before you type section hours:</b> look at <b>Follow-through last week</b> at the top of Hours goals. If a section was under ~80%, set its hours closer to what you actually did, not what the calculator wishes.', 'Scaffold', 'go', 'gamsat'],
     ['<b>Planner:</b> open the Scaffold page and work down “Then back here”: section hours, task-type hours, pull in tasks, study sessions in Todoist, a section for each session, review sessions, tasks onto days and times, your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
@@ -3419,6 +3444,7 @@ function taskSheet(id) {
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${l}</option>`).join('');
   openSheet(sheetHead('Task', t.ex ? '<span class="ex">example</span>' : '') + `
     <input class="in" style="font-size:17px" value="${esc(t.title)}" data-ch="tf" data-f="title" data-id="${id}" aria-label="Title">
+    ${t.auto === 'shutdown' ? `<button class="btn pri sm" style="align-self:flex-start" data-act="planTomorrow">🌙 Plan tomorrow</button>` : ''}
     ${t.auto === 'scaffold' || /^weekly scaffold$/i.test(t.title) ? `<button class="btn soft sm" style="align-self:flex-start" data-act="scaffoldGo">Open the Scaffold checklist</button>` : ''}
     ${(() => { const b = bigOf(t); return b ? `<div class="row small" style="gap:6px;background:var(--sunk);border-radius:12px;padding:8px 12px"><span class="muted">Part of</span><button class="link" data-act="edit" data-id="${b.p.id}" style="text-align:left">${esc(b.p.title)}</button><span class="muted">· ${b.n}/${b.of} steps done</span></div>` : ''; })()}
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
@@ -3718,7 +3744,7 @@ const ACT = {
   undateAll: el => { const list = overdue().filter(t => t.date && (!el.dataset.g || isGamsat(t))); if (!list.length) return; const keys = [...new Set(['tasks', ...list.map(t => dayKey(t.date))])];
     withUndo(`${list.length} task${list.length > 1 ? 's' : ''} moved to “No date”`, keys, () => { list.forEach(undate); commit('tasks'); }); },
   moveTmr: () => withUndo('Moved to tomorrow', ['tasks'], () => { const T = today(), N = addDays(T, 1); for (const t of S.tasks.list) if (!t.done && !t.skipped && t.date && t.date <= T) t.date = N; commit('tasks'); }),
-  planTomorrow: () => { S.core.settings.gamsat.dayDone = today(); UI.date = addDays(today(), 1); commit('core'); window.scrollTo(0, 0); toast("Today's closed and tomorrow's goals are rebalanced. Drag tasks onto the timeline."); },
+  planTomorrow: () => { S.core.settings.gamsat.dayDone = today(); { const st = S.tasks.list.find(x => x.auto === 'shutdown' && x.date === today() && !x.done); if (st) { st.done = true; st.doneAt = Date.now(); touch('tasks'); } } UI.date = addDays(today(), 1); commit('core'); window.scrollTo(0, 0); toast("Today's closed and tomorrow's goals are rebalanced. Drag tasks onto the timeline."); },
   actSet: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const inp = $('#act-min'); const v = el.dataset.m ? +el.dataset.m : inp ? Math.round((+($('#act-h').value) || 0) * 60 + (+inp.value || 0)) : 0; if (!el.dataset.m && !(v > 0)) { toast('Type how long it took'); return; } t.actual = v; closeSheet(); commit('tasks'); toast(`Saved: ${fmtMin(v)}`); },
   actSkip: () => closeSheet(),
   moveAll: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue()) t.date = today(); commit('tasks'); }),
