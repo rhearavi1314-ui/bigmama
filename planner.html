@@ -1768,9 +1768,9 @@ function contentTracker() {
       `<p class="empty">No ${sec || ''} topics yet.</p>`;
     if (!S.core.settings.gamsat.wbLoaded) body = `<div class="carry" style="background:var(--accent-soft)"><span class="small"><b>Load the syllabus from your Notion workbooks:</b> the 40-concept S3 Literacy Syllabus and 9-skill Maths Syllabus (with frequency, depth and mode of assessment), the S1 thinking skills and stem types, and the S2 essay rubric.</span><button class="btn sm pri" style="align-self:flex-start" data-act="loadWorkbook">Load my workbook syllabus</button></div>` + body;
   } else if (view === 'queue') {
-    body = `<p class="small muted">Topics you've missed questions on because of content gaps come first, then topics due for spaced review. Re-review the content, then rate your confidence to clear it.</p>
+    body = `<p class="small muted">Topics due for review, most urgent first (content gaps from wrong answers, then overdue ones). These also show in Review today on Today, with a Quiz me button. Rate a topic to set its next review.</p>
       <ul class="tasks">${queue.map(tp => { const last = S.core.mistakes.filter(m => m.topicId === tp.id).sort((a, b) => a.date < b.date ? 1 : -1)[0];
-        return `<li class="task"><span class="dot" style="--h:${tp.gap ? 25 : 70};margin-top:6px"></span><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${secPill(tp.sec)} ${esc(tp.name)}</span><span class="tmeta"><span>${esc(topicArea(tp))}</span>${meta(tp)}${missBadge(tp)}${tp.gap ? `<span class="over">content gap${last ? ` · ${esc(last.src || fmtShort(last.date))}` : ''}</span>` : '<span>spaced review due</span>'}</span></button>${confBtns(tp)}</li>`; }).join('') || '<li class="empty">Nothing to re-review. Log a wrong answer when you miss a question because you didn\'t know the content.</li>'}</ul>`;
+        return `<li class="task"><span class="dot" style="--h:${tp.gap ? 25 : 70};margin-top:6px"></span><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${secPill(tp.sec)} ${esc(tp.name)}</span><span class="tmeta"><span>${esc(topicArea(tp))}</span>${meta(tp)}${missBadge(tp)}${tp.gap ? `<span class="over">content gap${last ? ` · ${esc(last.src || fmtShort(last.date))}` : ''}</span>` : '<span>spaced review due</span>'}</span></button>${confBtns(tp)}</li>`; }).join('') || '<li class="empty">Nothing due for review. A topic shows up here (and in Review today) once you\'ve rated it and its review date comes round.</li>'}</ul>`;
   } else {
     const ms = S.core.mistakes.filter(m => !sec || m.sec === sec).slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 60);
     body = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Topic</th><th>Question</th><th>Why</th><th>Note</th></tr></thead><tbody>${ms.map(m => { const tp = S.core.topics.find(x => x.id === m.topicId);
@@ -2791,6 +2791,13 @@ const ROUTINE = [
     ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
     ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
     ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
+  ]],
+  ['review', 'Reviewing content topics', 'daily · 5 min per topic', [
+    ['First time you study a topic (any S3 content or maths skill): in the Content tab, tick it and tap how well you know it: <b>Nil</b>, <b>Sub</b>, <b>At rec</b> or <b>Over</b>. That starts its review cycle. It also updates your Notion syllabus.', 'Content', 'goContent', ''],
+    ['After that you don\'t track anything. When a topic is due (Nil 1 day, Sub 4, At rec 14, Over 30 days later), it shows in <b>Review today</b> on Today, most urgent first.', 'Today', 'go', 'today'],
+    ['Tap <b>Quiz me</b>. Answer from memory, no notes. A word or a sentence is enough; leave blanks if you don\'t know.', '', '', ''],
+    ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
+    ['Tap a rating (Claude suggests one). That sets the next review and saves to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
   ]],
   ['during', 'During a GAMSAT session', 'as you go', [
     ['Start the Focus timer and pick the section. This is what counts your study hours.', 'Focus timer', 'focus', ''],
