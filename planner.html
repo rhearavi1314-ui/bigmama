@@ -3367,7 +3367,25 @@ function fTick() {
   const t = $('#f-time'); if (t) t.textContent = toClock(F.left);
   const a = $('#f-arc'); if (a) { const C = 2 * Math.PI * 96; a.setAttribute('stroke-dashoffset', C * (1 - F.left / (F.dur * 60))); }
   const p = $('#fp-t'); if (p) p.textContent = toClock(F.left);
-  if (F.left <= 0) fComplete(F.dur, ymd(new Date(F.endAt)));
+  if (F.left <= 0) fComplete(F.dur, ymd(new Date(F.endAt)), 'live');
+}
+/* alarm: scheduled on the audio clock when you press Start, so it rings on time even if the tab is in the background */
+function fArm() {
+  fDisarm();
+  try {
+    F.ac = F.ac || new (window.AudioContext || window.webkitAudioContext)(); if (F.ac.state === 'suspended') F.ac.resume();
+    const t0 = F.ac.currentTime + Math.max(0, (F.endAt - Date.now()) / 1000), nodes = [];
+    for (let r = 0; r < 8; r++) [523, 659, 784, 1047].forEach((f, i) => { const o = F.ac.createOscillator(), g = F.ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(F.ac.destination); const t = t0 + r * 2.2 + i * .16; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.3, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .55); o.start(t); o.stop(t + .6); nodes.push(o); });
+    F.alarm = nodes;
+  } catch (e) { F.alarm = null; }
+}
+function fDisarm() { if (F.alarm) { for (const o of F.alarm) { try { o.stop(); o.disconnect(); } catch (e) {} } } F.alarm = null; }
+function fAskNotify() { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) {} }
+function fAlert(min, late) {
+  const msg = `${fmtMin(Math.round(min))}${F.sec ? ' of ' + F.sec : ''} logged`;
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(late ? 'Your study timer finished' : 'Time\'s up! Study timer done', { body: msg + '. Take a short break.', tag: 'focus-timer' }); } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+  openSheet(sheetHead(late ? 'Your timer finished while you were away' : 'Time\'s up! ⏰') + `<p><b>${esc(msg)}</b>${late ? ` (ended ${pad(new Date(F.endAt).getHours())}:${pad(new Date(F.endAt).getMinutes())})` : ''}. It\'s in your GAMSAT hours already, nothing to do.</p><p class="small muted">Take a short break, then tick the task if you finished it.</p><div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="fAlarmOk" autofocus>OK</button></div>`, { onClose: fDisarm });
 }
 /* the timer is saved in this browser so a reload or app switch can't lose a session */
 const LSF = 'bloom-planner-focus';
@@ -3376,13 +3394,16 @@ function fRestore() {
   let j = null; try { j = JSON.parse(localStorage.getItem(LSF) || 'null'); } catch (e) {}
   if (!j || !j.dur) return;
   Object.assign(F, { dur: j.dur, left: j.left, running: !!j.running, endAt: j.endAt || 0, sec: j.sec ?? 'S3', label: j.label || '' });
-  if (F.running) { if (F.endAt <= Date.now()) { F.left = 0; fComplete(F.dur, ymd(new Date(F.endAt))); return; } clearInterval(F.tick); F.tick = setInterval(fTick, 500); fTick(); }
+  if (F.running) { if (F.endAt <= Date.now()) { F.left = 0; fComplete(F.dur, ymd(new Date(F.endAt)), 'late'); return; } clearInterval(F.tick); F.tick = setInterval(fTick, 500); fArm(); fTick(); }
   renderPill();
 }
-function fComplete(min, date) {
+function fComplete(min, date, how) {
   F.running = false; clearInterval(F.tick);
-  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label); toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); chime(); }
-  F.left = F.dur * 60; fSave(); if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
+  const armed = !!F.alarm; if (!how) fDisarm();
+  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label); if (!how) toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); if (!armed && how !== 'late') chime(); }
+  F.left = F.dur * 60; fSave();
+  if (how && min >= 1) { render(); fAlert(min, how === 'late'); return; }
+  if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
 }
 function chime() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [523, 659, 784].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + i * .18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.start(t); o.stop(t + .65); }); } catch (e) {} }
 function renderPill() { $('#fpill').innerHTML = F.running || F.left < F.dur * 60 ? `<button class="fpill" data-act="focus">${ICON.timer.replace('<svg', '<svg width="16" height="16"')}<span id="fp-t">${toClock(F.left)}</span>${F.sec ? `<span class="secpill ${F.sec}">${F.sec}</span>` : ''}</button>` : ''; }
@@ -3694,8 +3715,9 @@ const ACT = {
   focus: () => focusSheet(),
   focusSec: el => { F.sec = el.dataset.sec; focusSheet(); },
   fDur: el => { F.dur = +el.dataset.m; F.left = F.dur * 60; fSave(); focusSheet(); },
-  fToggle: () => { if (F.running) { F.running = false; clearInterval(F.tick); F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); } else { F.running = true; F.endAt = Date.now() + F.left * 1000; clearInterval(F.tick); F.tick = setInterval(fTick, 500); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} } fSave(); focusSheet(); renderPill(); },
-  fReset: () => { F.running = false; clearInterval(F.tick); F.left = F.dur * 60; fSave(); focusSheet(); renderPill(); },
+  fToggle: () => { if (F.running) { F.running = false; clearInterval(F.tick); fDisarm(); F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); } else { F.running = true; F.endAt = Date.now() + F.left * 1000; clearInterval(F.tick); F.tick = setInterval(fTick, 500); fArm(); fAskNotify(); try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {} } fSave(); focusSheet(); renderPill(); },
+  fAlarmOk: () => { fDisarm(); closeSheet(); },
+  fReset: () => { F.running = false; clearInterval(F.tick); fDisarm(); F.left = F.dur * 60; fSave(); focusSheet(); renderPill(); },
   fFinish: () => { if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
