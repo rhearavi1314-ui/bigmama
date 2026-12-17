@@ -248,7 +248,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .addrow .in{flex:1}
 
 /* timeline */
-.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
+.topduo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}.topduo.one{grid-template-columns:1fr}.rdq{display:flex;flex-direction:column;gap:3px;padding:8px 0;border-top:1px solid var(--line)}.rdq:first-of-type{border-top:0}.rdq a{color:var(--ink);text-decoration:none}.rdq a:hover{text-decoration:underline}.rdwhy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tlgoals{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}.tside{display:flex;flex-direction:column;gap:16px;min-width:0}.tside>.card,.topduo>.card{margin-bottom:0}@media(max-width:900px){.topduo{grid-template-columns:1fr}.tlwrap{max-height:280px}}
 .tlwrap{max-height:max(520px,72vh);overflow-y:auto;padding-top:8px;overscroll-behavior:contain}@media(max-width:900px){.tlwrap{max-height:55vh}}
 .tl{position:relative;border-left:1px solid var(--line);margin-left:46px}
 .tl .hr{position:absolute;left:-46px;right:0;font-family:var(--f-mono);font-size:10.5px;color:var(--faint);border-top:1px dashed var(--line);padding-top:0;height:0}
@@ -706,9 +706,9 @@ function spawnReview(t) {
   const T = today(), sec = secOf(t), essay = sec === 'S2' || /essay/i.test(t.title + ' ' + (t.mtype || ''));
   const an = cats().find(c => c.id === 'analysis') || null, base = { sec: t.sec || (/^S[123]$/.test(sec) ? sec : ''), cat: an ? an.id : t.cat, revOf: t.id };
   const made = [newTask({ ...base, title: (essay ? 'Review essay + log it in Notion: ' : 'Review errors + log in Notion: ') + t.title, date: addDays(T, 1), est: 30 })];
-  if (!essay) made.push(newTask({ ...base, title: 'Redo wrong Qs: ' + t.title, date: addDays(T, 7), est: 20 }));
+  /* wrong Qs come back by themselves in "Redo today" (read from Notion), so no per-set redo task */
   S.tasks.list.push(...made); t.revSpawned = true;
-  toast(essay ? 'Added: review this essay tomorrow' : 'Added: review errors tomorrow, redo wrong Qs in a week');
+  toast(essay ? 'Added: review this essay tomorrow' : 'Added: review errors tomorrow. Wrong Qs will show in Redo today in a week');
 }
 function unspawnReview(t) {
   if (!t.revSpawned) return; S.tasks.list = S.tasks.list.filter(x => !(x.revOf === t.id && !x.done)); t.revSpawned = false;
@@ -1025,7 +1025,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => CARD[id](D)).join('')}</div><div class="tside">${CARD.todo(D)}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date"><button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => CARD[id](D)).join('')}</div><div class="tside">${CARD.todo(D)}${isT ? redoCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -2288,6 +2288,97 @@ function patternsCard() {
     <div class="pgrid">${out.join('')}</div></section>`;
 }
 
+/* ============================== Redo today (wrong Qs from Notion) ==============================
+   Reads Incorrect questions from the S1/S3 Analysis Databases in Notion. One is due 7 days after it was logged
+   (or after a "Wrong again"). ✓ / ✗ here writes Redo + Last redo back to Notion. How many a day comes from the
+   week's error-revisiting time in the Scaffold plan, else a small default. */
+const NS = 'Notion';
+const REDO_DBS = [
+  { sec: 'S1', ds: 'collection://5bd7f52c-c4ad-8355-88c0-8711b8a2b68e', why: 'What is the root cause behind this mistake?' },
+  { sec: 'S3', ds: 'collection://8997f52c-c4ad-83cb-b1c2-87880d21479a', why: 'Why did you make this mistake?' },
+];
+const RD = { status: 'idle', items: [], err: '', day: '', busy: {}, cleared: 0 };
+async function notionCall(tool, input) {
+  const mcp = window.claude && window.claude.use ? await window.claude.use('mcp') : null;
+  if (!mcp) throw { code: 'not_granted' };
+  const res = await mcp.callTool(NS, tool, input, { cache: false });
+  let p = res && res.payload !== undefined ? res.payload : res;
+  if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) {} }
+  return p;
+}
+function notionErr(e) {
+  const c = e && e.code;
+  return { server_not_connected: 'Notion isn\'t connected. Add it in claude.ai Settings → Connectors.',
+    needs_reauth: 'Notion needs reconnecting. Reconnect it in claude.ai Settings → Connectors.',
+    selection_required: 'You have more than one Notion connected. Choose one when Claude asks, then try again.',
+    not_in_manifest: 'Notion is switched off for this planner. Allow it from the page\'s permissions, then try again.',
+    blocked_by_policy: 'Your organisation blocks Notion here.',
+    approval_required: 'Your organisation needs to approve Notion for this page.',
+    server_unavailable: 'Notion didn\'t answer. Try again in a moment.',
+    not_granted: 'Open the planner on claude.ai to see your redo list from Notion.',
+    capability_disabled: 'Open the planner on claude.ai to see your redo list from Notion.',
+    tool_error: 'Notion said: ' + ((e && e.message) || 'the database could not be read') }[c] || 'Couldn\'t reach Notion' + (e && e.message ? ': ' + e.message : '.');
+}
+const plainTxt = h => { if (!h) return ''; try { return (new DOMParser().parseFromString(String(h), 'text/html').body.textContent || '').trim(); } catch (e) { return String(h); } };
+/* minutes a day for redos: the week's error-revisiting/drill types ÷ study days, else the default */
+function redoBudget(D) {
+  const ws = mondayOf(D), mix = mixFor(ws), st = S.core.settings, perQ = st.redoPerQ || 5;
+  const rows = mix ? mix.rows.filter(r => /error|drill|revisit|redo|retr/i.test(r.name)) : [];
+  const wk = rows.reduce((m, r) => m + (r.min || 0), 0);
+  if (wk > 0) { const days = mix.days ? Object.values(mix.days).filter(d => d && Object.values(d).some(v => v > 0)).length : 0; const per = Math.round(wk / (days || 6));
+    return { min: per, n: Math.max(1, Math.floor(per / perQ)), perQ, from: rows.map(r => r.name).join(' + ') }; }
+  const per = st.redoMin || 15; return { min: per, n: Math.max(1, Math.floor(per / perQ)), perQ, from: '' };
+}
+async function rdLoad() {
+  if (RD.status === 'loading') return;
+  RD.status = 'loading'; RD.err = ''; safeRender();
+  try {
+    const out = [];
+    for (const db of REDO_DBS) {
+      const p = await notionCall('notion-query-data-sources', { data: { mode: 'rows', data_source_url: db.ds,
+        filter: { type: 'group', operator: 'and', filters: [
+          { type: 'property', property: 'Correct or incorrect?', propertyType: 'select', operator: 'enum_is', value: { type: 'exact', value: 'Incorrect' } },
+          { type: 'property', property: 'Redo', propertyType: 'select', operator: 'enum_is_not', value: { type: 'exact', value: 'Redone ✓' } }] },
+        sort: [{ property: 'Date Completed', direction: 'ascending' }], limit: 100,
+        filter_properties: ['Q# ', 'Resource', 'Subject', 'Date Completed', 'Redo', 'Last redo', db.why] } });
+      const rows = (p && Array.isArray(p.results)) ? p.results : [];
+      for (const r of rows) {
+        const q = plainTxt(r['Q# ']); if (!q || q === 'EXAMPLE' || /^copy working out/i.test(q)) continue;
+        if (r.Redo === 'Redone ✓') continue;
+        const logged = (r['date:Date Completed:start'] || '').slice(0, 10), last = (r['date:Last redo:start'] || '').slice(0, 10);
+        out.push({ url: typeof r.url === 'string' ? r.url : '', sec: db.sec, q, res: plainTxt(r.Resource), subj: plainTxt(r.Subject), why: plainTxt(r[db.why]), logged, last, again: r.Redo === 'Wrong again', from: last || logged });
+      }
+    }
+    out.sort((a, b) => (a.from || '0') < (b.from || '0') ? -1 : 1);
+    if (RD.day !== today()) { RD.cleared = 0; UI.rdMore = false; }
+    RD.items = out; RD.status = 'ok'; RD.day = today();
+  } catch (e) { RD.status = 'err'; RD.err = notionErr(e); }
+  safeRender();
+}
+async function rdMark(url, ok) {
+  const it = RD.items.find(x => x.url === url); if (!it || RD.busy[url]) return;
+  RD.busy[url] = true; safeRender();
+  try {
+    await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: { Redo: ok ? 'Redone ✓' : 'Wrong again', 'date:Last redo:start': today(), 'date:Last redo:is_datetime': 0 } });
+    RD.items = RD.items.filter(x => x !== it); RD.cleared++;
+    toast(ok ? 'Nice. Marked Redone ✓ in Notion' : 'Saved as Wrong again. It comes back in a week');
+  } catch (e) { toast(notionErr(e)); }
+  delete RD.busy[url]; safeRender();
+}
+function redoCard() {
+  const T = today();
+  if (RD.status === 'idle' || (RD.status === 'ok' && RD.day !== T)) setTimeout(rdLoad, 0);
+  const head = `<div class="chead"><h3>Redo today</h3><span class="row" style="gap:10px"><span class="lab">from Notion</span>${RD.status === 'ok' || RD.status === 'err' ? `<button class="link small" data-act="rdLoad">Refresh</button>` : ''}</span></div>`;
+  if (RD.status !== 'ok') return `<section class="card" id="card-redo">${head}<p class="small muted">${RD.status === 'err' ? esc(RD.err) + ` <button class="link" data-act="rdLoad">Try again</button>` : 'Checking your Analysis Databases…'}</p></section>`;
+  const cut = addDays(T, -7), due = RD.items.filter(x => !x.from || x.from <= cut), later = RD.items.length - due.length, bd = redoBudget(T), left = UI.rdMore ? due.length : Math.max(0, bd.n - RD.cleared), show = due.slice(0, left);
+  const row = x => `<div class="rdq"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${secPill(x.sec)} ${x.url.startsWith('https://') ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.q)}</b></a>` : `<b>${esc(x.q)}</b>`}${x.again ? ' <span class="due-chip" style="color:var(--bad)">wrong last time</span>' : ''}</span>
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${RD.busy[x.url] ? '<span class="small muted">saving…</span>' : `<button class="btn sm" data-act="rdOk" data-u="${esc(x.url)}" title="Got it right this time">✓</button><button class="btn sm" data-act="rdNo" data-u="${esc(x.url)}" title="Wrong again">✗</button>`}</span></div>
+    <span class="small muted">${[x.res, x.subj, x.logged ? 'logged ' + fmtShort(x.logged) : ''].filter(Boolean).map(esc).join(' · ')}</span>${x.why ? `<span class="small rdwhy">${esc(x.why)}</span>` : ''}</div>`;
+  return `<section class="card" id="card-redo">${head}
+    ${show.length ? show.map(row).join('') : `<p class="small muted">${RD.cleared ? `✓ Done for today (${RD.cleared} redone).` : '✓ Nothing to redo today.'} Wrong questions show up here 7 days after you log them in Notion.</p>`}
+    <p class="small muted">${bd.n} a day (about ${fmtMin(bd.min)}${bd.from ? ' from your plan’s ' + esc(bd.from) : ', until your plan has error-revisiting time'})${due.length > show.length ? ` · ${due.length - show.length} more waiting <button class="link" data-act="rdMore">do more</button>` : ''}${later ? ` · ${later} not due yet` : ''}</p></section>`;
+}
+
 /* ============================== Todoist bridge ==============================
    "Send to Todoist" adds a task with the same day + time as its block here. The planner stays in charge of scheduling:
    ticks sync both ways (Todoist → planner when you open the planner), date/time changes here are pushed to Todoist. */
@@ -2567,9 +2658,10 @@ const ROUTINE = [
   ]],
   ['after', 'After every GAMSAT session', '10–20 minutes', [
     ['<b>Notion, S1 / S3:</b> log every question in that section\'s Analysis Database, one column at a time.', '', '', ''],
-    ['Right <i>and</i> you know why? Fill only up to “Correct?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
+    ['Right <i>and</i> you know why? Fill only up to “Correct or incorrect?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
     ['<b>Notion, S2:</b> reflect on every essay or plan, timed or untimed, in the S2 Analysis database. Then add one reusable idea to your ideas bank here.', 'Ideas bank', 'goTab', 'practice'],
-    ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow and “Redo wrong Qs” in a week.', '', '', ''],
+    ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow.', '', '', ''],
+    ['Wrong Qs come back by themselves: a week after you log them in Notion they appear in <b>Redo today</b> on Today. Redo them, then tap ✓ or ✗. It saves to Notion for you.', 'Today', 'go', 'today'],
     ['Reviewed content? Tick the topic and rate your understanding.', 'Syllabus', 'goTab', 'content'],
   ]],
   ['night', 'Every night', '2 minutes', [
@@ -3181,6 +3273,10 @@ const ACT = {
   tdSendAll: () => { if (!UI.sendAllArm) { UI.sendAllArm = true; render(); clearTimeout(UI._arm); UI._arm = setTimeout(() => { UI.sendAllArm = false; render(); }, 5000); return; } clearTimeout(UI._arm); tdSendAll(TASKLIST_IDS); },
   navMore: () => { UI.navMore = true; renderSide(); },
   navLess: () => { UI.navMore = false; renderSide(); },
+  rdLoad: () => rdLoad(),
+  rdMore: () => { UI.rdMore = true; render(); },
+  rdOk: el => rdMark(el.dataset.u, true),
+  rdNo: el => rdMark(el.dataset.u, false),
   tNoTd: () => { UI.taskNoTd = !UI.taskNoTd; render(); },
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
