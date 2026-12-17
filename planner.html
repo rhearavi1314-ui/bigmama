@@ -528,7 +528,7 @@ const FONTS = {
   modern: { name: 'Modern', d: "'Bricolage Grotesque', system-ui, sans-serif" },
 };
 const SECS = { S1: 'Reasoning in Humanities & Social Sciences', S2: 'Written Communication', S3: 'Reasoning in Biological & Physical Sciences' };
-const CARDS = { top3: 'Top 3 priorities', todo: 'To-do list', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', reflect: 'Reflection' }; /* the GAMSAT card was retired: its Start buttons live in Study aims */
+const CARDS = { top3: 'Top 3 priorities', schedule: 'Time blocks', habits: 'Habits', checkin: 'Check-in', reflect: 'Reflection' }; /* the GAMSAT card was retired: its Start buttons live in Study aims */
 const REPEATS = { '': 'Does not repeat', daily: 'Every day', weekdays: 'Every weekday', weekly: 'Every week', fortnightly: 'Every 2 weeks', monthly: 'Every month' };
 const parseEvery = r => { const m = /^every:(\d+):(day|week|month)$/.exec(r || ''); return m ? { n: +m[1], u: m[2] } : null; };
 const repLabel = r => { const c = parseEvery(r); return c ? `Every ${c.n === 1 ? '' : c.n + ' '}${c.u}${c.n === 1 ? '' : 's'}` : (REPEATS[r] || ''); };
@@ -1047,8 +1047,8 @@ function vToday() {
   const ex = S.core.settings.hasExamples ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);border-color:transparent"><span class="small">You're looking at <b>example content</b> so you can see how everything works. Items marked <span class="ex">example</span> go away in one tap.</span><button class="btn sm" data-act="clearEx">Clear examples</button></div>` : '';
   const nextMon = addDays(mondayOf(T), 7), gs = S.core.settings.gamsat;
   const planBanner = isT && (wd(T) === 0 || wd(T) === 6) && !(gs.imported && gs.imported[nextMon]) ? `<div class="card flat" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>It's the weekend.</b> <span class="muted">Plan next week (from ${fmtShort(nextMon)})${gs.planDoc ? ' from your Game Plan' : ''}.</span></span><button class="btn pri sm" data-act="scaffoldGo">Start weekly Scaffold</button></div>` : '';
-  const onCards = S.core.settings.cards.filter(c => c.on), hasS = onCards.some(c => c.id === 'schedule'), hasT = onCards.some(c => c.id === 'todo'); /* time blocks + to-do side by side at the top */
-  const duo = hasS && hasT; /* two columns: timeline + tiles + GAMSAT + Top 3 on the left, to-do + everything else on the right */
+  const onCards = S.core.settings.cards.filter(c => c.on), hasS = onCards.some(c => c.id === 'schedule'), hasT = false; /* the old To-do card is now: quick-add in the calendar, Carried over, Retries & drills, and Done at the bottom */ /* time blocks + to-do side by side at the top */
+  const duo = hasS; /* two columns: timeline + tiles + GAMSAT + Top 3 on the left, to-do + everything else on the right */
   const rest = onCards.filter(c => c.id !== 'schedule' && c.id !== 'todo'), LEFT = ['gamsat', 'top3'];
   const cards = duo ? '' : rest.map(c => CARD[c.id](D)).join('');
   const odN = isT ? overdue().length : 0, wk = mondayOf(D), gl = goalFor(wk), wm = focusIn(wk, addDays(wk, 6), f => !!f.sec);
@@ -1056,7 +1056,7 @@ function vToday() {
   const nextBlock = isT ? blocksOn(D).find(b => toMin(b.e) > new Date().getHours() * 60 + new Date().getMinutes()) : null;
   const glance = `<div class="glance">
     ${isT ? `<button class="gl ${odN ? 'alert' : 'good'}" data-act="goTasks" data-f="overdue"><b>${odN || '✓'}</b><span>${odN ? `overdue task${odN > 1 ? 's' : ''} · sort them` : 'nothing overdue'}</span></button>` : ''}
-    <button class="gl" data-act="scrollTo" data-to="todo"><b>${done}/${list.length}</b><span>tasks done ${isT ? 'today' : ''}</span></button>
+    <button class="gl" data-act="scrollTo" data-to="done"><b>${done}/${list.length}</b><span>tasks done ${isT ? 'today' : ''}</span></button>
     ${nextBlock ? `<button class="gl" data-act="scrollTo" data-to="schedule"><b style="font-size:20px;line-height:1.3">${nextBlock.s}</b><span>${toMin(nextBlock.s) <= new Date().getHours() * 60 + new Date().getMinutes() ? 'now' : 'next'}: ${esc(nextBlock.t)}</span></button>` : ''}
     ${gl ? `<button class="gl" data-act="go" data-v="gpractice"><b>${(wm / 60).toFixed(1)}<small style="font-size:15px">/${gl}h</small></b><span>GAMSAT this week</span></button>` : ''}
     ${rq ? `<button class="gl" data-act="goContent"><b>${rq}</b><span>topic${rq > 1 ? 's' : ''} to re-review</span></button>` : ''}
@@ -1065,7 +1065,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${dayAims(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.todo(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${dayAims(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '') + CARD.done(D);
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1085,6 +1085,26 @@ const CARD = {
       <ul class="tasks">${tops.map((t, i) => `<li class="task ${t.done ? 'done' : ''}"><span class="num">${i + 1}</span><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Done"></button><button class="tmain" data-act="edit" data-id="${t.id}"><span class="ttitle">${esc(t.title)}</span><span class="tmeta">${catChip(t.cat)}${secPill(t.sec)}${taskEst(t) ? `<span>${fmtMin(taskEst(t))}</span>` : ''}${t.ex ? '<span class="ex">example</span>' : ''}</span></button><button class="star on" data-act="star" data-id="${t.id}" aria-label="Remove from top 3">★</button></li>`).join('')}</ul>
       ${tops.length < 3 ? `<div class="addrow"><input class="in" id="top-add" placeholder="What matters most today?" data-enter="addTop"><button class="btn sm" data-act="addTop">Add</button></div>` : ''}
       ${!tops.length ? `<p class="small muted">Tip: star ★ any task to pin it here.</p>` : ''}</section>`;
+  },
+  /* Today, right column: only shows when something has carried over */
+  carry(D) {
+    const T = today(), isT = D === T;
+    const od = isT ? bySec(overdue()) : [];
+    const lo = D === addDays(T, 1) ? bySec(S.tasks.list.filter(t => !t.done && !t.skipped && t.date && t.date <= T)) : [];
+    if (!od.length && !lo.length) return '';
+    return `<section class="card" id="card-carry"><div class="chead"><h3>Carried over</h3></div>
+      ${lo.length ? `<div class="carry"><div class="chead"><span class="over">${lo.length} left from today</span><button class="link" data-act="moveTmr">Move all to tomorrow</button></div><ul class="tasks">${lo.map(t => taskRow(t)).join('')}</ul><p class="small muted" style="margin:4px 0 0">Move them here, then drag what you'll do onto tomorrow's calendar. Anything you don't move shows up tomorrow as carried over.</p></div>` : ''}
+      ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} from earlier days</span><span class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}</section>`;
+  },
+  /* Today, right column: only shows when retries or drills are due */
+  retries(D) {
+    const ed = D === today() ? errDue(D) : []; if (!ed.length) return '';
+    return `<section class="card" id="card-retries"><div class="chead"><h3>Retries &amp; drills</h3><span class="lab">${ed.length} due</span></div><ul class="tasks">${ed.map(errItem).join('')}</ul></section>`;
+  },
+  /* bottom of Today: what you've finished */
+  done(D) {
+    const dn = tasksOn(D).filter(did), all = tasksOn(D).filter(t => !t.skipped);
+    return `<section class="card" id="card-done"><div class="chead"><h3>Done${D === today() ? ' today' : ''}</h3><span class="lab">${dn.length}/${all.length} tasks</span></div>${dn.length ? `<ul class="tasks">${bySec(dn).map(t => taskRow(t)).join('')}</ul>` : '<p class="small muted" style="margin:0">Nothing ticked off yet. Tick tasks on their block in the calendar.</p>'}</section>`;
   },
   todo(D) {
     const T = today(), isT = D === T;
@@ -1298,7 +1318,7 @@ function vCalendar(days) {
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
   return `<div class="cal-wrap">
-    <aside class="tray"><div class="chead"><b>Not scheduled yet</b><span class="small muted">${tray.length}</span></div>
+    <aside class="tray"><div class="chead"><b>Not scheduled yet</b><span class="small muted">${tray.length}</span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
       <div class="chip-row">${[['range', days.length === 1 ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
       <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar">${secPill(t.sec)} ${esc(t.title)}<small>${t.date && t.date < T ? `<span class="over">from ${fmtShort(t.date)}</span> · ` : t.date && days.length > 1 ? fmt(t.date, { weekday: 'short' }) + ' · ' : ''}${fmtMin(taskEst(t) || 60)}</small></button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
       ${(() => { const sc = S.tasks.list.filter(t => !t.done && sched.has(t.id) && t.date >= days[0] && t.date <= days[days.length - 1]).sort((x, y) => (sched.get(x.id).date + sched.get(x.id).s) < (sched.get(y.id).date + sched.get(y.id).s) ? -1 : 1);
