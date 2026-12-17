@@ -2298,6 +2298,10 @@ const REDO_DBS = [
   { sec: 'S3', ds: 'collection://8997f52c-c4ad-83cb-b1c2-87880d21479a', why: 'Why did you make this mistake?' },
 ];
 const RD = { status: 'idle', items: [], err: '', day: '', busy: {}, cleared: 0 };
+/* keep today's redo list in this browser: Notion limits how many database reads a workspace gets, so reloads don't re-ask */
+const LSRD = 'bloom-planner-redo';
+function rdSave() { try { localStorage.setItem(LSRD, JSON.stringify({ day: RD.day, items: RD.items, cleared: RD.cleared })); } catch (e) {} }
+try { const j = JSON.parse(localStorage.getItem(LSRD) || 'null'); if (j && j.day === today() && Array.isArray(j.items)) Object.assign(RD, { status: 'ok', day: j.day, items: j.items, cleared: j.cleared || 0 }); } catch (e) {}
 async function notionCall(tool, input) {
   const mcp = window.claude && window.claude.use ? await window.claude.use('mcp') : null;
   if (!mcp) throw { code: 'not_granted' };
@@ -2317,7 +2321,7 @@ function notionErr(e) {
     server_unavailable: 'Notion didn\'t answer. Try again in a moment.',
     not_granted: 'Open the planner on claude.ai to see your redo list from Notion.',
     capability_disabled: 'Open the planner on claude.ai to see your redo list from Notion.',
-    tool_error: 'Notion said: ' + ((e && e.message) || 'the database could not be read') }[c] || 'Couldn\'t reach Notion' + (e && e.message ? ': ' + e.message : '.');
+    tool_error: /usage.?limit|allowance/i.test((e && e.message) || '') ? 'Notion\'s database-read limit for your workspace is used up for now. It resets within the hour; tap Refresh then.' : 'Notion said: ' + ((e && e.message) || 'the database could not be read') }[c] || 'Couldn\'t reach Notion' + (e && e.message ? ': ' + e.message : '.');
 }
 const plainTxt = h => { if (!h) return ''; try { return (new DOMParser().parseFromString(String(h), 'text/html').body.textContent || '').trim(); } catch (e) { return String(h); } };
 /* minutes a day for redos: the week's error-revisiting/drill types ÷ study days, else the default */
@@ -2351,8 +2355,8 @@ async function rdLoad() {
     }
     out.sort((a, b) => (a.from || '0') < (b.from || '0') ? -1 : 1);
     if (RD.day !== today()) { RD.cleared = 0; UI.rdMore = false; }
-    RD.items = out; RD.status = 'ok'; RD.day = today();
-  } catch (e) { RD.status = 'err'; RD.err = notionErr(e); }
+    RD.items = out; RD.status = 'ok'; RD.day = today(); rdSave();
+  } catch (e) { if (RD.day === today()) { RD.status = 'ok'; toast(notionErr(e)); } else { RD.status = 'err'; RD.err = notionErr(e); } }
   safeRender();
 }
 async function rdMark(url, ok) {
@@ -2360,7 +2364,7 @@ async function rdMark(url, ok) {
   RD.busy[url] = true; safeRender();
   try {
     await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: { Redo: ok ? 'Redone ✓' : 'Wrong again', 'date:Last redo:start': today(), 'date:Last redo:is_datetime': 0 } });
-    RD.items = RD.items.filter(x => x !== it); RD.cleared++;
+    RD.items = RD.items.filter(x => x !== it); RD.cleared++; rdSave();
     toast(ok ? 'Nice. Marked Redone ✓ in Notion' : 'Saved as Wrong again. It comes back in a week');
   } catch (e) { toast(notionErr(e)); }
   delete RD.busy[url]; safeRender();
