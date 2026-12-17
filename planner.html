@@ -213,12 +213,12 @@ li.subs .task{padding:5px 0;border:0;font-size:14px}
 li.subs .chk{width:17px;height:17px;border-radius:5px}
 li.subs .chk::after{left:5px;top:1px;width:4px;height:9px}
 li.subs .in{padding:6px 10px;font-size:13.5px}
-.cal-wrap{display:grid;grid-template-columns:185px minmax(0,1fr);gap:14px;align-items:start}.cal-wrap.notray{grid-template-columns:52px minmax(0,1fr)}.tray.slim{padding:6px;align-items:center}.tray.slim .btn{padding:8px 6px;line-height:1.3}
+.cal-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px;align-items:start}.cal-wrap.notray{grid-template-columns:52px minmax(0,1fr)}.tray.slim{padding:6px;align-items:center}.tray.slim .btn{padding:8px 6px;line-height:1.3}
 .tray{position:sticky;top:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 32px);overflow:auto}
 .tchips{display:flex;flex-direction:column;gap:6px}
 .tchip{position:relative;padding-right:30px !important;border:1px solid var(--line);border-left:3px solid oklch(var(--dotL) 0.13 var(--h));background:var(--surface);border-radius:9px;padding:7px 9px;font-size:13px;text-align:left;cursor:grab;user-select:none;display:flex;flex-direction:column;gap:2px;flex:none}
 .tchip .secpill{align-self:flex-start}
-.tchip small{font-size:11px;color:var(--muted)}
+.tchip small{font-size:11px;color:var(--muted)}.tchip{font-weight:600;font-size:13.5px;gap:4px}.tchip .tm{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;font-weight:600;color:var(--muted);align-items:center}.tchip .tm-of{display:flex;align-items:flex-start;gap:4px;font-size:11.5px;font-weight:700;color:var(--good)}.tchip .tm-of svg,.tchip .tm-due svg{width:12px;height:12px;flex:none;margin-top:1px}.tchip .tm-due{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:99px;background:color-mix(in oklch,var(--s1) 13%,transparent);color:var(--s1);font-weight:700}.tchip .tm-due.soon{background:color-mix(in oklch,var(--bad) 14%,transparent);color:var(--bad)}
 .tchip.picked{outline:2px solid var(--accent);background:var(--accent-soft)}
 .tchip.lifting,.cblk.lifting{opacity:.4}
 .cal{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:78vh}
@@ -1399,6 +1399,18 @@ function calRange(days) {
 }
 function scheduledMap(dates) { const m = new Map(); for (const d of dates) for (const b of (day(d).blocks || [])) if (b.taskId) m.set(b.taskId, { date: d, s: b.s }); return m; }
 function taskSlot(t) { if (!t.date) return null; const b = (day(t.date).blocks || []).find(x => x.taskId === t.id); return b ? b.s : null; }
+/* the details under each To schedule card: what it's part of, due date, list, length, steps */
+function trayMeta(t, T, days) {
+  const bg = t.of || (t.td && t.ctx) ? bigOf(t) : null, parent = t.ctx || (bg ? bg.p.title : '');
+  const dl = t.due ? diffDays(T, t.due) : null, sd = t.subs ? t.subs.filter(x => x.done).length : 0;
+  const bits = [
+    t.date && t.date < T ? `<span class="over">from ${fmtShort(t.date)}</span>` : t.date && days.length > 1 ? `<span>${fmt(t.date, { weekday: 'short' })}</span>` : '',
+    t.due ? `<span class="tm-due ${dl != null && dl <= 2 ? 'soon' : ''}">${CUTE.bow}due ${dl === 0 ? 'today' : dl === 1 ? 'tomorrow' : fmt(t.due, { weekday: 'short', day: 'numeric', month: 'short' })}</span>` : '',
+    `<span>${fmtMin(taskEst(t) || 60)}</span>`,
+    t.subs && t.subs.length ? `<span>${sd}/${t.subs.length} steps</span>` : '',
+    catChip(t.cat), t.td ? '<span title="Also in Todoist">↗ Todoist</span>' : ''].filter(Boolean).join('');
+  return `${parent ? `<span class="tm-of">${CUTE.leaf}<span>${esc(parent)}${bg ? ` · ${bg.n}/${bg.of}` : ''}</span></span>` : ''}<span class="tm">${bits}</span>`;
+}
 function vCalendar(days) {
   const T = today(); const [a, b] = calRange(days); const H = (b - a) * CAL_PX;
   const sched = scheduledMap(days);
@@ -1423,7 +1435,7 @@ function vCalendar(days) {
   return `<div class="cal-wrap">
     <aside class="tray"><div class="chead"><b>To schedule</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
       <div class="chip-row">${[['range', days.length === 1 ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
-      <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar">${secPill(t.sec)} ${esc(t.title)}<span class="tinfo" data-act="edit" data-id="${t.id}" role="button" aria-label="Open task" title="Details, steps, edit or delete">⋯</span><small>${t.date && t.date < T ? `<span class="over">from ${fmtShort(t.date)}</span> · ` : t.date && days.length > 1 ? fmt(t.date, { weekday: 'short' }) + ' · ' : ''}${fmtMin(taskEst(t) || 60)}</small></button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
+      <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar">${secPill(t.sec)} ${esc(t.title)}<span class="tinfo" data-act="edit" data-id="${t.id}" role="button" aria-label="Open task" title="Details, steps, edit or delete">⋯</span>${trayMeta(t, T, days)}</button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
       ${(() => { const sc = S.tasks.list.filter(t => !t.done && sched.has(t.id) && t.date >= days[0] && t.date <= days[days.length - 1]).sort((x, y) => (sched.get(x.id).date + sched.get(x.id).s) < (sched.get(y.id).date + sched.get(y.id).s) ? -1 : 1);
         return sc.length ? `<details class="small"><summary class="muted" style="cursor:pointer">✓ Scheduled · ${sc.length}</summary><ul style="margin:4px 0;padding-left:16px">${sc.map(t => `<li><b>${days.length > 1 ? fmt(sched.get(t.id).date, { weekday: 'short' }) + ' ' : ''}${sched.get(t.id).s}</b> ${esc(t.title)}</li>`).join('')}</ul></details>` : ''; })()}
       <p class="small muted">${picked ? `<b>Now tap a time</b> on the calendar to place “${esc(picked.title.slice(0, 40))}”. <button class="link" data-act="pick" data-id="${picked.id}">Cancel</button>` : 'Drag onto a time, or tap a task then tap a time. ⋯ opens it.'}</p></aside>
