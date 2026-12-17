@@ -1650,8 +1650,9 @@ function mixItems(ws) {
   for (const t of S.tasks.list) {
     if (t.skipped || !isGamsat(t)) continue;
     const sl = slot.get(t.id); const dn = t.done && t.doneAt && ymd(new Date(t.doneAt)) >= ws && ymd(new Date(t.doneAt)) <= we;
-    if (sl) out.push({ t, min: sl.min, date: sl.date, sched: true });
-    else if (dn) out.push({ t, min: fullEst(t), date: ymd(new Date(t.doneAt)), sched: false });
+    const act = t.done && t.actual > 0 ? +t.actual : 0;
+    if (sl) out.push({ t, min: act || sl.min, date: sl.date, sched: true });
+    else if (dn) out.push({ t, min: act || fullEst(t), date: ymd(new Date(t.doneAt)), sched: false });
   }
   /* plain time blocks (not a task) with a GAMSAT section count towards that section's hours (not a type), minus any time a task block already covers */
   for (let i = 0; i < 7; i++) { const d = addDays(ws, i); const bl = blocksOn(d), tb = bl.filter(x => x.taskId); for (const b of bl) if (!b.taskId && /^S[123]$/.test(b.sec || '')) { const bs = toMin(b.s), be = toMin(b.e); let min = 0; for (let m = bs; m < be; m++) if (!tb.some(x => toMin(x.s) <= m && m < toMin(x.e))) min++; if (min) out.push({ t: { id: 'blk:' + b.id, title: b.t, sec: b.sec, cat: b.cat || '', mtype: '', done: false, blk: true }, min, date: d, sched: true, blk: true }); } }
@@ -3258,6 +3259,16 @@ const catSelect = (v, attrs, studyOnly) => `<select class="in" ${attrs}>${studyO
 
 document.addEventListener('toggle', e => { if (e.target && e.target.classList && e.target.classList.contains('tmore')) UI.tMore = e.target.open; }, true);
 document.addEventListener('toggle', e => { const t = e.target; if (t && t.classList && t.classList.contains('rt') && t.dataset.k) (UI.rtOpen = UI.rtOpen || {})[t.dataset.k] = t.open; }, true);
+/* after ticking a GAMSAT task: ask how long it really took (optional; blank = the planned time) */
+function askActual(id) {
+  const t = S.tasks.list.find(x => x.id === id); if (!t || !t.done || !isGamsat(t) || (S.core.settings.gamsat || {}).askActual === false) return;
+  const sl = (() => { let m = 0; for (const b of (day(t.date || today()).blocks || [])) if (b.taskId === t.id) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; })();
+  const plan = sl || fullEst(t); const chips = [...new Set([plan, 30, 45, 60, 90, 120, 150, 180].filter(Boolean))].sort((a, b) => a - b);
+  openSheet(sheetHead('Nice! How long did it really take?') + `<p class="small muted" style="margin:0">${esc(t.title)}${plan ? ` · planned ${fmtMin(plan)}` : ''}. This counts towards your weekly type quotas.</p>
+    <div class="chip-row">${chips.map(m => `<button class="fchip ${m === plan ? 'on' : ''}" data-act="actSet" data-id="${t.id}" data-m="${m}">${fmtMin(m)}${m === plan ? ' (as planned)' : ''}</button>`).join('')}</div>
+    <div class="row"><input type="number" min="0" class="in" id="act-h" style="width:70px" placeholder="h"><span class="muted small">h</span><input type="number" min="0" step="5" class="in" id="act-min" style="width:80px" placeholder="min"><span class="muted small">min</span><button class="btn sm" data-act="actSet" data-id="${t.id}">Save</button></div>
+    <div class="row" style="justify-content:space-between"><span class="small muted">Not sure? Skip and it uses the planned time.</span><button class="btn" data-act="actSkip">Skip</button></div>`);
+}
 function taskSheet(id) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${l}</option>`).join('');
@@ -3266,7 +3277,7 @@ function taskSheet(id) {
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
     <div class="field"><span class="lab">Type</span>${kindSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}<span class="small muted">Sets what it counts towards in your hours, and its list.</span></div>
-    <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>
+    <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>${t.done && isGamsat(t) ? `<div class="field"><span class="lab">How long it really took (min)</span><input type="number" min="0" step="5" class="in" value="${t.actual || ''}" placeholder="blank = use the planned time" data-ch="tf" data-f="actual" data-id="${id}"></div>` : ''}
     </div>
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
       return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
@@ -3522,7 +3533,7 @@ const ACT = {
   day: el => { const d = +el.dataset.d; UI.date = d === 0 ? today() : addDays(UI.date, d); render(); },
   openDay: el => { UI.date = el.dataset.date; UI.view = 'today'; saveUI(); render(); window.scrollTo(0, 0); },
   openRefl: el => { UI.date = el.dataset.date; UI.view = 'reflect'; if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
-  toggle: el => toggleTask(el.dataset.id),
+  toggle: el => { toggleTask(el.dataset.id); askActual(el.dataset.id); },
   star: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; if (!t.top) { const d = t.date || UI.date; const n = S.tasks.list.filter(x => x.top && x.date === d && !x.done).length; if (n >= 3) { toast('Top 3 is full. Unstar one first.'); return; } t.date = t.date || d; } t.top = !t.top; commit('tasks'); },
   edit: el => taskSheet(el.dataset.id),
   addTop: () => addTaskFrom('top-add', UI.date, { force: { top: true } }),
@@ -3546,6 +3557,8 @@ const ACT = {
     withUndo(`${list.length} task${list.length > 1 ? 's' : ''} moved to “No date”`, keys, () => { list.forEach(undate); commit('tasks'); }); },
   moveTmr: () => withUndo('Moved to tomorrow', ['tasks'], () => { const T = today(), N = addDays(T, 1); for (const t of S.tasks.list) if (!t.done && !t.skipped && t.date && t.date <= T) t.date = N; commit('tasks'); }),
   planTomorrow: () => { S.core.settings.gamsat.dayDone = today(); UI.date = addDays(today(), 1); commit('core'); window.scrollTo(0, 0); toast("Today's closed and tomorrow's goals are rebalanced. Drag tasks onto the timeline."); },
+  actSet: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const inp = $('#act-min'); const v = el.dataset.m ? +el.dataset.m : inp ? Math.round((+($('#act-h').value) || 0) * 60 + (+inp.value || 0)) : 0; if (!el.dataset.m && !(v > 0)) { toast('Type how long it took'); return; } t.actual = v; closeSheet(); commit('tasks'); toast(`Saved: ${fmtMin(v)}`); },
+  actSkip: () => closeSheet(),
   moveAll: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue()) t.date = today(); commit('tasks'); }),
   moveAllTmr: () => withUndo('Pushed to tomorrow', ['tasks'], () => { const tm = addDays(today(), 1); for (const t of overdue()) t.date = tm; commit('tasks'); }),
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
@@ -3595,7 +3608,7 @@ const ACT = {
   blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
   blkSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; commit('tasks'); const li = el.closest('li'); if (li) li.classList.toggle('done', st.done); el.setAttribute('aria-label', st.done ? 'Mark step not done' : 'Mark step done'); const c = $('#bk-stc'); if (c) c.textContent = `Steps · ${t.subs.filter(x => x.done).length}/${t.subs.length} done`; if (st.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tap ✓ Mark done to tick the task off.'); },
   dayDone: el => { S.core.settings.gamsat.dayDone = el.dataset.v ? today() : ''; commit('core'); toast(el.dataset.v ? "Today's closed. Goals for the rest of the week are rebalanced." : 'Today reopened'); },
-  blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); },
+  blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
   blockSave: el => {
     const t = val('bk-t').trim() || 'Busy', s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date, sec = ($('#bk-sec') || {}).value || '';
     if (!s || !e || toMin(e) <= toMin(s)) { toast('End time needs to be after the start time'); return; }
@@ -3870,7 +3883,7 @@ const CH = {
   repU: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); const c = parseEvery(t.repeat); t.repeat = `every:${c ? c.n : 1}:${el.value}`; touch('tasks'); pendingRender = true; },
   tf: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const f = el.dataset.f; let v = el.value;
     if (f === 'repeat' && v === 'custom') { t.repeat = 'every:21:day'; touch('tasks'); taskSheet(t.id); return; }
-    if (f === 'pri' || f === 'est') v = +v || 0; if (f === 'date' || f === 'due') v = v || null; if (f === 'title' && !v.trim()) return;
+    if (f === 'pri' || f === 'est' || f === 'actual') v = +v || 0; if (f === 'date' || f === 'due') v = v || null; if (f === 'title' && !v.trim()) return;
     t[f] = v; if (f === 'cat' && gamsatCat() && v !== gamsatCat().id && t.sec) { /* keep section tag */ }
     if (f === 'sec' && v && !t.cat && gamsatCat()) t.cat = gamsatCat().id;
     if (f === 'cat') t.catSet = true;
