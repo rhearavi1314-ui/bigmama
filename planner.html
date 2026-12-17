@@ -2385,6 +2385,8 @@ function redoCard() {
 
 /* ============================== Review today + quiz (dot points from the Notion syllabus, questions by Claude) ============================== */
 const SYL_DS = 'collection://eb87f52c-c4ad-83b0-a4bc-0782cc38065e';
+const MATH_VIEW = 'view://c1f7f52c-c4ad-83e4-be87-8826dc5c6504'; // Maths Syllabus (section 3 workbook): rows titled "1. Fractions…" = topic 4.01
+const isMath = tp => tp.sec === 'S3' && typeof tp.num === 'number' && tp.num >= 4 && tp.num < 5;
 const numKey = n => typeof n === 'number' ? n.toFixed(2) : String(n || '');
 const QZ = { open: false, tp: null, stage: '', qs: [], res: null, err: '', note: '', ctl: null, avail: null };
 try { if (window.claude && window.claude.use) window.claude.use('sample').then(s => { QZ.avail = !!s; if (booted) safeRender(); }, () => { QZ.avail = false; }); else QZ.avail = false; } catch (e) { QZ.avail = false; }
@@ -2409,14 +2411,16 @@ async function sylLoad() {
     for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n !== 'number' || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = n.toFixed(2); map[k] = r.url; const c = UNDER.indexOf(plainTxt(r['Your understanding'])); if (c > 0) rated[k] = c; }
     if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
   }
+  try { const p = await notionCall('notion-query-data-sources', { data: { mode: 'view', view_url: MATH_VIEW, page_size: 50, filter_properties: ['Skill/Concept'] } });
+    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const m = /^\s*(\d+)\./.exec(plainTxt(r['Skill/Concept'])); if (m && typeof r.url === 'string' && r.url.startsWith('https://')) map[(4 + m[1] / 100).toFixed(2)] = r.url; } } catch (e) {}
   let got = 0;
   for (const tp of S.core.topics) { const k = tp.sec === 'S3' && tp.num ? numKey(tp.num) : ''; if (k && rated[k] && tp.status === 'todo' && !tp.conf) { Object.assign(tp, { conf: rated[k], status: 'reviewed', reviewedAt: today(), last: today(), nsync: rated[k] }); got++; } }
-  g.nmap = map; g.nmapAt = today(); touch('core');
+  g.nmap = map; g.nmapAt = today(); g.nmapV = 2; touch('core');
   if (got) { toast(`Copied ${got} rating${got > 1 ? 's' : ''} from your Notion syllabus`); safeRender(); }
 }
 async function sylUrl(tp) {
   const g = S.core.settings.gamsat; const k = numKey(tp.num);
-  if (!g.nmap || (!g.nmap[k] && g.nmapAt !== today())) await sylLoad();
+  if (!g.nmap || g.nmapV !== 2 || (!g.nmap[k] && g.nmapAt !== today())) await sylLoad();
   return g.nmap[k] || '';
 }
 /* a rating made here is copied to the topic's Notion row: only "Your understanding" and "Studied?" are set */
@@ -2425,12 +2429,12 @@ async function sylSync(tp) {
   tp.npend = true; touch('core');
   try {
     const url = await sylUrl(tp); if (!url) { tp.npend = false; return; }
-    await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: { 'Your understanding': UNDER[tp.conf], 'Studied?': '__YES__' } });
-    tp.npend = false; tp.nsync = tp.conf; touch('core'); toast(`Notion updated: ${UNDER[tp.conf]}`);
+    await notionCall('notion-update-page', { page_id: url, command: 'update_properties', properties: isMath(tp) ? { 'Reviewed?': '__YES__' } : { 'Your understanding': UNDER[tp.conf], 'Studied?': '__YES__' } });
+    tp.npend = false; tp.nsync = tp.conf; touch('core'); toast(isMath(tp) ? 'Notion updated: Reviewed ✓' : `Notion updated: ${UNDER[tp.conf]}`);
   } catch (e) { toast('Rating saved here, not yet in Notion. It retries next time you open the planner. ' + notionErr(e).replace(/;? ?tap Refresh then\./, '.')); }
 }
 function sylRetry() { const ts = S.core.topics.filter(tp => tp.npend).slice(0, 10); (async () => { for (const tp of ts) await sylSync(tp); })(); }
-function sylBoot() { if (!(window.claude && window.claude.use) || !S.core) return; const g = S.core.settings.gamsat; if (S.core.topics.some(tp => tp.npend)) sylRetry(); else if (!g.nmapAt && S.core.topics.some(tp => tp.sec === 'S3' && tp.num)) sylLoad().catch(() => {}); }
+function sylBoot() { if (!(window.claude && window.claude.use) || !S.core) return; const g = S.core.settings.gamsat; if (S.core.topics.some(tp => tp.npend)) sylRetry(); else if ((!g.nmapAt || g.nmapV !== 2) && S.core.topics.some(tp => tp.sec === 'S3' && tp.num)) sylLoad().catch(() => {}); }
 function sylDots(p) {
   let t = p && typeof p === 'object' ? (p.text || '') : String(p || '');
   const a = t.indexOf('<content>'), b = t.indexOf('</content>'); if (a >= 0 && b > a) t = t.slice(a + 9, b);
@@ -2460,7 +2464,7 @@ async function quizStart(id) {
   const depth = ['', 'Level 1 (minimal: basic definitions)', 'Level 2 (intuitive understanding: explain in own words)', 'Level 3 (recall needed: recall and apply)'][tp.depth || 2];
   try {
     const j = await askClaude(`Write a short self-test for a GAMSAT Section 3 student revising the syllabus topic "${tp.name}"${tp.num ? ' (topic ' + numKey(tp.num) + ')' : ''}${tp.area ? ', ' + tp.area : ''}. Recommended depth: ${depth}.
-${dots ? 'The dot points from their syllabus:\n' + dots + '\n\nWrite one question per Essential dot point (at most 8). If there are Extras, add at most 2 questions for them with "extra": true.' : 'No dot points are available: write 5 questions covering what GAMSAT Section 3 expects for this topic.'}
+${isMath(tp) ? 'This is a maths skill. ' + (dots ? 'What their syllabus says about it:\n' + dots + '\n\n' : '') + 'Write 5 quick no-calculator problems that test this skill the way GAMSAT Section 3 uses it inside science questions (mental arithmetic, estimating, rearranging), from easy to harder. Each must have one clear answer.' : dots ? 'The dot points from their syllabus:\n' + dots + '\n\nWrite one question per Essential dot point (at most 8). If there are Extras, add at most 2 questions for them with "extra": true.' : 'No dot points are available: write 5 questions covering what GAMSAT Section 3 expects for this topic.'}
 Each question must be short-answer: answerable from memory in 1-3 sentences or a quick no-calculator calculation. Test understanding, not trivia. Match the depth: Level 3 asks for recall and application, Level 2 asks to explain intuitively, Level 1 asks for a basic definition. Plain text only (write units and formulas inline, e.g. F = ma).
 Reply with JSON only: {"questions":[{"dot":"the dot point it tests, a few words","q":"the question","extra":false}]}`);
     const qs = (j && Array.isArray(j.questions) ? j.questions : []).filter(q => q && typeof q.q === 'string' && q.q.trim()).slice(0, 10).map(q => ({ dot: String(q.dot || ''), q: String(q.q), extra: !!q.extra, a: '' }));
