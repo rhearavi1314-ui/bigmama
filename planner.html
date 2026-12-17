@@ -184,6 +184,8 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
 .aim{display:flex;flex-direction:column;gap:5px;min-width:0}
 .good-t{color:var(--good)}
+.bar.thin{height:5px;display:flex}
+.bar.thin i{border-radius:0}
 .glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .gl{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
 .gl:hover{border-color:var(--faint)}
@@ -1686,17 +1688,16 @@ function dayAims(D) {
   const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dn = D === today() ? 'Today' : DAYN[i];
   if (!mix || !mix.days || !mix.days[DAYN[i]]) return mix ? `<div class="card flat aims"><span class="small muted">No study aims for ${dn} yet. <button class="link" data-act="meOpen" data-ws="${ws}">Add each day's hours</button></span></div>` : '';
   const dt = adjDays(ws, mix).days[DAYN[i]], its = mixItems(ws).filter(x => x.date === D && x.t.mtype !== '-');
-  const r5 = m => Math.round(m / 5) * 5;
+  const TL = mixTally(ws, mix).out;
   const nudge = D === addDays(today(), 1) && S.core.settings.gamsat.dayDone !== today() && diffDays(mondayOf(today()), D) < 7 ? `<p class="small muted" style="margin:0">These don't include what you missed or did extra today yet. <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> to rebalance now.</p>` : '';
   const col = k => {
     const tg = dt[k] || 0; if (!tg) return '';
     const mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
-    const rows = mix.rows.filter(r => r.sec === k), tot = rows.reduce((m, r) => m + (+r.min || 0), 0);
+    const rows = mix.rows.filter(r => r.sec === k && r.min);
     const ok = pl + 15 >= tg;
-    const types = tot ? rows.filter(r => r.min).map(r => { const aim = r5(tg * r.min / tot), got = mine.filter(x => mixRowOf(x.t, mix.rows) === r).reduce((m, x) => m + x.min, 0);
-      return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums"><span class="${got + 10 < aim ? '' : 'good-t'}">${fmtMin(got)}</span><span class="muted"> / ${fmtMin(aim)}</span></span></div>`; }).join('') : '';
-    const other = mine.filter(x => !mixRowOf(x.t, mix.rows)).reduce((m, x) => m + x.min, 0);
-    return `<div class="aim"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <b style="font-variant-numeric:tabular-nums">${fmtMin(pl)}</b><span class="muted small"> / ${fmtMin(tg)}</span></span><span class="small ${ok ? '' : 'muted'}" style="${ok ? 'color:var(--good)' : ''}">${ok ? '✓ planned' : fmtMin(tg - pl) + ' to plan'}</span></div><div class="bar"><i style="width:${Math.min(100, pl / tg * 100)}%;background:var(--${k.toLowerCase()})"></i></div>${types}${other ? `<div class="row small muted" style="justify-content:space-between"><span>Other ${k}</span><span>${fmtMin(other)}</span></div>` : ''}</div>`; };
+    const types = rows.map(r => { const x = TL.get(r) || { plan: 0, done: 0 }, sch = Math.max(0, x.plan - x.done);
+      return `<div class="field" style="gap:2px"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums"><span class="${x.done >= r.min ? 'good-t' : ''}">${fmtMin(x.done)}</span><span class="muted"> / ${fmtMin(r.min)}</span></span></div><div class="bar thin" title="${fmtMin(x.done)} done, ${fmtMin(sch)} more scheduled this week"><i style="width:${Math.min(100, x.done / r.min * 100)}%;background:var(--${k.toLowerCase()})"></i><i style="width:${Math.min(100 - Math.min(100, x.done / r.min * 100), sch / r.min * 100)}%;background:var(--${k.toLowerCase()});opacity:.35"></i></div></div>`; }).join('');
+    return `<div class="aim"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <b style="font-variant-numeric:tabular-nums">${fmtMin(pl)}</b><span class="muted small"> / ${fmtMin(tg)}</span></span><span class="small ${ok ? '' : 'muted'}" style="${ok ? 'color:var(--good)' : ''}">${ok ? '✓ planned' : fmtMin(tg - pl) + ' to plan'}</span></div><div class="bar"><i style="width:${Math.min(100, pl / tg * 100)}%;background:var(--${k.toLowerCase()})"></i></div>${types ? `<span class="lab" style="margin-top:4px">Week so far · done / quota</span>${types}` : ''}</div>`; };
   const cols = ['S1', 'S2', 'S3'].map(col).join('');
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><span class="lab">${dn}'s study aims · planned / aim</span><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}${cols ? `<div class="aimgrid">${cols}</div>` : `<p class="small muted" style="margin:0">No section hours set for ${dn}.</p>`}</div>`;
 }
