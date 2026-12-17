@@ -999,8 +999,8 @@ function applyLook() {
 
 /* ============================== shell ============================== */
 const NAV = [
-  ['Plan', [['today', 'Daily view'], ['routine', 'My routine'], ['plan', 'Week view'], ['tasks', 'All tasks']]],
-  ['Study', [['gamsat', 'Scaffold'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker']]],
+  ['Plan', [['routine', 'My routine'], ['today', 'Daily view'], ['plan', 'Week view'], ['tasks', 'All tasks']]],
+  ['Study', [['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['gamsat', 'Scaffold']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
 function renderSide() {
@@ -1009,7 +1009,7 @@ function renderSide() {
   const hl = S.core.habits.filter(h => !h.archived && habitDue(h, T) && !ticked(h, T) && h.freq.type !== 'times').length;
   $('#side').innerHTML = `<div class="brand"><i></i><b>squirt</b></div>
     <button class="btn pri" data-act="quick">${ICON.plus} Quick add <kbd style="color:inherit;border-color:currentColor;opacity:.7">${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
-    ${NAV.map(([g, items]) => g === 'More' && !(UI.navMore ?? items.some(([v]) => v === UI.view)) ? `<div class="navg"><button class="nav ${items.some(([v]) => v === UI.view) ? 'on' : ''}" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gcontent' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}${g === 'Study' ? `<button class="nav" data-act="focus">${ICON.timer}Focus timer</button>` : ''}${g === 'More' ? `<button class="nav" data-act="navLess">Less ▴</button>` : ''}</div>`).join('')}
+    ${NAV.map(([g, items]) => g === 'More' && !(UI.navMore ?? items.some(([v]) => v === UI.view)) ? `<div class="navg"><button class="nav ${items.some(([v]) => v === UI.view) ? 'on' : ''}" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${g === 'Study' ? `<button class="nav" data-act="focus">${ICON.timer}Focus timer</button>` : ''}${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gcontent' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}${g === 'More' ? `<button class="nav" data-act="navLess">Less ▴</button>` : ''}</div>`).join('')}
     <div class="sync ${syncState}" id="sync"><i></i><span>${syncLabel()}</span></div>`;
   const tabs = [['today', 'Daily view'], ['tasks', 'All tasks'], null, ['gamsat', 'Scaffold'], ['more', 'More']];
   const inMore = !['today', 'tasks', 'gamsat'].includes(UI.view);
@@ -3633,7 +3633,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week view'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week view'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
