@@ -1395,7 +1395,7 @@ function vGamsat() {
         ${['S1', 'S2', 'S3'].map(s => { const m = secMin(s); const sg = +secGoalsFor(wk)[s] || 0; return `<div class="field" style="gap:4px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span><span class="small muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(m)} / ${hmIn(sg || '', 'gSecGoal', `data-ws="${wk}" data-s="${s}"`, s + ' goal')}</span></div><div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : weekMin ? m / weekMin * 100 : 0}%;background:var(--${s.toLowerCase()})"></i></div></div>`; }).join('')}
         <p class="small muted">Type each section's hours from your calculator. They add up to the week's goal.</p>
         <div class="field"><span class="lab">Default weekly goal when no section goals are set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
-        <button class="link" data-act="logStudy" style="align-self:flex-start">+ Log time studied without the timer</button></section>
+        <div class="row" style="gap:14px"><button class="link" data-act="logStudy">+ Log time studied without the timer</button><button class="link" data-act="sessions">See logged sessions</button></div></section>
       ${mixCard(mixFor(wk) || !mixFor(mixWeek()) ? wk : mixWeek())}
       </div>
     </div>
@@ -3385,6 +3385,16 @@ function logStudySheet() {
   openSheet(sheetHead('Log study time') + `<div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" id="ls-d" value="${today()}"></div><div class="field"><span class="lab">Section</span><select class="in" id="ls-s"><option>S1</option><option>S2</option><option selected>S3</option></select></div><div class="field"><span class="lab">Minutes</span><input type="number" min="5" step="5" class="in" id="ls-m" value="45" autofocus></div><div class="field"><span class="lab">What did you do?</span><input class="in" id="ls-l" placeholder="e.g. Organic chem set"></div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="logStudySave">Log it</button></div>`);
 }
+function sessionsSheet() {
+  const T = today(); let html = '', n = 0;
+  for (let i = 0; i < 14; i++) {
+    const d = addDays(T, -i), fs = (day(d).focus || []).slice().sort((x, y) => (y.at || 0) - (x.at || 0)); if (!fs.length) continue;
+    const tot = fs.reduce((a, f) => a + (+f.min || 0), 0); n += fs.length;
+    html += `<div class="field" style="gap:6px"><div class="row" style="justify-content:space-between"><span class="lab">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtShort(d)}</span><span class="small muted">${fmtMin(tot)}</span></div>${fs.map(f => `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small muted" style="min-width:44px;font-variant-numeric:tabular-nums">${f.at ? new Date(f.at).toTimeString().slice(0, 5) : ''}</span>${f.sec ? secPill(f.sec) : '<span class="small muted">—</span>'}<span class="small" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.label || '')}</span><input type="number" min="1" class="in" style="width:70px;padding:4px 6px" value="${+f.min || 0}" data-ch="sessMin" data-d="${d}" data-id="${f.id || ''}" aria-label="Minutes"><span class="small muted">min</span><button class="icon-btn" data-act="sessDel" data-d="${d}" data-id="${f.id || ''}" aria-label="Delete session">×</button></div>`).join('')}</div>`;
+  }
+  openSheet(sheetHead('Logged sessions') + `<p class="small muted">Every timer, stopwatch and manual log from the last 2 weeks, newest first. Fix the minutes or delete a wrong one.</p>${html || '<p class="small muted">Nothing logged in the last 2 weeks.</p>'}<div class="row" style="justify-content:flex-end"><button class="link" data-act="logStudy">+ Log time manually</button></div>`);
+}
+function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
   openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week & month'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
@@ -3816,6 +3826,8 @@ const ACT = {
   impPaste: () => { const ws = mondayOf(val('imp-ws') || today()); IMP.pasteWs = ws; IMP.pasteText = val('imp-text'); if (!IMP.pasteText.trim()) return; IMP.replace = true; buildImport(parseLines(IMP.pasteText, ws)); if (!IMP.rows.length) { IMP.week = null; IMP.status = 'Nothing to add. Put one item per line, e.g. "Tue S3 maths review 60m".'; IMP.statusBad = true; } TDP = null; importSheet(); },
   impCreate: () => impCreate(),
   evDel: el => withUndo('All-day note removed', [dayKey(el.dataset.date)], () => { const dd = day(el.dataset.date, true); dd.events = (dd.events || []).filter(e => e.id !== el.dataset.id); commit(dayKey(el.dataset.date)); }),
+  sessions: () => sessionsSheet(),
+  sessDel: el => { const d = el.dataset.d, id = el.dataset.id, x = day(d); if (!x.focus) return; const old = x.focus.slice(); x.focus = x.focus.filter(f => f.id !== id); commit(dayKey(d)); sessionsSheet(); toast('Session deleted', () => { day(d, true).focus = old; commit(dayKey(d)); if ($('#sheet') && $('#sheet').innerText.includes('Logged sessions')) sessionsSheet(); }); },
   logStudySave: () => { const m = +val('ls-m'); if (!m) return; logFocus(val('ls-d') || today(), m, val('ls-s'), val('ls-l')); closeSheet(); toast(`${fmtMin(m)} logged`); },
   focus: () => focusSheet(),
   focusSec: el => { F.sec = el.dataset.sec; focusSheet(); },
@@ -3860,6 +3872,7 @@ const ACT = {
 };
 
 const CH = {
+  sessMin: el => { const f = sessFind(el.dataset.d, el.dataset.id), m = Math.round(+el.value); if (!f || !(m > 0)) return; f.min = m; commit(dayKey(el.dataset.d)); toast(`Changed to ${fmtMin(m)}`); },
   resDir: el => { const fs = [...(el.files || [])].filter(f => !/(^|\/)\./.test(f.webkitRelativePath || f.name)); if (!fs.length) { toast('No files found in that folder'); return; }
     const items = fs.map(f => { const p = f.webkitRelativePath || f.name; const parts = p.split('/'); return { title: parts.pop(), group: parts.join(' / ') || 'Mac folder', path: p }; });
     const { n, u } = addResources(items, 'icloud'); el.value = ''; render(); toast(`${n} files added from your folder${u ? `, ${u} already there` : ''}`); },
