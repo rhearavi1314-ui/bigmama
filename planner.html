@@ -288,6 +288,8 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .t3c{padding:12px 16px;gap:6px}.t3c .chead{margin:0}.t3c .chead h3{font-size:16px}.t3c .hico{width:26px;height:26px;border-radius:9px}.t3c .tasks{gap:0}.t3c .task{padding-top:4px;padding-bottom:4px;min-height:0}.t3c .ttitle{font-size:14px}.t3c .addrow{margin-top:2px}.t3c .addrow .in{padding:7px 12px;font-size:14px;min-height:0;height:auto}.t3c .addrow .btn{padding:6px 12px;min-height:0}
 .ghab .ghd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ghab .hbtn{width:22px;height:22px;cursor:pointer;background:none}.ghab .hbtn.on{background:oklch(var(--dotL) 0.13 var(--h))}.ghab .hbtn.on::after{width:4px;height:8px}.ghab .link{font-size:12px}.cols.mini{columns:3 260px;column-gap:14px}.cols.mini>.card{padding:12px 14px;gap:8px;margin-bottom:14px}.cols.mini .chead h3{font-size:15px}.cols.mini .hico{width:26px;height:26px;border-radius:9px}.cols.mini .prompt label{font-size:14px!important}.cols.mini .face{width:34px;height:34px;padding:4px}.cols.mini .faces{gap:4px}.cols.mini .drop{width:18px;height:22px}.cols.mini .in{padding:6px 10px;font-size:14px}.cols.mini .seg button{padding:4px 8px;font-size:12px}.cols.mini .field{gap:4px}.cols.mini .small,.cols.mini .lab{font-size:12px}
 .cal-h:not(.gut){background:color-mix(in oklch,var(--dc,var(--surface)) 16%,var(--surface));box-shadow:inset 0 -3px 0 var(--dc,transparent)}.cal-h.today:not(.gut){background:color-mix(in oklch,var(--dc) 30%,var(--surface))}.cal-h .chd{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}.cal-h b.chn{display:block;font-size:20px;line-height:1.1;margin-top:2px}.cal-h.today b{color:color-mix(in oklch,var(--dc) 75%,var(--ink))}.cal-h b{color:color-mix(in oklch,var(--dc,var(--ink)) 75%,var(--ink));font-family:var(--f-body);font-weight:800}.cal-h .lab{color:color-mix(in oklch,var(--dc,var(--muted)) 60%,var(--ink));font-weight:800}.chic{width:20px;height:20px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--dc);background:color-mix(in oklch,var(--dc) 22%,var(--surface))}.chic svg{width:14px;height:14px}.cal-h.today .chic{background:var(--dc);color:#fff}
+.rdstale{margin:0;padding:6px 10px;border-radius:10px;background:color-mix(in oklch,var(--warn) 14%,var(--surface));color:var(--ink)}.rdstale .btn{margin-left:4px}
+.agb{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;padding:6px 12px}.agb .agtop{padding:0;flex-direction:row;gap:6px}.agb .agpill{font-size:12px;padding:2px 9px}.agb .task{padding:2px 0;align-items:center}.agb .ttitle{font-size:14px;font-weight:700;line-height:1.3}.agb .tmeta{font-size:12px;margin-top:1px}.agb .tmeta .secpill,.agb .tmeta .catchip{font-size:11px}.agb .chk{width:20px;height:20px}.agblk{padding:4px 0;font-size:14px}.agblk b{font-weight:700}.agi.now .agb{padding-top:6px}.agenda>.field .ttitle{font-size:14px;font-weight:700}.agenda>.field .tmeta{font-size:12px}.agenda>.field .task{padding:5px 0}@media (max-width:560px){.agb{grid-template-columns:1fr}.agb .agtop{padding-top:4px}}
 .dgt{display:flex;flex-direction:column;gap:6px}
 .dgr{display:grid;grid-template-columns:minmax(92px,.8fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:color-mix(in oklch,var(--sunk) 55%,transparent)}
 .dgr.dgh{background:none;padding:0 10px}.dghc{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--sc)}.dghc i{width:22px;height:22px;border-radius:8px;display:grid;place-items:center;background:color-mix(in oklch,var(--sc) 15%,transparent)}.dghc i svg{width:14px;height:14px}
@@ -2636,10 +2638,11 @@ const RD = { status: 'idle', items: [], err: '', day: '', busy: {}, cleared: 0 }
 /* keep today's redo list in this browser: Notion limits how many database reads a workspace gets, so reloads don't re-ask */
 const LSRD = 'bloom-planner-redo';
 function rdSave() { try { localStorage.setItem(LSRD, JSON.stringify({ day: RD.day, items: RD.items, cleared: RD.cleared })); } catch (e) {} }
-try { const j = JSON.parse(localStorage.getItem(LSRD) || 'null'); if (j && j.day === today() && Array.isArray(j.items)) Object.assign(RD, { status: 'ok', day: j.day, items: j.items, cleared: j.cleared || 0 }); } catch (e) {}
+/* restore the last list whatever its day: if Notion can't be reached later, the redos still show */
+try { const j = JSON.parse(localStorage.getItem(LSRD) || 'null'); if (j && Array.isArray(j.items)) Object.assign(RD, { status: 'ok', day: j.day, items: j.items, cleared: j.cleared || 0 }); } catch (e) {}
 async function notionCall(tool, input) {
   const mcp = window.claude && window.claude.use ? await window.claude.use('mcp') : null;
-  if (!mcp) throw { code: 'not_granted' };
+  if (!mcp) throw { code: 'no_mcp' };
   const res = await mcp.callTool(NS, tool, input, { cache: false });
   let p = res && res.payload !== undefined ? res.payload : res;
   if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) {} }
@@ -2654,8 +2657,10 @@ function notionErr(e) {
     blocked_by_policy: 'Your organisation blocks Notion here.',
     approval_required: 'Your organisation needs to approve Notion for this page.',
     server_unavailable: 'Notion didn\'t answer. Try again in a moment.',
-    not_granted: 'Open the planner on claude.ai to see your redo list from Notion.',
-    capability_disabled: 'Open the planner on claude.ai to see your redo list from Notion.',
+    no_mcp: 'This view can\'t reach Notion. Connectors only work on the full planner page on claude.ai, not in a preview or side panel.',
+    not_granted: 'Notion isn\'t allowed for this planner yet.',
+    consent_required: 'Notion isn\'t allowed for this planner yet.',
+    capability_disabled: 'This view can\'t reach Notion. Open the full planner page on claude.ai.',
     tool_error: /usage.?limit|allowance/i.test((e && e.message) || '') ? 'Notion\'s database-read limit for your workspace is used up for now. It resets within the hour; tap Refresh then.' : 'Notion said: ' + ((e && e.message) || 'the database could not be read') }[c] || 'Couldn\'t reach Notion' + (e && e.message ? ': ' + e.message : '.');
 }
 const plainTxt = h => { if (!h) return ''; try { return (new DOMParser().parseFromString(String(h), 'text/html').body.textContent || '').trim(); } catch (e) { return String(h); } };
@@ -2690,8 +2695,8 @@ async function rdLoad() {
     }
     out.sort((a, b) => (a.from || '0') < (b.from || '0') ? -1 : 1);
     if (RD.day !== today()) { RD.cleared = 0; UI.rdMore = false; }
-    RD.items = out; RD.status = 'ok'; RD.day = today(); rdSave();
-  } catch (e) { if (RD.day === today()) { RD.status = 'ok'; toast(notionErr(e)); } else { RD.status = 'err'; RD.err = notionErr(e); } }
+    RD.items = out; RD.status = 'ok'; RD.day = today(); RD.stale = ''; RD.errCode = ''; rdSave();
+  } catch (e) { RD.errCode = (e && e.code) || ''; if (RD.day === today()) { RD.status = 'ok'; toast(notionErr(e)); } else if (RD.items && RD.items.length) { RD.cleared = 0; UI.rdMore = false; RD.day = today(); RD.status = 'ok'; RD.stale = notionErr(e); } else { RD.status = 'err'; RD.err = notionErr(e); } }
   safeRender();
 }
 async function rdMark(url, ok) {
@@ -2708,12 +2713,14 @@ function redoCard() {
   const T = today();
   if (RD.status === 'idle' || (RD.status === 'ok' && RD.day !== T)) setTimeout(rdLoad, 0);
   const head = `<div class="chead"><h3>Redo today</h3><span class="row" style="gap:10px"><span class="lab">from Notion</span>${RD.status === 'ok' || RD.status === 'err' ? `<button class="link small" data-act="rdLoad">Refresh</button>` : ''}</span></div>`;
-  if (RD.status !== 'ok') return `<section class="card" id="card-redo">${head}<p class="small muted">${RD.status === 'err' ? esc(RD.err) + ` <button class="link" data-act="rdLoad">Try again</button>` : 'Checking your Analysis Databases…'}</p></section>`;
+  const allowB = ['not_granted', 'consent_required'].includes(RD.errCode) ? ` <button class="btn sm soft" data-act="rdAllow">Allow Notion</button>` : ` <button class="link" data-act="rdLoad">Try again</button>`;
+  if (RD.status !== 'ok') return `<section class="card" id="card-redo">${head}<p class="small muted">${RD.status === 'err' ? esc(RD.err) + allowB : 'Checking your Analysis Databases…'}</p></section>`;
   const cut = addDays(T, -7), due = RD.items.filter(x => !x.from || x.from <= cut), later = RD.items.length - due.length, bd = redoBudget(T), left = UI.rdMore ? due.length : Math.max(0, bd.n - RD.cleared), show = due.slice(0, left);
   const row = x => `<div class="rdq"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${secPill(x.sec)} ${x.url.startsWith('https://') ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.q)}</b></a>` : `<b>${esc(x.q)}</b>`}${x.again ? ' <span class="due-chip" style="color:var(--bad)">wrong last time</span>' : ''}</span>
       <span class="row" style="gap:6px;flex-wrap:nowrap">${RD.busy[x.url] ? '<span class="small muted">saving…</span>' : `<button class="btn sm" data-act="rdOk" data-u="${esc(x.url)}" title="Got it right this time">✓</button><button class="btn sm" data-act="rdNo" data-u="${esc(x.url)}" title="Wrong again">✗</button>`}</span></div>
     <span class="small muted">${[x.res, x.subj, x.logged ? 'logged ' + fmtShort(x.logged) : ''].filter(Boolean).map(esc).join(' · ')}</span>${x.why ? `<span class="small rdwhy">${esc(x.why)}</span>` : ''}</div>`;
   return `<section class="card" id="card-redo">${head}
+    ${RD.stale ? `<p class="small rdstale">Showing your last list from Notion. ${esc(RD.stale)}${allowB}</p>` : ''}
     ${show.length ? show.map(row).join('') : `<p class="small muted">${RD.cleared ? `✓ Done for today (${RD.cleared} redone).` : '✓ Nothing to redo today.'} Wrong questions show up here 7 days after you log them in Notion.</p>`}
     <p class="small muted">${bd.n} a day (about ${fmtMin(bd.min)}${bd.from ? ' from your plan’s ' + esc(bd.from) : ', until your plan has error-revisiting time'})${due.length > show.length ? ` · ${due.length - show.length} more waiting <button class="link" data-act="rdMore">do more</button>` : ''}${later ? ` · ${later} not due yet` : ''}</p></section>`;
 }
@@ -3912,6 +3919,7 @@ const ACT = {
   navMore: () => { UI.navMore = true; renderSide(); },
   navLess: () => { UI.navMore = false; renderSide(); },
   rdLoad: () => rdLoad(),
+  rdAllow: async () => { try { const pm = window.claude && window.claude.use ? await window.claude.use('permissions') : null; if (pm) await pm.request(['mcp:' + NS]); } catch (e) {} rdLoad(); },
   rdMore: () => { UI.rdMore = true; render(); },
   rvMore: () => { UI.rvMore = true; render(); },
   qzStart: el => quizStart(el.dataset.id),
