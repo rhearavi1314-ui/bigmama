@@ -180,6 +180,10 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .tabs button.on{color:var(--ink);border-color:var(--accent)}
 .cnt{font-family:var(--f-mono);font-size:11px;background:var(--bad-soft);color:var(--bad);border-radius:20px;padding:1px 7px}
 .cnt.acc{background:var(--accent-soft);color:var(--accent-ink)}
+.aims{gap:10px}
+.aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
+.aim{display:flex;flex-direction:column;gap:5px;min-width:0}
+.good-t{color:var(--good)}
 .glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .gl{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
 .gl:hover{border-color:var(--faint)}
@@ -1036,7 +1040,7 @@ function vToday() {
     ${hs.length ? `<button class="gl ${hDone === hs.length ? 'good' : ''}" data-act="scrollTo" data-to="habits"><b>${hDone}/${hs.length}</b><span>habits</span></button>` : ''}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.todo(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() + reviewCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${isT ? '<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it">🌙 Plan tomorrow</button>' : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + dayAims(D) + (duo ? `<div class="topduo"><div class="tside">${CARD.schedule(D)}${glance}${LEFT.filter(id => rest.some(c => c.id === id)).map(id => (id === 'top3' && isT ? redoCard() : '') + CARD[id](D)).join('')}${isT && !rest.some(c => c.id === 'top3') ? redoCard() : ''}</div><div class="tside">${CARD.todo(D)}${isT ? reviewCard() : ''}${rest.filter(c => !LEFT.includes(c.id)).map(c => CARD[c.id](D)).join('')}</div></div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + glance + (isT ? redoCard() + reviewCard() : '')) + planBanner + ex + (cards ? `<div class="cols">${cards}</div>` : '');
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1073,7 +1077,7 @@ const CARD = {
   },
   schedule(D) {
     const ev = day(D).events || [];
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><div class="row" style="gap:12px"><button class="link" data-act="calDay" data-date="${D}">Drag tasks in</button><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div></div>${ev.length ? `<div class="evs">${ev.map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${D}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}</div>` : ''}<div class="tlwrap">${timeline(D)}</div>${goalBars(D)}</section>`;
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>Time blocks</h3><div class="row" style="gap:12px"><button class="link" data-act="calDay" data-date="${D}">Drag tasks in</button><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></div></div>${ev.length ? `<div class="evs">${ev.map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${D}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}</div>` : ''}<div class="tlwrap">${timeline(D)}</div></section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -1098,7 +1102,6 @@ const CARD = {
       <div class="row" style="justify-content:space-between;align-items:flex-end">${g.s2Date || left != null ? `<div class="row" style="gap:18px">${g.s2Date ? `<div class="stat"><span class="big" style="font-size:40px">${Math.max(0, diffDays(T, g.s2Date))}</span><span class="lab">days to S2</span></div>` : ''}${left != null ? `<div class="stat"><span class="big" style="font-size:40px">${Math.max(0, left)}</span><span class="lab">to S1 + S3</span></div>` : ''}</div>` : `<button class="btn sm soft" data-act="go" data-v="gamsat">Set your test date</button>`}
       <div class="stat" style="text-align:right"><b>${gt.filter(did).length}/${gt.filter(t => !t.skipped).length}</b><span class="lab">study tasks today</span></div></div>
       ${(() => { const wk = mondayOf(D), gl = goalFor(wk), m = focusIn(wk, addDays(wk, 6), f => !!f.sec); return gl ? `<div class="field" style="gap:4px"><div class="row small" style="justify-content:space-between"><span class="muted">This week</span><span>${fmtMin(m)} / ${gl}h</span></div><div class="bar"><i style="width:${Math.min(100, m / (gl * 60) * 100)}%"></i></div></div>` : ''; })()}
-      ${S.core.settings.cards.some(c => c.on && c.id === 'schedule') ? '' : dayGoals(D)}
       ${od ? `<p class="small over">${od} overdue study task${od > 1 ? 's' : ''}</p>` : ''}
       ${due ? `<p class="small">${due} topic${due > 1 ? 's' : ''} due for review · <button class="link" data-act="go" data-v="gamsat">review now</button></p>` : ''}
       <div class="row">${['S1', 'S2', 'S3'].map(s => `<button class="btn sm" data-act="focusSec" data-sec="${s}"><span class="secpill ${s}">${s}</span> ${bySec(s) ? fmtMin(bySec(s)) : 'Start'}</button>`).join('')}</div></section>`;
@@ -1656,7 +1659,6 @@ const weekTasks = ws => mixItems(ws).map(x => x.t);
 /* minutes planned or done on day i of week ws that count towards section k */
 const mixDayPlan = (ws, i, k, mix, its) => (its || mixItems(ws)).filter(({ t, date }) => t.mtype !== '-' && date === addDays(ws, i) && ((mix && mixRowOf(t, mix.rows) || {}).sec || secOf(t)) === k).reduce((m, x) => m + x.min, 0);
 /* today's S1/S2/S3 targets from Task targets, with what's planned so far */
-/* under the timeline: each section's goal for the day vs what's blocked/planned */
 /* what you actually logged (timer/stopwatch + manual logs) on a day for a section */
 const loggedOn = (d, k) => ((day(d) || {}).focus || []).filter(f => f.sec === k).reduce((m, f) => m + (+f.min || 0), 0);
 /* daily section targets for week ws, rebalanced: whatever you fell short of (or went over) on the days before today
@@ -1679,20 +1681,24 @@ function adjDays(ws, mix) {
   }
   return { days: out, info };
 }
-function goalBars(D) {
-  const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dt = mix && mix.days && mix.days[DAYN[i]] && adjDays(ws, mix).days[DAYN[i]];
-  const head = `<div class="row" style="justify-content:space-between"><span class="lab">${D === today() ? "Today's" : DAYN[i] + "'s"} section goals</span>${mix ? `<button class="link small" data-act="meOpen" data-ws="${ws}">Edit</button>` : ''}</div>`;
-  if (!dt) return `<div class="tlgoals">${head}<p class="small muted">No goal hours for ${DAYN[i]} yet. <button class="link" data-act="${mix ? 'meOpen' : 'go'}" data-ws="${ws}" data-v="gamsat">${mix ? "Add each day's hours" : 'Set up your targets'}</button></p></div>`;
-  const its = mixItems(ws);
+/* top of Today: the viewed day's S1/S2/S3 aims (rebalanced) and how each splits into task types, vs what's planned that day */
+function dayAims(D) {
+  const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dn = D === today() ? 'Today' : DAYN[i];
+  if (!mix || !mix.days || !mix.days[DAYN[i]]) return mix ? `<div class="card flat aims"><span class="small muted">No study aims for ${dn} yet. <button class="link" data-act="meOpen" data-ws="${ws}">Add each day's hours</button></span></div>` : '';
+  const dt = adjDays(ws, mix).days[DAYN[i]], its = mixItems(ws).filter(x => x.date === D && x.t.mtype !== '-');
+  const r5 = m => Math.round(m / 5) * 5;
   const nudge = D === addDays(today(), 1) && S.core.settings.gamsat.dayDone !== today() && diffDays(mondayOf(today()), D) < 7 ? `<p class="small muted" style="margin:0">These don't include what you missed or did extra today yet. <button class="link" data-act="dayDone" data-v="1">I'm done for today</button> to rebalance now.</p>` : '';
-  return `<div class="tlgoals">${head}${nudge}${['S1', 'S2', 'S3'].filter(k => dt[k]).map(k => { const tg = dt[k] || 0, pl = mixDayPlan(ws, i, k, mix, its), lf = tg - pl;
-    return `<div class="field" style="gap:3px"><div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <span style="font-variant-numeric:tabular-nums">${fmtMin(pl)} <span class="muted">/ ${fmtMin(tg)}</span></span></span><span class="${lf > 15 ? 'muted' : ''}" style="${lf > 15 ? '' : 'color:var(--good)'}">${lf > 15 ? fmtMin(lf) + ' left to block' : '✓ blocked'}</span></div><div class="bar"><i style="width:${Math.min(100, tg ? pl / tg * 100 : 0)}%;background:var(--${k.toLowerCase()})"></i></div></div>`; }).join('') || '<p class="small muted">No section hours set for today.</p>'}</div>`;
-}
-function dayGoals(D) {
-  const ws = mondayOf(D), mix = mixFor(ws), i = diffDays(ws, D), dt = mix && mix.days && mix.days[DAYN[i]] && adjDays(ws, mix).days[DAYN[i]];
-  if (!dt) return mix ? `<p class="small muted">No section goals for ${DAYN[i]} yet. <button class="link" data-act="meOpen" data-ws="${ws}">Add each day's hours</button></p>` : '';
-  const its = mixItems(ws);
-  return `<div class="field" style="gap:4px"><span class="small muted">Goals for ${D === today() ? 'today' : DAYN[i]} · planned / goal</span><div class="row" style="gap:12px">${['S1', 'S2', 'S3'].map(k => { const tg = dt[k] || 0, pl = mixDayPlan(ws, i, k, mix, its); return `<span class="small" style="white-space:nowrap;font-variant-numeric:tabular-nums">${secPill(k)} <span class="${tg && pl + 15 < tg ? 'over' : ''}">${fmtMin(pl)}</span><span class="muted"> / ${fmtMin(tg)}</span></span>`; }).join('')}</div></div>`;
+  const col = k => {
+    const tg = dt[k] || 0; if (!tg) return '';
+    const mine = its.filter(x => ((mixRowOf(x.t, mix.rows) || {}).sec || secOf(x.t)) === k), pl = mine.reduce((m, x) => m + x.min, 0);
+    const rows = mix.rows.filter(r => r.sec === k), tot = rows.reduce((m, r) => m + (+r.min || 0), 0);
+    const ok = pl + 15 >= tg;
+    const types = tot ? rows.filter(r => r.min).map(r => { const aim = r5(tg * r.min / tot), got = mine.filter(x => mixRowOf(x.t, mix.rows) === r).reduce((m, x) => m + x.min, 0);
+      return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:6px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span><span style="white-space:nowrap;font-variant-numeric:tabular-nums"><span class="${got + 10 < aim ? '' : 'good-t'}">${fmtMin(got)}</span><span class="muted"> / ${fmtMin(aim)}</span></span></div>`; }).join('') : '';
+    const other = mine.filter(x => !mixRowOf(x.t, mix.rows)).reduce((m, x) => m + x.min, 0);
+    return `<div class="aim"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><span>${secPill(k)} <b style="font-variant-numeric:tabular-nums">${fmtMin(pl)}</b><span class="muted small"> / ${fmtMin(tg)}</span></span><span class="small ${ok ? '' : 'muted'}" style="${ok ? 'color:var(--good)' : ''}">${ok ? '✓ planned' : fmtMin(tg - pl) + ' to plan'}</span></div><div class="bar"><i style="width:${Math.min(100, pl / tg * 100)}%;background:var(--${k.toLowerCase()})"></i></div>${types}${other ? `<div class="row small muted" style="justify-content:space-between"><span>Other ${k}</span><span>${fmtMin(other)}</span></div>` : ''}</div>`; };
+  const cols = ['S1', 'S2', 'S3'].map(col).join('');
+  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><span class="lab">${dn}'s study aims · planned / aim</span><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${nudge}${cols ? `<div class="aimgrid">${cols}</div>` : `<p class="small muted" style="margin:0">No section hours set for ${dn}.</p>`}</div>`;
 }
 function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
@@ -2871,7 +2877,7 @@ const ROUTINE = [
   ['night', 'Every night', '5–10 min', 'day', [
     ['Log any study you didn\'t time (GAMSAT tab → + Log time studied without the timer).', '', '', ''],
     ['Tap 🌙 Plan tomorrow on Today. It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Today', 'go', 'today'],
-    ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section\'s goal shows ✓ blocked.', '', '', ''],
+    ['Move over what\'s left from today, then drag tasks onto tomorrow\'s timeline until each section in <b>study aims</b> at the top shows ✓ planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
     ['<i>Optional, 1 min:</i> fill the Reflection card at the bottom of Today (a win, what got in the way). It\'s a personal journal, not part of your GAMSAT marking: session reflections go in Notion (step 5) and the weekly one on Sunday. Skim these on Sunday to spot what keeps getting in the way.', 'Today', 'go', 'today'],
   ]],
   ['sunday', 'Every Sunday', '30–45 min · Weekly Scaffold', 'some', [
