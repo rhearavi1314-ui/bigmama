@@ -188,7 +188,8 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .aline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}.alab{font-size:14px;font-weight:500;color:var(--ink)}.anum{font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}.anum small{font-size:14px;font-weight:500;color:var(--muted)}
 .abar{height:10px;border-radius:99px;background:color-mix(in oklch,var(--sc) 18%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px;background:var(--sc)}
 .agenda{display:flex;flex-direction:column;gap:8px}.agi{display:block}.agtop{display:flex;align-items:center;gap:6px;padding-top:8px}.agpill{border:0;font:inherit;font-family:var(--f-mono);font-size:12.5px;font-weight:700;color:color-mix(in oklch,var(--agc) 75%,var(--ink));background:color-mix(in oklch,var(--agc) 18%,var(--surface));border-radius:99px;padding:2px 10px;cursor:pointer}.agnow{font-family:var(--f-mono);font-size:11.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:99px;padding:2px 9px}
-.agb{border-left:4px solid var(--agc);background:color-mix(in oklch,var(--agc) 10%,var(--surface));border-radius:12px;padding:2px 10px;min-width:0}.agb .tasks{margin:0}.agb .task{border:0}.agi.now .agb{box-shadow:0 0 0 2px var(--accent)}.agi.done .agb,.agi.past .agb{opacity:.55}.agi.late .agb{border-left-style:dashed}
+.agb{border-left:4px solid var(--agc);background:color-mix(in oklch,var(--agc) 10%,var(--surface));border-radius:12px;padding:2px 10px;min-width:0}.agb .tasks{margin:0}.agb .task{border:0}.agi.now .agb{box-shadow:0 0 0 2px var(--accent)}.agi.done .agb,.agi.past .agb{opacity:.55}.agi.late .agb{box-shadow:inset 4px 0 0 color-mix(in oklch,var(--agc) 45%,transparent)}
+.agb{border-left:0;background:color-mix(in oklch,var(--agc) 13%,var(--surface));border-radius:16px;padding:4px 12px 4px;box-shadow:inset 4px 0 0 var(--agc)}.agic{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--agc);background:color-mix(in oklch,var(--agc) 22%,var(--surface))}.agic svg{width:15px;height:15px}.agtop .agpill{font-family:var(--f-body);font-weight:800}.agb .ttitle,.agblk b{font-weight:800}.agdone{align-self:flex-start;border:0;font:inherit;font-size:12.5px;font-weight:800;color:var(--good);background:color-mix(in oklch,var(--good) 14%,var(--surface));border-radius:99px;padding:4px 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.agdone i{width:14px;height:14px;display:grid}.agdone i svg{width:100%;height:100%}.agnt{display:inline-flex;align-items:center;gap:6px}.agnt i{width:16px;height:16px;color:var(--s3);display:grid}.agnt i svg{width:100%;height:100%}.agi.now .agb{box-shadow:inset 4px 0 0 var(--agc),0 0 0 2px var(--accent)}
 .agblk{border:0;background:none;font:inherit;text-align:left;width:100%;padding:10px 0;cursor:pointer;color:var(--ink)}.seg.sm{flex:none}.segic{display:inline-flex;width:14px;height:14px;margin-right:5px;vertical-align:-2px}.segic svg{width:100%;height:100%}.seg.sm button{padding:5px 11px;font-size:12.5px;white-space:nowrap;flex:none}
 .anote{font-size:13.5px;font-weight:500;color:var(--ink);opacity:.75}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
 .atypes{list-style:none;margin:0;padding:8px 10px;border-radius:12px;background:color-mix(in oklch,var(--surface) 70%,transparent);display:flex;flex-direction:column;gap:5px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;color:var(--ink)}.atypes small{color:var(--muted);font-weight:400}.adot{display:inline-flex;width:11px;height:11px;margin-right:7px;vertical-align:-1px;color:var(--sc)}.adot svg{width:100%;height:100%}
@@ -294,7 +295,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .dgc .mb{display:block;height:6px;border-radius:99px;background:color-mix(in oklch,var(--sc) 14%,transparent);overflow:hidden}.dgc .mb i{display:block;height:100%;border-radius:99px;background:var(--sc)}
 .dgr:not(.dgh){background:color-mix(in oklch,var(--dc) 16%,var(--surface,transparent));box-shadow:inset 4px 0 0 var(--dc)}.dgr.tdy{background:color-mix(in oklch,var(--dc) 26%,var(--surface,transparent));box-shadow:inset 4px 0 0 var(--dc),inset 0 0 0 1.5px color-mix(in oklch,var(--dc) 55%,transparent)}.dgd i,.dgr.pst .dgd i{color:var(--dc)}.dgn{color:color-mix(in oklch,var(--dc) 70%,var(--ink,currentColor))}.dgd em{background:var(--dc)!important;color:#fff!important}
 .wkaims summary::-webkit-details-marker{display:none}
-.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;align-items:start}.dgrid>.card{margin:0}
+.dgrid{column-count:2;column-gap:16px}@media (max-width:899px){.dgrid{column-count:1}}.dgrid>.card{margin:0 0 16px;break-inside:avoid;width:100%}
 .tgrp{display:flex;flex-direction:column;gap:4px;padding:12px 14px 8px;border-radius:16px;background:color-mix(in oklch,var(--tgc,var(--surface)) 100%,transparent);border:1px solid var(--line)}
 .tgrp+.tgrp{margin-top:12px}
 .tgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1.5px dashed color-mix(in oklch,var(--tc) 35%,transparent)}
@@ -1262,16 +1263,21 @@ const CARD = {
 function agendaList(D) {
   const bl = blocksOn(D).slice().sort((a, b) => toMin(a.s) - toMin(b.s));
   const nm = new Date().getHours() * 60 + new Date().getMinutes(), isT = D === today();
-  const secC = k => ['S1', 'S2', 'S3'].includes(k) ? `var(--${k.toLowerCase()})` : k === 'All' ? 'var(--good)' : 'var(--line)';
-  const rows = bl.map(x => { const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const st = blkState(x, D);
+  const secC = (k, i) => ['S1', 'S2', 'S3'].includes(k) ? `var(--${k.toLowerCase()})` : k === 'All' ? 'var(--good)' : DAY_COL[(i * 3 + 1) % 7];
+  const AG_IC = ['flower', 'heart', 'leaf', 'cloud', 'cherry', 'sprout', 'bow'];
+  const agIc = (k, i) => ['S1', 'S2', 'S3'].includes(k) ? AICON[k] : k === 'All' ? CUTE.star : (CUTE[AG_IC[i % AG_IC.length]] || CUTE.flower);
+  const doneN = bl.filter(x => blkState(x, D) === 'done').length;
+  const rows = bl.map((x, i) => { const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const st = blkState(x, D);
     const now = isT && toMin(x.s) <= nm && toMin(x.e) > nm;
-    const c = secC(tk ? secOf(tk) : x.sec);
+    if (st === 'done' && !UI.agDone) return '';
+    const sk = tk ? secOf(tk) : x.sec, c = secC(sk, i);
     const body = tk ? `<ul class="tasks">${taskRow(tk, { steps: true })}</ul>` : `<button class="agblk" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}">${x.sec ? secPill(x.sec) + ' ' : ''}<b>${esc(x.t)}</b>${x.rec ? ' <span class="small muted">↻</span>' : ''}</button>`;
     const hm = t => t.replace(/^0/, '');
-    return `<div class="agi ${st} ${now ? 'now' : ''}" style="--agc:${c}"><div class="agb"><div class="agtop"><button class="agpill" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}" title="Change the time">${hm(x.s)} – ${hm(x.e)}</button>${now ? '<span class="agnow">now</span>' : ''}</div>${body}</div></div>`; }).join('');
+    return `<div class="agi ${st} ${now ? 'now' : ''}" style="--agc:${c}"><div class="agb"><div class="agtop"><i class="agic">${agIc(sk, i)}</i><button class="agpill" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}" title="Change the time">${hm(x.s)} – ${hm(x.e)}</button>${now ? '<span class="agnow">now</span>' : ''}</div>${body}</div></div>`; }).join('');
   const un = sortTasks(tasksOn(D).filter(t => !t.done && !t.skipped && !taskSlot(t)));
-  return `<div class="agenda">${rows || `<p class="small muted" style="margin:0">Nothing on the schedule yet. Switch to 🗓 Calendar to drag tasks onto times.</p>`}
-    ${un.length ? `<div class="field" style="gap:2px;margin-top:6px"><span class="lab">No time yet · ${un.length}</span><ul class="tasks">${un.map(t => taskRow(t)).join('')}</ul></div>` : ''}
+  return `<div class="agenda">${rows || (doneN ? '' : `<p class="small muted" style="margin:0">Nothing on the schedule yet. Switch to Calendar to drag tasks onto times.</p>`)}
+    ${doneN ? `<button class="agdone" data-act="agDone"><i>${CUTE.star}</i>${doneN} done${UI.agDone ? ' · hide' : ' · show'}</button>` : ''}
+    ${un.length ? `<div class="field" style="gap:2px;margin-top:6px"><span class="lab agnt"><i>${CUTE.cloud}</i>No time yet · ${un.length}</span><ul class="tasks">${un.map(t => taskRow(t)).join('')}</ul></div>` : ''}
     <input class="in" placeholder="+ Add a task for this day, e.g. S3 chem 45m" data-enter="addPlan" data-date="${D}"></div>`;
 }
 function blkState(x, d) {
@@ -3943,6 +3949,7 @@ const ACT = {
   blockNew: el => blockSheet(el.dataset.date || UI.date),
   blockEdit: el => blockSheet(el.dataset.date, el.dataset.id, !!el.dataset.rec),
   blkSub: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); const st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; syncTaskFrom(t, st); commit('tasks'); const li = el.closest('li'); if (li) li.classList.toggle('done', st.done); el.setAttribute('aria-label', st.done ? 'Mark step not done' : 'Mark step done'); const c = $('#bk-stc'); if (c) c.textContent = `Steps · ${t.subs.filter(x => x.done).length}/${t.subs.length} done`; if (st.done && t.subs.every(x => x.done) && !t.done) toast('All steps done. Tap ✓ Mark done to tick the task off.'); },
+  agDone: () => { UI.agDone = !UI.agDone; render(); },
   dayReopen: () => { S.core.settings.gamsat.dayDone = ''; const T = today(); const st = S.tasks.list.find(x => x.auto === 'shutdown' && x.date === T && x.done); if (st) { st.done = false; st.doneAt = null; touch('tasks'); } UI.date = T; commit('core'); toast('Today reopened. Press Plan tomorrow when you\'re done.'); },
   dayDone: el => { S.core.settings.gamsat.dayDone = el.dataset.v ? today() : ''; commit('core'); toast(el.dataset.v ? "Today's closed. Goals for the rest of the week are rebalanced." : 'Today reopened'); },
   blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
