@@ -1,7 +1,7 @@
 <title>gamsat planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;600;700&family=Caveat:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;500;600;700;800&family=Caveat:wght@500;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap">
 <style>
 /* Layout: sidebar + paper-textured main column of cards; bottom tab bar on phones.
    Colours are hue-driven so accent + paper are user-selectable. */
@@ -28,9 +28,9 @@
   --scrim: oklch(0.25 0.02 var(--ph) / 0.35);
   --shadow: 0 1px 2px oklch(0.3 0.02 var(--ph) / 0.05), 0 6px 22px oklch(0.3 0.02 var(--ph) / 0.06);
   --f-display: 'Instrument Serif', Georgia, serif;
-  --f-body: 'Figtree', system-ui, -apple-system, sans-serif;
+  --f-body: 'Nunito', 'Figtree', system-ui, -apple-system, sans-serif; /* rounded, softer and easier to read than Figtree */
   --f-mono: 'Nunito', 'Figtree', system-ui, sans-serif; /* labels & times: rounded and friendly (was DM Mono) */
-  --r: 16px; --r-sm: 10px;
+  --r: 20px; --r-sm: 12px;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg: oklch(0.2 calc(var(--pc) * 0.8) var(--ph));
@@ -74,7 +74,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;font-weight:500;line-height:1.5;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
@@ -113,7 +113,7 @@ body.pat-lined main{background-image:linear-gradient(transparent 27px,var(--line
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lab{font-family:var(--f-mono);font-size:12.5px;letter-spacing:.02em;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:500;font-size:14px;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:14px;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .btn.pri:hover{filter:brightness(1.05)}
@@ -127,7 +127,7 @@ body.pat-lined main{background-image:linear-gradient(transparent 27px,var(--line
 .link:hover{text-decoration:underline}
 kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted)}
 
-.in{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-width:0;width:100%}
+.in{background:var(--sunk);border:1px solid var(--line);border-radius:12px;font-weight:500;padding:9px 12px;min-width:0;width:100%}
 .in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
 textarea.in{resize:vertical;min-height:70px;line-height:1.5}
@@ -139,7 +139,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 
 /* cards */
 .cols{columns:3 320px;column-gap:18px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 18px;break-inside:avoid;margin-bottom:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 2px 0 color-mix(in oklch,var(--line) 70%,transparent);padding:16px 18px 18px;break-inside:avoid;margin-bottom:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .card.flat{margin-bottom:0}
 .chead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .chead h3{font-family:var(--f-display);font-size:24px;line-height:1.1}.chead h3 .hico{display:inline-flex;width:22px;height:22px;margin-right:8px;vertical-align:-3px;border-radius:8px}.chead h3 .hico svg{width:100%;height:100%}
@@ -330,7 +330,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px}
 .stat b{font-family:var(--f-display);font-weight:400;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
-.fchip{padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--muted);background:var(--surface)}
+.fchip{padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted);background:var(--surface)}
 .fchip.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .fchip .n{font-family:var(--f-mono);font-size:11px;margin-left:4px;opacity:.8}
 
