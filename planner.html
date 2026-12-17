@@ -1994,10 +1994,10 @@ const scafWeek = (T = today()) => wd(T) === 1 ? T : addDays(mondayOf(T), 7);
 const SCAF = [
   ['reflect', 'Weekly reflection', 'Take 3 deep breaths. Then: 3 words for how you feel, 3 dot points on how the week went, and a framework check. Add your top 3 for next week (it shows on Schedule ahead).', 'Weekly reflection'],
   ['changes', 'Has your schedule changed?', 'Compare next week with your Game Plan. If uni, work or plans moved, update your Game Plan and My routine first.', 'Plan your week'],
-  ['sessions', 'Add your study sessions', 'Block every study session, with its length, in the week calendar. Split one into sub-sessions if it covers more than one activity type.', 'Plan your week'],
+  ['sessions', 'Block general study time in Todoist', 'Add each study session, with its length, in Todoist so you can plan everything else around it. No sections yet.', 'Plan your week'],
   ['evals', 'Add evaluation activities', 'Mocks or practice tests, on the day you want to do them, with their length.', 'Plan your week'],
   ['goals', 'Run the section hours calculator', 'Type the hours for S1, S2 and S3 into Hours goals on this page.', 'Plan your week'],
-  ['blocks', 'Give each session a section', 'Set each study block\'s GAMSAT section until the hours match your goals.', 'Plan your week'],
+  ['blocks', 'Give each session a section', 'Here in the planner, add S1/S2/S3 blocks in the week calendar over your Todoist study time, until the hours match your goals. Split a session if it covers more than one section.', 'Plan your week'],
   ['stamina', 'Pick your stamina sessions', 'Choose which sessions will use stamina-building tools (Lesson 23) and label them.', 'Plan your week'],
   ['types', 'Run the S1, S3 and S2 calculators', 'Put the hours for each task type into Task mix on this page.', 'Section by section'],
   ['import', 'Pull in this week\'s tasks', 'Your Game Plan weekly task list (or Todoist).', 'Section by section'],
@@ -2020,13 +2020,13 @@ function scaffoldCard() {
   const cute = 'class="btn soft sm cute"', cal = `<button ${cute} data-act="scafCal" data-date="${ws}">${ICON.plan}Week calendar</button>`;
   const mx = mixFor(ws), lm2 = mixFor(last), lo = lm2 && lm2.rows.length ? mixTally(last, lm2).out : null;
   const behind = r => { if (!lo) return false; const lr = lm2.rows.find(x => x.sec === r.sec && x.name === r.name); return !!(lr && lr.min && lo.get(lr).done < lr.min); };
-  const prio = k => { const rs = mx && mx.rows ? mx.rows.filter(r => r.sec === k && r.min).sort((a, b) => (behind(b) - behind(a)) || (b.min - a.min)) : []; return rs.length ? `<div class="small"><span class="muted">Fill ${k} sessions in this order:</span> ${rs.map((r, i) => `<span style="white-space:nowrap">${i + 1}. ${esc(r.name)} (${fmtMin(r.min)})${behind(r) ? ' <span class="over">behind last week</span>' : ''}</span>`).join(' · ')}</div>` : `<div class="small muted">Set ${k} task targets in Task mix to see your order here.</div>`; };
+  const prio = k => { const rs = mx && mx.rows ? mx.rows.filter(r => r.sec === k && r.min).sort((a, b) => (behind(b) - behind(a)) || (b.min - a.min)) : []; return rs.length ? `<div class="small"><span class="muted">Suggested order (swap freely on the day):</span> ${rs.map((r, i) => `<span style="white-space:nowrap">${i + 1}. ${esc(r.name)} (${fmtMin(r.min)})${behind(r) ? ' <span class="over">behind last week</span>' : ''}</span>`).join(' · ')}</div>` : `<div class="small muted">Set ${k} task targets in Task mix to see your order here.</div>`; };
   const secBtns = (k, rv) => `<div class="row small">${prio(k)}</div><div class="row small"><button ${cute} data-act="scafRevTask" data-ws="${ws}" data-sec="${k}">${ICON.plus}${rv} (45m)</button><a class="link" href="${NOTION_LINKS[k]}" target="_blank" rel="noopener">${k} analysis ↗</a>${cal}</div>`;
   const sg2 = secGoalsFor(ws); const bm = k => { let m = 0; for (let i = 0; i < 7; i++) for (const b of blocksOn(addDays(ws, i))) if (!b.taskId && b.sec === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; };
   const btn = {
     reflect: `<button ${cute} data-act="scafReflect" data-date="${last}">${ICON.reflect}Weekly reflection</button>`,
     changes: `<button ${cute} data-act="scafGo" data-v="routine">${ICON.routine}My routine</button>`,
-    sessions: cal,
+    sessions: '',
     evals: `<button ${cute} data-act="mockNew">${ICON.plus}Plan a mock</button>`,
     goals: '', types: '', stamina: '',
     blocks: `<div class="field" style="gap:3px;min-width:240px">${['S1', 'S2', 'S3'].map(k => { const m = bm(k), gl = Math.round((+sg2[k] || 0) * 60); return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span>${secPill(k)} blocked</span><span class="${gl && m >= gl ? 'good-t' : 'muted'}" style="font-variant-numeric:tabular-nums">${fmtMin(m)}${gl ? ' / ' + fmtMin(gl) + (m >= gl ? ' ✓' : '') : ' (no goal set)'}</span></div>`; }).join('')}<div>${cal}</div></div>`,
