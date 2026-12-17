@@ -487,6 +487,8 @@ function weekStartOf(s) { const off = (wd(s) - S.core.settings.weekStart + 7) % 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 const ICON = {
+  gcontent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5c3.8 0 6.5 1.6 6.5 4.6 0 3.8-3.6 7.4-6.5 7.4s-6.5-3.6-6.5-7.4c0-3 2.7-4.6 6.5-4.6z"/><path d="M8.5 6.5c1 .9 2.2 1.3 3.5 1.3s2.5-.4 3.5-1.3M12 7.8V3.5"/><path d="M10 12.5v.01M14 12.5v.01M12 15v.01M10 17.5v.01M14 17.5v.01"/></svg>',
+  gpractice: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5C4 7.8 7.6 4 12 4s8 3.8 8 8.5H4z"/><path d="M9.5 12.5v5a2.5 2.5 0 0 0 5 0v-5"/><circle cx="9" cy="8.5" r=".9"/><circle cx="14.5" cy="7.5" r=".7"/><circle cx="16" cy="10.3" r=".6"/></svg>',
   today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12.00" cy="6.60" r="2.6"/><circle cx="17.14" cy="10.33" r="2.6"/><circle cx="15.17" cy="16.37" r="2.6"/><circle cx="8.83" cy="16.37" r="2.6"/><circle cx="6.86" cy="10.33" r="2.6"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/></svg>',
   plan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4L12 15.8l-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg>',
   tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-8 5.5 5.5 0 0 0-10.6-1.2A4.6 4.6 0 0 0 7 18.5z"/></svg>',
@@ -979,7 +981,7 @@ function applyLook() {
 /* ============================== shell ============================== */
 const NAV = [
   ['Plan', [['today', 'Today'], ['routine', 'My routine'], ['plan', 'Schedule ahead'], ['tasks', 'All tasks']]],
-  ['Study', [['gamsat', 'Overview']]],
+  ['Study', [['gamsat', 'Overview'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
 function renderSide() {
@@ -997,10 +999,14 @@ function renderSide() {
 }
 function render() {
   if (!S.core) return;
+  /* Overview, Content tracker and Results tracker are separate pages (they used to be tabs of one page) */
+  if (UI.view === 'gamsat' && (UI.gTab === 'content' || UI.gTab === 'practice')) UI.view = UI.gTab === 'content' ? 'gcontent' : 'gpractice';
+  UI.gTab = UI.view === 'gcontent' ? 'content' : UI.view === 'gpractice' ? 'practice' : 'week';
   applyLook(); renderSide();
   if (UI.view === 'projects') UI.view = 'today';
   const v = VIEWS[UI.view] || VIEWS.today;
   if (booted) try { reviewTaskSync(); } catch (e) {}
+  if (booted) try { scaffoldTaskSync(); } catch (e) {}
   $('#main').innerHTML = `<div class="wrap">${v()}</div>`;
   afterRender();
   renderPill();
@@ -1391,9 +1397,9 @@ function vGamsat() {
   const od = sortTasks(gts.filter(t => !t.done && t.date && t.date < T)), td = sortTasks(gts.filter(t => t.date === T)), up = sortTasks(gts.filter(t => !t.done && t.date && t.date > T && t.date <= addDays(T, 7)));
   const sc = S.core.scores.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const overall = s => (s.s1 != null && s.s2 != null && s.s3 != null && s.s1 !== '' && s.s2 !== '' && s.s3 !== '') ? Math.round((+s.s1 + +s.s2 + 2 * +s.s3) / 4 * 10) / 10 : null;
-  return header('Hours, content &amp; practice', 'Overview', [g.s2Date ? `<span>S2 in <b>${diffDays(T, g.s2Date)}</b> days</span>` : '', g.date ? `<span>S1 + S3 in <b>${diffDays(T, g.date)}</b> days</span>` : '', `<span><b>${fmtMin(allMin())}</b> logged in total</span>`].join('') + (g.s2Date || g.date ? '' : '<span>Add your test dates to start the countdowns.</span>'),
-    `<button class="btn soft" data-act="scaffold">Weekly Scaffold</button><button class="btn soft" data-act="impOpen">Plan my week</button><button class="btn soft" data-act="tdThisWeek" title="Pick tasks from your Todoist for this week">+ From Todoist</button>${S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : ''}<button class="btn pri" data-act="focus">${ICON.timer} Study session</button>`) +
-    gTabs() +
+  const tab = UI.gTab, HT = { week: ['Your week at a glance', 'Overview'], content: ['What you\'ve studied and how well', 'Content tracker'], practice: ['Mocks, practice sets and scores', 'Results tracker'] }[tab] || ['', 'Overview'];
+  return header(HT[0], HT[1], [g.s2Date ? `<span>S2 in <b>${diffDays(T, g.s2Date)}</b> days</span>` : '', g.date ? `<span>S1 + S3 in <b>${diffDays(T, g.date)}</b> days</span>` : '', `<span><b>${fmtMin(allMin())}</b> logged in total</span>`].join('') + (g.s2Date || g.date ? '' : '<span>Add your test dates to start the countdowns.</span>'),
+    `${tab === 'week' ? '<button class="btn soft" data-act="scaffold">Weekly Scaffold</button><button class="btn soft" data-act="impOpen">Plan my week</button><button class="btn soft" data-act="tdThisWeek" title="Pick tasks from your Todoist for this week">+ From Todoist</button>' : ''}${S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : ''}<button class="btn pri" data-act="focus">${ICON.timer} Study session</button>`) +
     `<div class="sec-grid" ${gH('week')}>
       <div class="gcol">
       ${testDatesCard()}
@@ -2492,6 +2498,17 @@ async function sylLoad() {
   g.nmap = map; g.nmapAt = today(); g.nmapV = 3; touch('core');
   if (got || un) { toast([got ? `Copied ${got} studied topic${got > 1 ? 's' : ''} from Notion` : '', un ? `Unticked ${un} topic${un > 1 ? 's' : ''} you haven't studied yet` : ''].filter(Boolean).join('. ')); safeRender(); }
 }
+/* every Sunday: a "Weekly Scaffold" to-do (no time yet) so you can slot it in; added once per week, never re-added if you delete it */
+function scaffoldTaskSync() {
+  if (!S.tasks || !S.core || S.core.settings.scaffoldTask === false) return;
+  const T = today(); if (wd(T) !== 0) return;
+  const g = S.core.settings.gamsat, nextMon = addDays(T, 1); g.scafTask = g.scafTask || {};
+  if (g.scafTask[nextMon]) return;
+  const has = S.tasks.list.some(t => /scaffold/i.test(t.title) && t.date && t.date >= addDays(T, -1) && t.date <= nextMon);
+  g.scafTask[nextMon] = 1;
+  if (!has) { const pc = cats().find(c => c.id === 'planning'); S.tasks.list.push(newTask({ title: 'Weekly Scaffold', date: T, sec: 'All', cat: pc ? pc.id : '', est: 60, auto: 'scaffold', notes: 'Plan next week: reflect, set hours, pull in tasks, schedule. Tap “Open the Scaffold checklist” in this task.' })); touch('tasks'); }
+  touch('core');
+}
 /* one to-do a day while topics are due: "Review N topics", ticks itself when they're all rated; yesterday's unfinished one is replaced */
 function reviewTaskSync() {
   if (!S.tasks || !S.core || S.core.settings.reviewTask === false) return;
@@ -3259,7 +3276,7 @@ function impCreate() {
   toast(`Added ${nT} tasks and ${nB} time blocks for the week of ${fmtShort(ws)}`);
 }
 
-const VIEWS = { routine: vRoutine, med: vMed, today: vToday, tasks: vTasks, plan: vPlan, projects: vProjects, gamsat: vGamsat, habits: vHabits, reflect: vReflect, wellness: vWellness, settings: vSettings };
+const VIEWS = { gcontent: vGamsat, gpractice: vGamsat, routine: vRoutine, med: vMed, today: vToday, tasks: vTasks, plan: vPlan, projects: vProjects, gamsat: vGamsat, habits: vHabits, reflect: vReflect, wellness: vWellness, settings: vSettings };
 
 /* ============================== sheets ============================== */
 let sheetClose = null;
@@ -3290,6 +3307,7 @@ function taskSheet(id) {
   const opt = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${String(v) === k ? 'selected' : ''}>${l}</option>`).join('');
   openSheet(sheetHead('Task', t.ex ? '<span class="ex">example</span>' : '') + `
     <input class="in" style="font-size:17px" value="${esc(t.title)}" data-ch="tf" data-f="title" data-id="${id}" aria-label="Title">
+    ${t.auto === 'scaffold' || /^weekly scaffold$/i.test(t.title) ? `<button class="btn soft sm" style="align-self:flex-start" data-act="scaffold">Open the Scaffold checklist</button>` : ''}
     ${(() => { const b = bigOf(t); return b ? `<div class="row small" style="gap:6px;background:var(--sunk);border-radius:12px;padding:8px 12px"><span class="muted">Part of</span><button class="link" data-act="edit" data-id="${b.p.id}" style="text-align:left">${esc(b.p.title)}</button><span class="muted">· ${b.n}/${b.of} steps done</span></div>` : ''; })()}
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
@@ -3409,7 +3427,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Schedule ahead'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Schedule ahead'], ['gcontent', 'Content tracker'], ['gpractice', 'Results tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
@@ -3550,7 +3568,7 @@ function addTaskFrom(inputId, base, extra = {}) {
   const again = document.getElementById(inputId); if (again) again.focus();
 }
 const ACT = {
-  go: el => { UI.view = el.dataset.v; if (UI.view !== 'projects') UI.project = null; if (UI.view === 'today' || UI.view === 'reflect') { /* keep date */ } saveUI(); if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
+  go: el => { UI.view = el.dataset.v; if (UI.view === 'gamsat') UI.gTab = 'week'; if (UI.view !== 'projects') UI.project = null; if (UI.view === 'today' || UI.view === 'reflect') { /* keep date */ } saveUI(); if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
   more: () => moreSheet(),
   quick: () => quickSheet(),
   qaType: el => { QA.type = el.dataset.t; const v = val('qa'); quickSheet(); $('#qa').value = v; qaPreview(); },
