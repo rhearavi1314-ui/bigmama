@@ -142,7 +142,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px 18px;break-inside:avoid;margin-bottom:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .card.flat{margin-bottom:0}
 .chead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.chead h3{font-family:var(--f-display);font-size:24px;line-height:1.1}
+.chead h3{font-family:var(--f-display);font-size:24px;line-height:1.1}.chead h3 .hico{display:inline-flex;width:22px;height:22px;margin-right:8px;vertical-align:-3px;border-radius:8px}.chead h3 .hico svg{width:100%;height:100%}
 .muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:13px}
 .empty{color:var(--muted);font-size:14px;padding:6px 0}
 .gcol{display:flex;flex-direction:column;gap:18px;min-width:0}
@@ -189,7 +189,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .abar{height:10px;border-radius:99px;background:color-mix(in oklch,var(--sc) 18%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px;background:var(--sc)}
 .agenda{display:flex;flex-direction:column;gap:8px}.agi{display:block}.agtop{display:flex;align-items:center;gap:6px;padding-top:8px}.agpill{border:0;font:inherit;font-family:var(--f-mono);font-size:12.5px;font-weight:700;color:color-mix(in oklch,var(--agc) 75%,var(--ink));background:color-mix(in oklch,var(--agc) 18%,var(--surface));border-radius:99px;padding:2px 10px;cursor:pointer}.agnow{font-family:var(--f-mono);font-size:11.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:99px;padding:2px 9px}
 .agb{border-left:4px solid var(--agc);background:color-mix(in oklch,var(--agc) 10%,var(--surface));border-radius:12px;padding:2px 10px;min-width:0}.agb .tasks{margin:0}.agb .task{border:0}.agi.now .agb{box-shadow:0 0 0 2px var(--accent)}.agi.done .agb,.agi.past .agb{opacity:.55}.agi.late .agb{border-left-style:dashed}
-.agblk{border:0;background:none;font:inherit;text-align:left;width:100%;padding:10px 0;cursor:pointer;color:var(--ink)}.seg.sm{flex:none}.seg.sm button{padding:5px 11px;font-size:12.5px;white-space:nowrap;flex:none}
+.agblk{border:0;background:none;font:inherit;text-align:left;width:100%;padding:10px 0;cursor:pointer;color:var(--ink)}.seg.sm{flex:none}.segic{display:inline-flex;width:14px;height:14px;margin-right:5px;vertical-align:-2px}.segic svg{width:100%;height:100%}.seg.sm button{padding:5px 11px;font-size:12.5px;white-space:nowrap;flex:none}
 .anote{font-size:13.5px;font-weight:500;color:var(--ink);opacity:.75}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
 .atypes{list-style:none;margin:0;padding:8px 10px;border-radius:12px;background:color-mix(in oklch,var(--surface) 70%,transparent);display:flex;flex-direction:column;gap:5px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;color:var(--ink)}.atypes small{color:var(--muted);font-weight:400}.adot{display:inline-flex;width:11px;height:11px;margin-right:7px;vertical-align:-1px;color:var(--sc)}.adot svg{width:100%;height:100%}
 .aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
@@ -1032,7 +1032,33 @@ function safeRender() {
   render();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !$('#sheet').innerHTML) { const a = document.activeElement; if (!a || !/INPUT|TEXTAREA/.test(a.tagName)) { pendingRender = false; render(); } } }, 50));
+/* a cute little icon on every card title (not emojis; colours rotate through your section colours) */
+const CUTE = {
+  flower: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="6.2" r="2.8"/><circle cx="17.5" cy="10.2" r="2.8"/><circle cx="15.4" cy="16.6" r="2.8"/><circle cx="8.6" cy="16.6" r="2.8"/><circle cx="6.5" cy="10.2" r="2.8"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4L12 15.8l-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10a3.8 3.8 0 0 0 .6-7.6 5.3 5.3 0 0 0-10.2-1.2A4.4 4.4 0 0 0 7 18.5z"/></svg>',
+  sparkle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5c.6 3.6 2 5 5.5 5.5-3.5.6-4.9 2-5.5 5.5-.6-3.5-2-4.9-5.5-5.5 3.5-.5 4.9-1.9 5.5-5.5z"/><path d="M17.5 13.5c.3 1.9 1.1 2.7 3 3-1.9.3-2.7 1.1-3 3-.3-1.9-1.1-2.7-3-3 1.9-.3 2.7-1.1 3-3z"/></svg>',
+  leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13.5 14.5-14-.5 9.5-6 14.5-14 14z"/><path d="M5 19c3-4 6-6.5 9.5-8.5"/></svg>',
+  cherry: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="16.5" r="3.5"/><circle cx="16.5" cy="17.5" r="3.5"/><path d="M7.5 13c1.2-4 3.5-7 7-9M16.5 14c-.3-4-1-7-2-10"/><path d="M14.5 4c2.5-1 4.5-.5 5.5 1-2 1-4 .9-5.5-1z"/></svg>',
+  sprout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5v-9"/><path d="M12 11.5C12 7.5 9 5 4.5 5c0 4.5 3 6.5 7.5 6.5z"/><path d="M12 13.5c0-3.5 2.5-6 7.5-6 0 4-2.5 6-7.5 6z"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 15A7.5 7.5 0 0 1 9 5.5a7.5 7.5 0 1 0 9.5 9.5z"/><path d="M17 4.5v2.5M15.8 5.8h2.5"/></svg>',
+  bow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12L5 7.5c-1.3-.8-2.5.1-2.5 1.5v6c0 1.4 1.2 2.3 2.5 1.5z"/><path d="M12 12l7-4.5c1.3-.8 2.5.1 2.5 1.5v6c0 1.4-1.2 2.3-2.5 1.5z"/><circle cx="12" cy="12" r="1.8"/></svg>',
+  mug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8.5h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5c0 1.2 1 1.3 1 2.5M12.5 3.5c0 1.2 1 1.3 1 2.5"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>'
+};
+const HEAD_IC = { "Today's schedule": 'flower', 'Schedule': 'flower', 'Top 3': 'star', 'Redo today': 'heart', 'Carried over': 'cloud', 'Retries & drills': 'sparkle', 'Review today': 'leaf', 'Done today': 'cherry', 'Done': 'cherry', 'Habits': 'sprout', 'Check-in': 'mug', 'Reflection': 'moon', 'Weekly Scaffold': 'bow', 'Hours goals': 'sun', 'Task mix': 'cherry', 'Top 3 this week': 'star' };
+const HEAD_COL = ['var(--s2)', 'var(--s1)', 'var(--s3)', 'var(--good)', 'var(--accent)'];
+function decorateHeads() {
+  const keys = Object.keys(CUTE);
+  document.querySelectorAll('.chead > h3:not([data-ic])').forEach(h => {
+    const t = h.textContent.trim(); let n = 0; for (const ch of t) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+    const ic = HEAD_IC[t] || keys[n % keys.length];
+    h.dataset.ic = 1; h.insertAdjacentHTML('afterbegin', `<i class="hico" style="color:${HEAD_COL[n % HEAD_COL.length]}">${CUTE[ic]}</i>`);
+  });
+}
 function afterRender() {
+  try { decorateHeads(); } catch (e) {}
   { const w = document.querySelector('#card-schedule .tlwrap'); if (w && w.scrollHeight > w.clientHeight) { const n = w.querySelector('.nowl') || w.querySelector('.blk'); if (n) w.scrollTop = Math.max(0, n.offsetTop - 40); } }
   document.querySelectorAll('textarea[data-auto]').forEach(autosize);
   const nl = $('.nowl'); if (nl && !afterRender.scrolled) { afterRender.scrolled = true; }
@@ -1136,7 +1162,7 @@ const CARD = {
   schedule(D) {
     /* the drag-and-drop day calendar (Daily view's main card) */
     const lm = UI.schedMode === 'list';
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>${D === today() ? "Today's schedule" : "Schedule"}</h3><span class="row" style="gap:10px"><span class="seg sm">${[['cal', '🗓 Calendar'], ['list', '☰ List']].map(([k, l]) => `<button class="${(lm ? 'list' : 'cal') === k ? 'on' : ''}" data-act="schedMode" data-v="${k}">${l}</button>`).join('')}</span><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></span></div>${lm ? agendaList(D) : vCalendar([D])}</section>`;
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>${D === today() ? "Today's schedule" : "Schedule"}</h3><span class="row" style="gap:10px"><span class="seg sm">${[['cal', 'Calendar', AICON.week], ['list', 'List', CUTE.heart]].map(([k, l, ic]) => `<button class="${(lm ? 'list' : 'cal') === k ? 'on' : ''}" data-act="schedMode" data-v="${k}"><i class="segic">${ic}</i>${l}</button>`).join('')}</span><button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></span></div>${lm ? agendaList(D) : vCalendar([D])}</section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -2673,8 +2699,8 @@ function shutdownTaskSync() {
   const T = today(), L = S.tasks.list; let ch = false;
   for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (t.auto === 'shutdown' && t.date < T && !t.done && !t.td) { L.splice(i, 1); ch = true; } }
   let t = L.find(x => x.auto === 'shutdown' && x.date === T);
-  if (t && /night shutdown/i.test(t.title)) { t.title = t.title.replace(/night shutdown/i, 'Nightly prep'); ch = true; }
-  if (!t) { const pc = cats().find(c => c.id === 'planning'); t = newTask({ title: '🌙 Nightly prep: close today & plan tomorrow', date: T, cat: pc ? pc.id : '', est: 15, mtype: '-', auto: 'shutdown', notes: 'Log any study you didn\'t time, then tap 🌙 Plan tomorrow: it closes today, shows how much of today\'s plan you actually did, and rebalances tomorrow.' }); L.push(t); ch = true; }
+  if (t && /night shutdown|^🌙/i.test(t.title)) { t.title = 'Nightly prep: close today & plan tomorrow'; ch = true; }
+  if (!t) { const pc = cats().find(c => c.id === 'planning'); t = newTask({ title: 'Nightly prep: close today & plan tomorrow', date: T, cat: pc ? pc.id : '', est: 15, mtype: '-', auto: 'shutdown', notes: 'Log any study you didn\'t time, then tap 🌙 Plan tomorrow: it closes today, shows how much of today\'s plan you actually did, and rebalances tomorrow.' }); L.push(t); ch = true; }
   if (S.core.settings.gamsat.dayDone === T && !t.done) { t.done = true; t.doneAt = Date.now(); ch = true; }
   if (ch) touch('tasks');
 }
