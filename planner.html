@@ -500,7 +500,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .cardlist{display:flex;flex-direction:column;gap:6px}
 .cardlist li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .cardlist li.drag{opacity:.4}
-.cardlist .grip{cursor:grab;color:var(--faint);font-size:16px;line-height:1}
+.cardlist .grip{cursor:grab;color:var(--faint);font-size:16px;line-height:1}.daylist li{background:color-mix(in srgb,var(--dc) 14%,var(--tb,var(--surface)));border-color:color-mix(in srgb,var(--dc) 35%,transparent)}.icon-btn[disabled]{opacity:.3;cursor:default}
 .switch{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .15s}
 .switch::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--surface);transition:left .15s}
 .switch.on{background:var(--accent)} .switch.on::after{left:19px}
@@ -532,6 +532,10 @@ const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return 
 const dayOfTs = ts => { const n = new Date(ts); if (n.getHours() < 4) { const y = new Date(n); y.setDate(y.getDate() - 1); const p = ymd(y); let dd = null; try { dd = S && S.core && S.core.settings && S.core.settings.gamsat ? S.core.settings.gamsat.dayDone : null; } catch (e) { dd = null; } if (dd !== null && dd !== p) return p; } return ymd(n); };
 const today = () => dayOfTs(Date.now());
 /* A cute colour per weekday (DAYN order) for Hours each day. */
+/* Daily view sections, in the order set on Customise (drag to reorder, switch off to hide) */
+const DAY_SECS = { top: ['Top 3 + stat tiles', 'star'], schedule: ["Today's schedule", 'bunny'], aims: ['Study aims', 'sun'], side: ['Redo · Carried over · Retries · Review', 'leaf'], bottom: ['Habits · Done today · Check-in · Reflection', 'heart'] };
+const dayOrder = () => { const st = S.core.settings, keys = Object.keys(DAY_SECS); let o = Array.isArray(st.dayOrder) ? st.dayOrder.filter(k => keys.includes(k)) : []; o = [...new Set(o)]; keys.forEach(k => { if (!o.includes(k)) o.push(k); }); return o; };
+const dayHidden = k => k !== 'schedule' && (S.core.settings.dayHide || []).includes(k);
 const DAY_IC = ['flower', 'heart', 'star', 'leaf', 'cherry', 'cloud', 'sun'];
 const DAY_COL = ['oklch(0.72 0.15 350)', 'oklch(0.76 0.13 55)', 'oklch(0.8 0.13 90)', 'oklch(0.72 0.13 155)', 'oklch(0.7 0.12 230)', 'oklch(0.66 0.14 295)', 'oklch(0.72 0.13 15)'];
 /* Closed today, or closed last night and it's still before 4am: either can be reopened. */
@@ -1162,7 +1166,13 @@ function vToday() {
     ${(() => { const k = upcomingKeys(21)[0]; return k ? `<button class="gl ${diffDays(T, k.date) <= 7 ? 'alert' : ''}" data-act="${k.kind === 'app' ? 'go' : 'goWeek'}" data-v="med"><i class="glic" style="--glc:var(--s1)">${CUTE.bow}</i><b>${diffDays(T, k.date)}d</b><span>${esc(k.title)}</span></button>` : ''; })()}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${dayReopenable() && (isT || D === addDays(T, 1) || D === today()) ? `<button class="btn sm soft" data-act="dayReopen" title="Undo Plan tomorrow: today counts as still going until you press it again"><i class="segic">${CUTE.sun}</i>Reopen today</button>` : isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? `${rest.some(c => c.id === 'top3') ? `<div class="toprow">${CARD.top3(D)}${glance}</div>` : glance}${CARD.schedule(D)}${dayAims(D)}<div class="dgrid">${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div>` : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '')) + (duo ? '' : CARD.carry(D) + CARD.retries(D)) + planBanner + ex + (duo ? `<div class="cols mini">${habitsBig}${CARD.done(D)}${cards}</div>` : CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : ''));
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${dayReopenable() && (isT || D === addDays(T, 1) || D === today()) ? `<button class="btn sm soft" data-act="dayReopen" title="Undo Plan tomorrow: today counts as still going until you press it again"><i class="segic">${CUTE.sun}</i>Reopen today</button>` : isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? planBanner + ex + dayOrder().filter(k => !dayHidden(k)).map(k => ({
+      top: () => rest.some(c => c.id === 'top3') ? `<div class="toprow">${CARD.top3(D)}${glance}</div>` : glance,
+      schedule: () => CARD.schedule(D),
+      aims: () => dayAims(D),
+      side: () => `<div class="dgrid">${isT ? redoCard() : ''}${CARD.carry(D)}${CARD.retries(D)}${isT ? reviewCard() : ''}</div>`,
+      bottom: () => `<div class="cols mini">${habitsBig}${CARD.done(D)}${cards}</div>`,
+    })[k]()).join('') : (hasS || hasT ? `<div class="topduo one">${hasS ? CARD.schedule(D) : ''}${hasT ? CARD.todo(D) : ''}</div>` : '') + dayAims(D) + glance + (isT ? redoCard() + reviewCard() : '') + CARD.carry(D) + CARD.retries(D) + planBanner + ex + CARD.done(D) + (cards ? `<div class="cols">${cards}</div>` : ''));
 }
 function taskRow(t, o = {}) {
   const T = today(); const od = isLate(t, T);
@@ -1709,8 +1719,11 @@ function vSettings() {
       <div class="field"><span class="lab">Paper · ${PAPERS[st.paper][0]}</span><div class="swatches">${PAPERS.map((p, i) => `<button class="paper ${st.paper === i ? 'on' : ''}" style="background:oklch(0.955 ${p[2] * 1.6} ${p[1]})" data-act="set" data-k="paper" data-v="${i}" aria-label="${p[0]}" title="${p[0]}"></button>`).join('')}</div></div>
       <div class="field"><span class="lab">Page pattern</span><div class="seg">${['plain', 'dot', 'grid', 'lined'].map(k => `<button class="${st.pattern === k ? 'on' : ''}" data-act="set" data-k="pattern" data-v="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div></div>
       <div class="field"><span class="lab">Headings</span><div class="seg">${Object.entries(FONTS).map(([k, f]) => `<button class="${st.font === k ? 'on' : ''}" style="font-family:${f.d.replace(/"/g, "'")};font-size:${k === 'hand' ? 17 : 14}px" data-act="set" data-k="font" data-v="${k}">${f.name}</button>`).join('')}</div></div></section>
-    <section class="card flat"><div class="chead"><h3>Dashboard cards</h3></div><p class="small muted">Switch cards on or off and drag to reorder (or use the arrows).</p>
-      <ul class="cardlist" id="cardlist">${st.cards.map((c, i) => `<li draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⋮⋮</span><span style="flex:1">${CARDS[c.id]}</span><button class="icon-btn" style="width:28px;height:28px" data-act="cardMove" data-i="${i}" data-d="-1" aria-label="Move up">↑</button><button class="icon-btn" style="width:28px;height:28px" data-act="cardMove" data-i="${i}" data-d="1" aria-label="Move down">↓</button><button class="switch ${c.on ? 'on' : ''}" data-act="cardToggle" data-i="${i}" aria-label="Show ${CARDS[c.id]}" aria-pressed="${c.on}"></button></li>`).join('')}</ul></section>
+    <section class="card flat"><div class="chead"><h3>Daily view layout</h3></div><p class="small muted">Drag to reorder (or use the arrows). Switch a section off to hide it.</p>
+      <ul class="cardlist daylist" id="daylist">${dayOrder().map((k, i, o) => `<li draggable="true" data-i="${i}" style="--dc:${DAY_COL[[5, 0, 2, 3, 6][Object.keys(DAY_SECS).indexOf(k)]]}"><span class="grip" aria-hidden="true">⋮⋮</span><i class="chic">${CUTE[DAY_SECS[k][1]] || CUTE.flower}</i><span style="flex:1;font-weight:700">${DAY_SECS[k][0]}</span><button class="icon-btn" style="width:28px;height:28px" data-act="dayMove" data-i="${i}" data-d="-1" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" style="width:28px;height:28px" data-act="dayMove" data-i="${i}" data-d="1" aria-label="Move down" ${i === o.length - 1 ? 'disabled' : ''}>↓</button>${k === 'schedule' ? '<span style="width:38px;flex:none"></span>' : `<button class="switch ${dayHidden(k) ? '' : 'on'}" data-act="dayHideTog" data-k="${k}" aria-label="Show ${DAY_SECS[k][0]}" aria-pressed="${!dayHidden(k)}"></button>`}</li>`).join('')}</ul>
+      <button class="link small" style="align-self:flex-start" data-act="dayReset">Back to the default order</button></section>
+    <section class="card flat"><div class="chead"><h3>Cards</h3></div><p class="small muted">Switch cards on or off.</p>
+      <ul class="cardlist" id="cardlist">${st.cards.map((c, i) => `<li data-i="${i}"><span style="flex:1">${CARDS[c.id]}</span><button class="switch ${c.on ? 'on' : ''}" data-act="cardToggle" data-i="${i}" aria-label="Show ${CARDS[c.id]}" aria-pressed="${c.on}"></button></li>`).join('')}</ul></section>
     <section class="card flat"><div class="chead"><h3>Colour-coded lists</h3></div><p class="small muted">Rename a list or tap a colour. Colour goes by GAMSAT section first (S1 purple, S2 pink, S3 blue, All green, Personal yellow). A list's colour only shows on tasks and time blocks that have no section.</p>
       ${cats().map(c => `<div class="row" style="--h:${c.h}"><span class="dot" style="width:14px;height:14px"></span><input class="in" style="flex:1" value="${esc(c.name)}" data-ch="catName" data-id="${c.id}" aria-label="List name"><button class="icon-btn" data-act="catDel" data-id="${c.id}" aria-label="Delete list">×</button><div style="flex-basis:100%;padding-left:22px">${huePicker(c.h, `data-act="catHue" data-id="${c.id}"`)}</div></div>`).join('')}
       <div class="addrow"><input class="in" id="cat-add" placeholder="New list, e.g. Work" data-enter="addCat"><button class="btn sm" data-act="addCat">Add</button></div></section>
@@ -4197,6 +4210,9 @@ const ACT = {
     if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
+  dayMove: el => { const o = dayOrder(), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; S.core.settings.dayOrder = o; commit('core'); },
+  dayHideTog: el => { const k = el.dataset.k, h = new Set(S.core.settings.dayHide || []); h.has(k) ? h.delete(k) : h.add(k); S.core.settings.dayHide = [...h]; commit('core'); },
+  dayReset: () => { S.core.settings.dayOrder = Object.keys(DAY_SECS); S.core.settings.dayHide = []; commit('core'); toast('Daily view is back to the default order'); },
   cardMove: el => { const a = S.core.settings.cards, i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; commit('core'); },
   addCat: () => { const v = val('cat-add').trim(); if (!v) return; S.core.cats.push({ id: uid(), name: v, h: HUES[S.core.cats.length % HUES.length][0] }); commit('core'); },
   catDel: el => withUndo('List deleted', ['core'], () => { S.core.cats = S.core.cats.filter(c => c.id !== el.dataset.id); commit('core'); }),
@@ -4315,10 +4331,10 @@ document.addEventListener('keydown', e => {
 });
 /* drag to reorder dashboard cards */
 let dragI = null;
-document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('#cardlist li'); if (!li) return; dragI = +li.dataset.i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
-document.addEventListener('dragover', e => { if (dragI != null && e.target.closest && e.target.closest('#cardlist li')) e.preventDefault(); });
-document.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('#cardlist li'); if (!li || dragI == null) return; e.preventDefault(); const a = S.core.settings.cards; const [m] = a.splice(dragI, 1); a.splice(+li.dataset.i, 0, m); dragI = null; commit('core'); });
-document.addEventListener('dragend', () => { dragI = null; document.querySelectorAll('#cardlist .drag').forEach(x => x.classList.remove('drag')); });
+document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li) return; dragI = +li.dataset.i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+document.addEventListener('dragover', e => { if (dragI != null && e.target.closest && e.target.closest('#daylist li')) e.preventDefault(); });
+document.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li || dragI == null) return; e.preventDefault(); const a = dayOrder(); const [m] = a.splice(dragI, 1); a.splice(+li.dataset.i, 0, m); S.core.settings.dayOrder = a; dragI = null; commit('core'); });
+document.addEventListener('dragend', () => { dragI = null; document.querySelectorAll('#daylist .drag').forEach(x => x.classList.remove('drag')); });
 /* flush text still waiting in a debounce when the page is hidden */
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (dirty.size) flush(); } else { if (UI.date < today() && UI.view === 'today' && UI.lastSeen !== today()) { UI.date = today(); } UI.lastSeen = today(); if (booted) { safeRender(); tdPull(); fTick(); } } });
 setInterval(() => { if (booted && UI.view === 'today' && !$('#sheet').innerHTML) safeRender(); }, 5 * 60 * 1000);
