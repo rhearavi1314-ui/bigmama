@@ -990,8 +990,7 @@ function renderSide() {
   const hl = S.core.habits.filter(h => !h.archived && habitDue(h, T) && !ticked(h, T) && h.freq.type !== 'times').length;
   $('#side').innerHTML = `<div class="brand"><i></i><b>squirt</b></div>
     <button class="btn pri" data-act="quick">${ICON.plus} Quick add <kbd style="color:inherit;border-color:currentColor;opacity:.7">${/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd></button>
-    ${NAV.map(([g, items]) => g === 'More' && !(UI.navMore ?? items.some(([v]) => v === UI.view)) ? `<div class="navg"><button class="nav ${items.some(([v]) => v === UI.view) ? 'on' : ''}" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gamsat' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}${g === 'More' ? `<button class="nav" data-act="navLess">Less ▴</button>` : ''}</div>`).join('')}
-    <button class="nav" data-act="focus">${ICON.timer}Focus timer</button>
+    ${NAV.map(([g, items]) => g === 'More' && !(UI.navMore ?? items.some(([v]) => v === UI.view)) ? `<div class="navg"><button class="nav ${items.some(([v]) => v === UI.view) ? 'on' : ''}" data-act="navMore">More ▾</button></div>` : `<div class="navg"><span class="lab">${g}</span>${items.map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v === 'settings' ? 'settings' : v]}${l}${v === 'tasks' && od ? `<span class="cnt" title="overdue">${od}</span>` : ''}${v === 'gcontent' && rq ? `<span class="cnt acc" title="to re-review">${rq}</span>` : ''}${v === 'habits' && hl ? `<span class="cnt acc" title="habits left today">${hl}</span>` : ''}</button>`).join('')}${g === 'Study' ? `<button class="nav" data-act="focus">${ICON.timer}Focus timer</button>` : ''}${g === 'More' ? `<button class="nav" data-act="navLess">Less ▴</button>` : ''}</div>`).join('')}
     <div class="sync ${syncState}" id="sync"><i></i><span>${syncLabel()}</span></div>`;
   const tabs = [['today', 'Today'], ['tasks', 'All tasks'], null, ['gamsat', 'Scaffold'], ['more', 'More']];
   const inMore = !['today', 'tasks', 'gamsat'].includes(UI.view);
@@ -1397,28 +1396,28 @@ function vGamsat() {
   const od = sortTasks(gts.filter(t => !t.done && t.date && t.date < T)), td = sortTasks(gts.filter(t => t.date === T)), up = sortTasks(gts.filter(t => !t.done && t.date && t.date > T && t.date <= addDays(T, 7)));
   const sc = S.core.scores.slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const overall = s => (s.s1 != null && s.s2 != null && s.s3 != null && s.s1 !== '' && s.s2 !== '' && s.s3 !== '') ? Math.round((+s.s1 + +s.s2 + 2 * +s.s3) / 4 * 10) / 10 : null;
-  const tab = UI.gTab, HT = { week: ['Plan the week, then track it', 'Scaffold'], content: ['What you\'ve studied and how well', 'Content tracker'], practice: ['Mocks, practice sets and scores', 'Results tracker'] }[tab] || ['', 'Scaffold'];
+  const sws = wd(T) === 0 || wd(T) === 6 ? addDays(mondayOf(T), 7) : mondayOf(T);
+  const tab = UI.gTab, HT = { week: ['Plan the week ahead', 'Scaffold'], content: ['What you\'ve studied and how well', 'Content tracker'], practice: ['Mocks, practice sets and scores', 'Results tracker'] }[tab] || ['', 'Scaffold'];
   return header(HT[0], HT[1], [g.s2Date ? `<span>S2 in <b>${diffDays(T, g.s2Date)}</b> days</span>` : '', g.date ? `<span>S1 + S3 in <b>${diffDays(T, g.date)}</b> days</span>` : '', `<span><b>${fmtMin(allMin())}</b> logged in total</span>`].join('') + (g.s2Date || g.date ? '' : '<span>Add your test dates to start the countdowns.</span>'),
-    `${S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : ''}<button class="btn pri" data-act="focus">${ICON.timer} Study session</button>`) +
+    tab === 'week' ? '<button class="btn pri" data-act="scaffold">Weekly Scaffold</button><button class="btn soft" data-act="impOpen">Plan my week</button><button class="btn soft" data-act="tdThisWeek" title="Pick tasks from your Todoist for this week">+ From Todoist</button>' : tab === 'practice' && S.core.settings.showAnalysis ? '<button class="btn soft" data-act="mistakeNew">Log a wrong answer</button>' : '') +
     `<div class="sec-grid" ${gH('week')}>
-      <div class="gcol">
-      ${scaffoldCard()}
-      </div>
-      <div class="gcol">
-      <section class="card flat"><div class="chead"><h3>Hours studied this week</h3><span class="lab">${fmtMin(weekMin)} studied / ${fmtMin(Math.round(goal * 60))} goal</span></div>
-        <p class="small muted" style="margin:0">Actual time from your timer, stopwatch and manual logs. Not planned time.</p>
-        ${secGoalSum(wk) > 0 ? `<p class="small muted">Goal = your section goals below (${fmtMin(Math.round(goal * 60))}).</p>` : `<label class="row small"><span class="muted">This week's goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goal}" data-ch="gWeekGoal" data-ws="${wk}"><span class="muted">hours${g.weekGoals && g.weekGoals[wk] != null ? '' : ' (default)'}</span></label>`}
-        <div class="bar" style="display:flex" title="${['S1', 'S2', 'S3'].map(k => k + ' ' + fmtMin(secMin(k))).join(' · ')}">${(() => { const den = Math.max(target, weekMin) || 1; return ['S1', 'S2', 'S3'].map(k => { const w = secMin(k) / den * 100; return w > 0 ? `<i style="border-radius:0;width:${w}%;background:var(--${k.toLowerCase()})"></i>` : ''; }).join(''); })()}</div>
-        ${['S1', 'S2', 'S3'].map(s => { const m = secMin(s); const sg = +secGoalsFor(wk)[s] || 0; return `<div class="field" style="gap:4px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span><span class="small muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(m)} / ${hmIn(sg || '', 'gSecGoal', `data-ws="${wk}" data-s="${s}"`, s + ' goal')}</span></div><div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : weekMin ? m / weekMin * 100 : 0}%;background:var(--${s.toLowerCase()})"></i></div></div>`; }).join('')}
-        <p class="small muted">Type each section's hours from your calculator. They add up to the week's goal.</p>
-        <div class="field"><span class="lab">Default weekly goal when no section goals are set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
-        <div class="row" style="gap:14px"><button class="link" data-act="logStudy">+ Log time studied without the timer</button><button class="link" data-act="sessions">See logged sessions</button></div></section>
-      ${mixCard(mixFor(wk) || !mixFor(mixWeek()) ? wk : mixWeek())}
-      </div>
+      <section class="card flat"><div class="chead"><h3>Hours goals</h3><span class="lab">${sws === wk ? 'this week' : 'week of ' + fmtShort(sws)}</span></div>
+        <p class="small muted" style="margin:0">Run your calculator, then type each section's hours. They add up to the week's goal.</p>
+        ${['S1', 'S2', 'S3'].map(s => `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span>${hmIn(secGoalsFor(sws)[s] ?? '', 'gSecGoal', `data-ws="${sws}" data-s="${s}"`, s + ' goal')}</div>`).join('')}
+        ${secGoalSum(sws) > 0 ? `<p class="small"><b>Week goal: ${fmtMin(Math.round(goalFor(sws) * 60))}</b></p>` : `<label class="row small"><span class="muted">No section hours yet. Week goal</span><input type="number" min="0" max="80" step="0.5" class="in" style="width:80px;padding:5px 8px" value="${goalFor(sws)}" data-ch="gWeekGoal" data-ws="${sws}"><span class="muted">hours</span></label>`}
+        <div class="field"><span class="lab">Default weekly goal when nothing is set (h)</span><input type="number" min="0" max="80" class="in" style="width:100px" value="${g.weekTarget}" data-ch="gTarget"></div>
+      </section>
+      ${mixCard(sws)}
     </div>
     ${UI.gTab === 'content' ? contentTracker() : ''}
     <div class="sec-grid" ${gH('practice')}>
-      ${testDatesCard()}
+      <div class="gcol">${testDatesCard()}
+      <section class="card flat"><div class="chead"><h3>Hours studied this week</h3><span class="lab">${fmtMin(weekMin)} studied / ${fmtMin(Math.round(goal * 60))} goal</span></div>
+        <p class="small muted" style="margin:0">Actual time from your timer, stopwatch and manual logs. Not planned time.</p>
+        <div class="bar" style="display:flex" title="${['S1', 'S2', 'S3'].map(k => k + ' ' + fmtMin(secMin(k))).join(' · ')}">${(() => { const den = Math.max(target, weekMin) || 1; return ['S1', 'S2', 'S3'].map(k => { const w = secMin(k) / den * 100; return w > 0 ? `<i style="border-radius:0;width:${w}%;background:var(--${k.toLowerCase()})"></i>` : ''; }).join(''); })()}</div>
+        ${['S1', 'S2', 'S3'].map(s => { const m = secMin(s); const sg = +secGoalsFor(wk)[s] || 0; return `<div class="field" style="gap:4px"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="small" style="min-width:0"><span class="secpill ${s}">${s}</span> ${SECS[s]}</span><span class="small muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(m)}${sg ? ' / ' + fmtMin(Math.round(sg * 60)) : ''}</span></div><div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : weekMin ? m / weekMin * 100 : 0}%;background:var(--${s.toLowerCase()})"></i></div></div>`; }).join('')}
+        <p class="small muted">Goals are set on the <button class="link" data-act="go" data-v="gamsat">Scaffold</button> page.</p>
+        <div class="row" style="gap:14px"><button class="link" data-act="logStudy">+ Log time studied without the timer</button><button class="link" data-act="sessions">See logged sessions</button></div></section></div>
       ${!S.core.settings.showAnalysis ? '' : (() => { const ed = errDue(addDays(T, 7)); const now = ed.filter(x => x.due <= T), soon = ed.filter(x => x.due > T); return ed.length ? `<section class="card flat"><div class="chead"><h3>Retries &amp; drills</h3>${now.length ? `<span class="lab">${now.length} due</span>` : ''}</div><ul class="tasks">${now.map(errItem).join('')}${soon.map(errItem).join('')}</ul></section>` : ''; })()}
       ${S.core.settings.showAnalysis ? errorCard() : ''}
       ${S.core.settings.showAnalysis ? patternsCard() : ''}
@@ -1972,7 +1971,7 @@ function paceCard() {
 }
 /* ---- weekly scaffold ---- */
 const SCAF = [['reflect', 'Reflect on last week', 'What went well, what didn\'t, and why.'], ['goals', 'Check goals + set section hours', 'Run your calculator, then paste its summary (sets section, task-type and day targets), or type S1/S2/S3 hours.'], ['import', 'Pull in the week from your Game Plan', 'Tasks, commitments and study blocks.'], ['schedule', 'Put study blocks in the calendar', 'Drag anything left in “To schedule” onto a time.'], ['queue', 'Clear the review queue', 'Re-review content gaps and rate them.'], ['dates', 'Check dates coming up', 'Registration, tests, deadlines.']];
-function scaffoldCard() {
+function scaffoldSheet() {
   const T = today(); const ws = wd(T) === 0 || wd(T) === 6 ? addDays(mondayOf(T), 7) : mondayOf(T); const last = addDays(ws, -7);
   const g = S.core.settings.gamsat; const st = (g.scaffold || {})[ws] || {};
   const lg = goalFor(last), lm = focusIn(last, addDays(last, 6), f => !!f.sec);
@@ -1982,13 +1981,13 @@ function scaffoldCard() {
   const mk = S.core.mistakes.filter(m => m.date >= last && m.date <= addDays(last, 6)).length;
   const q = S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).length;
   const sg = secGoalsFor(ws); const up = upcomingKeys(21);
-  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: ws === mondayOf(T) ? `<span class="small muted">Type the hours in “Hours studied this week”. Then set task targets:</span><div class="row small"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Enter task targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>` : `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}${hmIn(sg[s] ?? '', 'gSecGoal', `data-ws="${ws}" data-s="${s}"`, s)}`).join(' ')}</div><div class="row small"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Enter task targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<div class="row small"><button class="btn sm" data-act="impOpen">Plan my week</button><button class="btn sm" data-act="tdThisWeek">+ From Todoist</button></div>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
+  const btn = { reflect: `<button class="btn sm" data-act="scafReflect" data-date="${last}">Open weekly review</button>`, goals: `<div class="row small">${['S1', 'S2', 'S3'].map(s => `${secPill(s)}${hmIn(sg[s] ?? '', 'gSecGoal', `data-ws="${ws}" data-s="${s}"`, s)}`).join(' ')}</div><div class="row small"><button class="btn sm" data-act="meOpen" data-ws="${ws}">Enter task targets</button><button class="link" data-act="mixOpen" data-ws="${ws}">or paste</button>${mixFor(ws) ? `<span class="muted">✓ ${mixFor(ws).rows.length} task types set</span>` : ''}</div>`, import: `<div class="row small"><button class="btn sm" data-act="impOpen">Plan my week</button><button class="btn sm" data-act="tdThisWeek">+ From Todoist</button></div>`, schedule: `<button class="btn sm" data-act="scafCal" data-date="${ws}">Open week calendar</button>`, queue: `<button class="btn sm" data-act="goContent">${q} to re-review</button>`, dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
   const n = SCAF.filter(([k]) => st[k]).length;
-  return `<section class="card flat"><div class="chead"><h3>Weekly Scaffold</h3><span class="lab">${n}/${SCAF.length} done</span></div>
-    <p class="small muted" style="margin:0">For the week of <b>${fmtLong(ws)}</b>. Do it on the weekend before the week starts.</p>
+  openSheet(sheetHead('Weekly Scaffold', `<span class="lab">${n}/${SCAF.length}</span>`) + `
+    <p class="small muted">For the week of <b>${fmtLong(ws)}</b>. Do it on the weekend before the week starts.</p>
     <div class="card flat" style="background:var(--sunk);gap:6px"><span class="lab">Last week</span><div class="stats"><div class="stat"><b>${(lm / 60).toFixed(1)}/${lg}h</b><span class="lab">study</span></div><div class="stat"><b>${done}</b><span class="lab">tasks done</span></div><div class="stat"><b>${skp}</b><span class="lab">skipped</span></div><div class="stat"><b>${mk}</b><span class="lab">wrong answers logged</span></div></div><span class="small muted">S1 ${lsec('S1')} · S2 ${lsec('S2')} · S3 ${lsec('S3')}</span></div>
     <ul class="tasks">${SCAF.map(([k, t, d]) => `<li class="task ${st[k] ? 'done' : ''}" style="align-items:flex-start"><button class="chk" data-act="scafTick" data-k="${k}" data-ws="${ws}" aria-label="Done"></button><div class="tmain" style="gap:6px"><span class="ttitle">${t}</span><span class="small muted">${d}</span><div style="align-self:flex-start">${btn[k]}</div></div></li>`).join('')}</ul>
-    </section>`;
+    <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="close">Done for now</button></div>`, { wide: true });
 }
 /* ---- mock day ---- */
 function mockSheet() {
@@ -3726,7 +3725,7 @@ const ACT = {
   keyAdd: () => { const t = val('ck-t').trim(), d = val('ck-d'); if (!t || !d) { toast('Add a name and a date'); return; } const g = S.core.settings.gamsat; (g.customKeys = g.customKeys || []).push({ id: uid(), title: t, date: d }); commit('core'); },
   keyDel: el => { const g = S.core.settings.gamsat; g.customKeys = (g.customKeys || []).filter(c => c.id !== el.dataset.id); commit('core'); },
   prepTasks: () => prepTasks(),
-  scaffold: () => { UI.view = 'gamsat'; UI.gTab = 'week'; saveUI(); if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
+  scaffold: () => scaffoldSheet(),
   mixOpen: el => mixSheet(el.dataset.ws),
   meOpen: el => { MIXE = null; mixEdit(el.dataset.ws); },
   meAdd: () => { meGather(); MIXE.rows.push({ sec: 'S3', name: '', min: 0 }); mixEdit(MIXE.ws); const n = $('#me-name-' + (MIXE.rows.length - 1)); if (n) n.focus(); },
@@ -3756,9 +3755,9 @@ const ACT = {
     g.secGoals = g.secGoals || {}; const cur = g.secGoals[ws] = g.secGoals[ws] || {}; ['S1', 'S2', 'S3'].forEach(k => { if (r.tot[k] != null) cur[k] = Math.round(r.tot[k] / 60 * 100) / 100; });
     touch('core'); closeSheet(); render(); toast(`Targets set: ${r.rows.length} task types${Object.keys(r.days).length ? ', ' + Object.keys(r.days).length + ' days' : ''}`);
   },
-  scafTick: el => { const g = S.core.settings.gamsat; g.scaffold = g.scaffold || {}; const st = g.scaffold[el.dataset.ws] = g.scaffold[el.dataset.ws] || {}; st[el.dataset.k] = !st[el.dataset.k]; commit('core'); },
-  scafReflect: el => { UI.view = 'reflect'; UI.date = el.dataset.date; render(); window.scrollTo(0, 0); },
-  scafCal: el => { UI.view = 'plan'; UI.planMode = 'week'; UI.planDate = el.dataset.date; render(); window.scrollTo(0, 0); },
+  scafTick: el => { const g = S.core.settings.gamsat; g.scaffold = g.scaffold || {}; const st = g.scaffold[el.dataset.ws] = g.scaffold[el.dataset.ws] || {}; st[el.dataset.k] = !st[el.dataset.k]; touch('core'); scaffoldSheet(); },
+  scafReflect: el => { UI.view = 'reflect'; UI.date = el.dataset.date; closeSheet(); window.scrollTo(0, 0); },
+  scafCal: el => { UI.view = 'plan'; UI.planMode = 'week'; UI.planDate = el.dataset.date; closeSheet(); window.scrollTo(0, 0); },
   mockNew: () => mockSheet(),
   mockCreate: () => mockCreate(),
   ideaF: el => { UI.ideaTheme = el.dataset.v; render(); },
