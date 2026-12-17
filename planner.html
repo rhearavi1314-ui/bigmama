@@ -1819,9 +1819,9 @@ function contentTracker() {
     const sortT = UI.topicSort === 'yield' ? (a, b) => topicYield(b) - topicYield(a) : (a, b) => (a.num ?? 999) - (b.num ?? 999);
     const st = all.filter(tp => tp.status !== 'todo'), cnt = [0, 0, 0, 0, 0]; st.forEach(tp => cnt[tp.conf || 0]++);
     const summ = all.length ? `<div class="field" style="gap:4px"><div class="row small" style="justify-content:space-between"><span><b>${st.length}/${all.length}</b> studied · <b style="color:var(--good)">${cnt[3] + cnt[4]}</b> at recommended or above</span><span class="muted">${[[4, 'Over'], [3, 'At rec'], [2, 'Sub'], [1, 'Nil'], [0, 'not quizzed']].filter(([n]) => cnt[n]).map(([n, l]) => `${cnt[n]} ${l}`).join(' · ')}</span></div><div class="bar" style="display:flex">${[[4, 'good'], [3, 'good'], [2, 'warn'], [1, 'bad'], [0, 'line']].map(([n, c]) => cnt[n] ? `<i style="width:${cnt[n] / all.length * 100}%;background:var(--${c});opacity:${n === 4 ? 1 : n === 3 ? .7 : .8};border-radius:0"></i>` : '').join('')}</div></div>` : '';
-    body = summ + `<div class="row small" style="justify-content:space-between"><span class="muted">${sec === 'S3' ? 'Tick a topic once you\'ve studied it. Ticks stay ticked; your quiz score sets the rating chip, which is your real progress.' : 'Tick a topic once you\'ve done your first review, then rate your understanding against the recommended depth.'}</span><div class="chip-row"><button class="fchip ${UI.topicSort !== 'yield' ? 'on' : ''}" data-act="topicSort" data-v="course">Course order</button><button class="fchip ${UI.topicSort === 'yield' ? 'on' : ''}" data-act="topicSort" data-v="yield">Highest yield first</button></div></div>` + areas.map(a => { const ts = all.filter(tp => topicArea(tp) === a).sort(sortT); const done = ts.filter(tp => tp.status !== 'todo').length; const key = (sec || 'all') + '|' + a;
+    body = summ + `<div class="row small" style="justify-content:space-between"><span class="muted">${sec === 'S3' ? 'Tick a topic once you\'ve studied it. Ticks stay ticked; your quiz score sets the rating chip, which is your real progress.' : 'Tick a topic once you\'ve done your first review, then rate your understanding against the recommended depth.'}</span><div class="chip-row"><button class="fchip ${UI.topicSort !== 'yield' ? 'on' : ''}" data-act="topicSort" data-v="course">Course order</button><button class="fchip ${UI.topicSort === 'yield' ? 'on' : ''}" data-act="topicSort" data-v="yield">Highest yield first</button><button class="fchip ${UI.topicTodo ? 'on' : ''}" data-act="topicTodoOnly" title="Hide what you've already studied">Not studied yet only</button></div></div>` + areas.map(a => { const ts0 = all.filter(tp => topicArea(tp) === a).sort(sortT), ts = UI.topicTodo ? ts0.filter(tp => tp.status === 'todo') : ts0; if (!ts.length) return ''; const done = ts0.filter(tp => tp.status !== 'todo').length; const key = (sec || 'all') + '|' + a;
       const open = UI.openAreas[key] ?? (a === firstOpen || ts.length <= 6);
-      return `<div class="field" style="gap:2px"><button class="row" style="justify-content:space-between;width:100%" data-act="areaToggle" data-k="${esc(key)}" data-o="${open ? 1 : 0}" aria-expanded="${open}"><span class="lab">${open ? '▾' : '▸'} ${esc(a)}</span><span class="small muted">${done}/${ts.length} studied${(() => { const g = ts.filter(tp => tp.status !== 'todo' && tp.conf >= 3).length; return done ? ` · <span style="color:var(--good)">${g} at rec+</span>` : ''; })()}${ts.some(tp => tp.gap) ? ' · <span class="over">gaps</span>' : ''}</span></button><div class="bar" style="height:4px"><i style="width:${ts.length ? done / ts.length * 100 : 0}%"></i></div>
+      return `<div class="field" style="gap:2px"><button class="row" style="justify-content:space-between;width:100%" data-act="areaToggle" data-k="${esc(key)}" data-o="${open ? 1 : 0}" aria-expanded="${open}"><span class="lab">${open ? '▾' : '▸'} ${esc(a)}</span><span class="small muted">${done}/${ts0.length} studied${(() => { const g = ts0.filter(tp => tp.status !== 'todo' && tp.conf >= 3).length; return done ? ` · <span style="color:var(--good)">${g} at rec+</span>` : ''; })()}${ts.some(tp => tp.gap) ? ' · <span class="over">gaps</span>' : ''}</span></button><div class="bar" style="height:4px"><i style="width:${ts.length ? done / ts.length * 100 : 0}%"></i></div>
         ${open ? '' : '</div>'}${!open ? '' : `<ul class="tasks">${ts.map(tp => `<li class="task ${tp.status !== 'todo' ? '' : ''}"><button class="chk ${tp.status !== 'todo' ? 'on' : ''}" data-act="topicTick" data-id="${tp.id}" aria-label="${tp.status !== 'todo' ? 'Mark not reviewed' : 'Mark reviewed'}"></button><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${esc(tp.name)}</span><span class="tmeta">${sec ? '' : secPill(tp.sec)}${meta(tp)}${tp.status !== 'todo' ? (tp.conf ? `<span class="due-chip" style="background:color-mix(in oklch, var(--${['', 'bad', 'warn', 'good', 'good'][tp.conf]}) ${tp.conf === 4 ? 38 : 22}%, transparent);color:var(--ink)">${UNDER[tp.conf]}${tp.sec === 'S3' && tp.qscore ? ' · quiz ' + esc(tp.qscore) : ''}</span>` : `<span class="due-chip">not quizzed yet</span>`) : ''}${missBadge(tp)}${tp.notes ? `<span>${esc(tp.notes.slice(0, 60))}</span>` : ''}${tp.ex ? '<span class="ex">example</span>' : ''}</span></button>${tp.sec === 'S3' ? (tp.status !== 'todo' && QZ.avail !== false ? `<button class="btn sm" data-act="qzStart" data-id="${tp.id}">Quiz</button>` : '') : tp.status !== 'todo' ? confBtns(tp) : ''}</li>`).join('')}</ul></div>`}`; }).join('') ||
       `<p class="empty">No ${sec || ''} topics yet.</p>`;
     if (!S.core.settings.gamsat.wbLoaded) body = `<div class="carry" style="background:var(--accent-soft)"><span class="small"><b>Load the syllabus from your Notion workbooks:</b> the 40-concept S3 Literacy Syllabus and 9-skill Maths Syllabus (with frequency, depth and mode of assessment), the S1 thinking skills and stem types, and the S2 essay rubric.</span><button class="btn sm pri" style="align-self:flex-start" data-act="loadWorkbook">Load my workbook syllabus</button></div>` + body;
@@ -2449,7 +2449,7 @@ const numKey = n => typeof n === 'number' ? n.toFixed(2) : String(n || '');
 const QZ = { open: false, tp: null, stage: '', qs: [], res: null, err: '', note: '', ctl: null, avail: null };
 try { if (window.claude && window.claude.use) window.claude.use('sample').then(s => { QZ.avail = !!s; if (booted) safeRender(); }, () => { QZ.avail = false; }); else QZ.avail = false; } catch (e) { QZ.avail = false; }
 const canQuiz = tp => tp.sec === 'S3' && QZ.avail !== false;
-function reviewDue() { return S.core.topics.filter(tp => ['gap', 'due'].includes(topicState(tp))).sort((a, b) => (b.gap ? 1 : 0) - (a.gap ? 1 : 0) || (b.misses || 0) - (a.misses || 0) || (topicDue(a) < topicDue(b) ? -1 : 1)); }
+function reviewDue() { return S.core.topics.filter(tp => tp.status !== 'todo' && ['gap', 'due'].includes(topicState(tp))).sort((a, b) => (b.gap ? 1 : 0) - (a.gap ? 1 : 0) || (b.misses || 0) - (a.misses || 0) || (topicDue(a) < topicDue(b) ? -1 : 1)); }
 function reviewCard() {
   const due = reviewDue(); if (!due.length) return '';
   const show = UI.rvMore ? due : due.slice(0, 3);
@@ -2463,18 +2463,22 @@ function reviewCard() {
 }
 /* finds each S3 topic's Notion row by Topic # (once, then remembered). Ratings already in Notion are copied into topics not yet rated here. */
 async function sylLoad() {
-  const g = S.core.settings.gamsat, map = {}, rated = {}; let cur;
+  const g = S.core.settings.gamsat, map = {}, rated = {}, studied = {}; let cur; const yes = v => /yes|true/i.test(String(plainTxt(v) || v || ''));
   for (let i = 0; i < 5; i++) {
-    const p = await notionCall('notion-query-data-sources', { data: Object.assign({ mode: 'rows', data_source_url: SYL_DS, filter_properties: ['Concept', 'Topic #', 'Your understanding'], limit: 100 }, cur ? { start_cursor: cur } : {}) });
-    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n !== 'number' || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = n.toFixed(2); map[k] = r.url; const c = UNDER.indexOf(plainTxt(r['Your understanding'])); if (c > 0) rated[k] = c; }
+    const p = await notionCall('notion-query-data-sources', { data: Object.assign({ mode: 'rows', data_source_url: SYL_DS, filter_properties: ['Concept', 'Topic #', 'Your understanding', 'Studied?'], limit: 100 }, cur ? { start_cursor: cur } : {}) });
+    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = r['Topic #']; if (typeof n !== 'number' || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = n.toFixed(2); map[k] = r.url; const c = UNDER.indexOf(plainTxt(r['Your understanding'])); if (c > 0) rated[k] = c; if (yes(r['Studied?'])) studied[k] = 1; }
     if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
   }
-  try { const p = await notionCall('notion-query-data-sources', { data: { mode: 'view', view_url: MATH_VIEW, page_size: 50, filter_properties: ['Skill/Concept', 'Score/4'] } });
-    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const m = /^\s*(\d+)\./.exec(plainTxt(r['Skill/Concept'])); if (!m || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = (4 + m[1] / 100).toFixed(2); map[k] = r.url; const sc = Math.round(+r['Score/4']); if (sc >= 1 && sc <= 4) rated[k] = sc; } } catch (e) {}
-  let got = 0;
-  for (const tp of S.core.topics) { const k = tp.sec === 'S3' && tp.num ? numKey(tp.num) : ''; if (k && rated[k] && tp.status === 'todo' && !tp.conf) { Object.assign(tp, { conf: rated[k], status: 'reviewed', reviewedAt: today(), last: today(), nsync: rated[k] }); got++; } }
-  g.nmap = map; g.nmapAt = today(); g.nmapV = 2; touch('core');
-  if (got) { toast(`Copied ${got} rating${got > 1 ? 's' : ''} from your Notion syllabus`); safeRender(); }
+  try { const p = await notionCall('notion-query-data-sources', { data: { mode: 'view', view_url: MATH_VIEW, page_size: 50, filter_properties: ['Skill/Concept', 'Score/4', 'Reviewed?'] } });
+    for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const m = /^\s*(\d+)\./.exec(plainTxt(r['Skill/Concept'])); if (!m || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; const k = (4 + m[1] / 100).toFixed(2); map[k] = r.url; const sc = Math.round(+r['Score/4']); if (sc >= 1 && sc <= 4) rated[k] = sc; if (yes(r['Reviewed?'])) studied[k] = 1; } } catch (e) {}
+  let got = 0, un = 0; const first = g.nmapV !== 3;
+  for (const tp of S.core.topics) { const k = tp.sec === 'S3' && tp.num ? numKey(tp.num) : ''; if (!k) continue;
+    /* only "Studied?" (maths: "Reviewed?") in Notion means you've learnt it; a rating alone (e.g. Nil) doesn't */
+    if (studied[k] && rated[k] && tp.status === 'todo' && !tp.conf) { Object.assign(tp, { conf: rated[k], status: 'reviewed', reviewedAt: today(), last: today(), nsync: rated[k], nimp: 1 }); got++; }
+    /* one-off repair: earlier versions ticked topics just because Notion had a rating; untick those that aren't marked studied there and haven't been quizzed */
+    else if (first && !studied[k] && tp.status !== 'todo' && tp.nsync && !tp.qAt && !tp.npend) { Object.assign(tp, { status: 'todo', conf: 0, last: null, reviewedAt: null, nsync: 0 }); un++; } }
+  g.nmap = map; g.nmapAt = today(); g.nmapV = 3; touch('core');
+  if (got || un) { toast([got ? `Copied ${got} studied topic${got > 1 ? 's' : ''} from Notion` : '', un ? `Unticked ${un} topic${un > 1 ? 's' : ''} you haven't studied yet` : ''].filter(Boolean).join('. ')); safeRender(); }
 }
 /* one to-do a day while topics are due: "Review N topics", ticks itself when they're all rated; yesterday's unfinished one is replaced */
 function reviewTaskSync() {
@@ -2490,7 +2494,7 @@ function reviewTaskSync() {
 }
 async function sylUrl(tp) {
   const g = S.core.settings.gamsat; const k = numKey(tp.num);
-  if (!g.nmap || g.nmapV !== 2 || (!g.nmap[k] && g.nmapAt !== today())) await sylLoad();
+  if (!g.nmap || g.nmapV !== 3 || (!g.nmap[k] && g.nmapAt !== today())) await sylLoad();
   return g.nmap[k] || '';
 }
 /* a rating made here is copied to the topic's Notion row: only "Your understanding" and "Studied?" are set */
@@ -2504,7 +2508,7 @@ async function sylSync(tp) {
   } catch (e) { toast('Rating saved here, not yet in Notion. It retries next time you open the planner. ' + notionErr(e).replace(/;? ?tap Refresh then\./, '.')); }
 }
 function sylRetry() { const ts = S.core.topics.filter(tp => tp.npend).slice(0, 10); (async () => { for (const tp of ts) await sylSync(tp); })(); }
-function sylBoot() { if (!(window.claude && window.claude.use) || !S.core) return; const g = S.core.settings.gamsat; if (S.core.topics.some(tp => tp.npend)) sylRetry(); else if ((!g.nmapAt || g.nmapV !== 2) && S.core.topics.some(tp => tp.sec === 'S3' && tp.num)) sylLoad().catch(() => {}); }
+function sylBoot() { if (!(window.claude && window.claude.use) || !S.core) return; const g = S.core.settings.gamsat; if (S.core.topics.some(tp => tp.npend)) sylRetry(); else if ((!g.nmapAt || g.nmapV !== 3) && S.core.topics.some(tp => tp.sec === 'S3' && tp.num)) sylLoad().catch(() => {}); }
 function sylDots(p) {
   let t = p && typeof p === 'object' ? (p.text || '') : String(p || '');
   const a = t.indexOf('<content>'), b = t.indexOf('</content>'); if (a >= 0 && b > a) t = t.slice(a + 9, b);
@@ -3660,6 +3664,7 @@ const ACT = {
     const n = BD.steps.length; BD = null; touch('tasks'); closeSheet(); toast(`${n} chunks added to your plan`);
   },
   addTopic: () => { const v = val('tp-add').trim(); if (!v) return; S.core.topics.push({ id: uid(), sec: val('tp-sec'), area: val('tp-area').trim() || 'Other', name: v, status: 'todo', conf: 0, last: today(), notes: '', misses: 0 }); commit('core'); $('#tp-add') && $('#tp-add').focus(); },
+  topicTodoOnly: () => { UI.topicTodo = !UI.topicTodo; render(); },
   topicTick: el => { const tp = S.core.topics.find(x => x.id === el.dataset.id); if (tp.status === 'todo') { tp.status = 'reviewed'; tp.reviewedAt = today(); tp.last = today(); if (tp.sec === 'S3') toast('Studied. Tomorrow it comes up in Review today for a quiz, and the quiz sets your rating.'); else { tp.conf = tp.conf || 3; toast('Reviewed. Now rate it: Nil, Sub, At rec or Over.'); } } else { tp.status = 'todo'; } commit('core'); },
   areaToggle: el => { UI.openAreas[el.dataset.k] = el.dataset.o !== '1'; render(); },
   goTasks: el => { UI.view = 'tasks'; UI.taskFilter = el.dataset.f; saveUI(); render(); window.scrollTo(0, 0); },
