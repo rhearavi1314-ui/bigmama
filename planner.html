@@ -1170,7 +1170,7 @@ function vToday() {
     ${(() => { const k = upcomingKeys(21)[0]; return k ? `<button class="gl ${diffDays(T, k.date) <= 7 ? 'alert' : ''}" data-act="${k.kind === 'app' ? 'go' : 'goWeek'}" data-v="med"><i class="glic" style="--glc:var(--s1)">${CUTE.bow}</i><b>${diffDays(T, k.date)}d</b><span>${esc(k.title)}</span></button>` : ''; })()}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${dayReopenable() && (isT || D === addDays(T, 1) || D === today()) ? `<button class="btn sm soft" data-act="dayReopen" title="Undo Plan tomorrow: today counts as still going until you press it again"><i class="segic">${CUTE.sun}</i>Reopen today</button>` : isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button>`) + (duo ? planBanner + ex + dayOrder().filter(k => !dayHidden(k)).map(k => ({
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${dayReopenable() && (isT || D === addDays(T, 1) || D === today()) ? `<button class="btn sm soft" data-act="dayReopen" title="Undo Plan tomorrow: today counts as still going until you press it again"><i class="segic">${CUTE.sun}</i>Reopen today</button>` : isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button><button class="btn sm soft" data-act="tdWeek" data-ws="${mondayOf(D)}">${ICON.plus}From Todoist</button>`) + (duo ? planBanner + ex + dayOrder().filter(k => !dayHidden(k)).map(k => ({
       top: () => rest.some(c => c.id === 'top3') ? `<div class="toprow">${CARD.top3(D)}${glance}</div>` : glance,
       schedule: () => CARD.schedule(D),
       aims: () => dayAims(D),
@@ -1426,7 +1426,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
+  return header('', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button><button class="btn soft sm" data-act="tdWeek" data-ws="${mondayOf(P)}">${ICON.plus}From Todoist</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
@@ -3286,7 +3286,7 @@ function vRoutine() {
   const RT_LOOK = { morning: ['sun', 'var(--s3)'], review: ['leaf', 'var(--good)'], redo: ['heart', 'var(--s2)'], during: ['mug', 'var(--s1)'], after: ['sparkle', 'var(--s3)'], night: ['moon', 'var(--s1)'], sunday: ['bow', 'var(--s2)'], mock: ['star', 'var(--accent)'], month: ['flower', 'var(--good)'] };
   const card = ([k, t, sub, g, steps]) => { const num = g === 'day' ? ++n : 0; const [ic, col] = RT_LOOK[k] || ['heart', 'var(--accent)']; return `<details class="card flat rt ${k === focus ? 'now' : ''}" id="rt-${k}" ${open[k] ? 'open' : ''} data-k="${k}" style="--rc:${col}"><summary><span class="rt-ic">${CUTE[ic]}${num ? `<em>${num}</em>` : ''}</span><span class="rt-t"><b>${t}</b><span class="rt-sub">${sub}${k === focus ? ' <span class="rt-now">now</span>' : ''}</span></span><span class="rt-c" aria-hidden="true">▾</span></summary>
       <ol class="rt-steps">${steps.map(([txt, lbl, act, v], si) => `<li id="rt-${k}-${si}"><span>${txt}</span>${lbl ? `<button class="rt-go" data-act="${act}" data-v="${v}" data-t="${v}" data-m="${v}" data-rk="${k}" data-ri="${si}">${lbl} →</button>` : ''}</li>`).join('')}</ol></details>`; };
-  return header('', 'My routine', '', '') +
+  return header('', 'My routine', '', `<button class="btn soft sm" data-act="tdThisWeek">${ICON.plus}From Todoist</button>`) +
     `<div class="routine"><span class="lab">Every day, in order</span>${ROUTINE.filter(r => r[3] === 'day').map(card).join('')}<span class="lab" style="margin-top:10px">Only sometimes</span>${ROUTINE.filter(r => r[3] === 'some').map(card).join('')}</div>`;
 }
 
@@ -3517,6 +3517,7 @@ function importSheet() {
       <textarea class="in" id="imp-text" rows="7" placeholder="Goal: 12&#10;Mon 8-5 Placement&#10;Tue S3 maths content review 60m&#10;Wed 6-8pm S2 timed essay&#10;Sat Japan holiday&#10;S1 Des chp 3">${esc(IMP.pasteText || '')}</textarea>
       <div class="row"><button class="btn soft" data-act="impPaste">Preview week</button></div>`;
   }
+  if (!IMP.week) body += `<div class="row small" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;margin-top:4px"><span class="muted">Just want tasks from Todoist?</span><button class="btn soft sm" data-act="tdWeek" data-ws="${IMP.mode === 'doc' ? scafWeek(T) : (IMP.pasteWs || mondayOf(T))}">${ICON.plus}From Todoist</button></div>`;
   if (IMP.status) body += `<p class="small ${IMP.statusBad ? 'over' : 'muted'}">${esc(IMP.status)}</p>`;
   if (IMP.week) body += importPreview();
   openSheet(head + tabs + body, { wide: true });
