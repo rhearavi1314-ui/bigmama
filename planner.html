@@ -1507,6 +1507,11 @@ function wtypeRow(sec, ty, rows) {
   return null;
 }
 /* minutes of time blocks this week for a section + type */
+/* blocked time for a type that hasn't happened yet: later today and the rest of the week */
+function wtypeBlkAhead(ws, sec, ty) { const T = today(), n = new Date(), nm = n.getHours() * 60 + n.getMinutes(); let m = 0;
+  for (let i = 0; i < 7; i++) { const d = addDays(ws, i); if (d < T) continue;
+    for (const b of blocksOn(d)) if (!b.taskId && b.sec === sec && b.mtype && b.mtype.toLowerCase() === ty.toLowerCase()) m += Math.max(0, toMin(b.e) - Math.max(toMin(b.s), d === T ? nm : 0)); }
+  return m; }
 function wtypeBlk(ws, sec, ty) { let m = 0; for (let i = 0; i < 7; i++) for (const b of blocksOn(addDays(ws, i))) if (!b.taskId && b.sec === sec && b.mtype && b.mtype.toLowerCase() === ty.toLowerCase()) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; }
 /* ===== this week's list: tasks for the week, by section then task type. Time blocks hold the hours; you pick from here. ===== */
 function weekListTasks(ws) {
@@ -2186,7 +2191,7 @@ function dayAims(D) {
     else dayLine = `<div class="aline"><span class="alab"><i class="ai">${AICON.sun}</i>${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? 'rest from this one today' : pl + 15 >= tg ? '✓ all planned!' : fmtMin(tg - pl) + ' left to plan'}</span>` + aimWhy(k, tg);
     const tyOf = r => (WTYPES[k] || []).find(ty => wtypeRow(k, ty, mix.rows) === r);
     const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 }, ty = tyOf(r), cal = ty ? wtypeBlk(ws, k, ty) : (x.plan || 0);
-      return `<li><span class="atn"><i class="adot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z"/></svg></i>${esc(ty || r.name)}</span><span class="muted">${fmtMin(r.min)}</span><span class="${cal >= r.min ? 'good-t' : cal ? '' : 'muted'}">${fmtMin(cal)}</span><span class="${cal >= r.min ? 'good-t' : 'aleft'}">${cal >= r.min ? '–' : fmtMin(r.min - cal)}</span><span class="${x.done >= r.min ? 'good-t' : ''}">${x.done >= r.min ? '✓ ' : ''}${fmtMin(x.done)}</span><span class="${x.done >= r.min ? 'good-t' : 'aleft'}">${x.done >= r.min ? '–' : fmtMin(r.min - x.done)}</span></li>`; }).join('');
+      return `<li><span class="atn"><i class="adot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z"/></svg></i>${esc(ty || r.name)}</span><span class="muted">${fmtMin(r.min)}</span><span class="${cal >= r.min ? 'good-t' : cal ? '' : 'muted'}">${fmtMin(cal)}</span>${(() => { const tp = Math.max(0, r.min - x.done - (ty ? wtypeBlkAhead(ws, k, ty) : 0)); return `<span class="${tp ? 'aleft' : 'good-t'}" title="still to do, minus what's blocked from now on">${tp ? fmtMin(tp) : '–'}</span>`; })()}<span class="${x.done >= r.min ? 'good-t' : ''}">${x.done >= r.min ? '✓ ' : ''}${fmtMin(x.done)}</span><span class="${x.done >= r.min ? 'good-t' : 'aleft'}">${x.done >= r.min ? '–' : fmtMin(r.min - x.done)}</span></li>`; }).join('');
     const wcal = (() => { let m = 0; for (let j = 0; j < 7; j++) for (const b of blocksOn(addDays(ws, j))) if (!b.taskId && b.sec === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; })();
     const wt = weekListTasks(ws).filter(t => (wtSec(t, mix.rows)) === k), wd = wt.filter(t => t.done).length, wpc = wt.length ? Math.round(wd / wt.length * 100) : null;
     return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${AICON[k]}</span><span class="atitle"><b>${k}</b></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
@@ -2194,7 +2199,7 @@ function dayAims(D) {
       <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · planned / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
       ${wpc != null ? `<div class="aline"><span class="alab"><i class="ai">${CUTE.heart}</i>Week's list · tasks done</span><span class="anum">${wd}<small> / ${wt.length}</small> <b class="${pctCls(wpc)}">${wpc}%</b></span></div>${bar(wd, wt.length)}` : ''}
-      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Goal</span><span>Planned</span><span title="goal minus planned">To plan</span><span>Done</span><span title="goal minus done">To do</span></li>${types}</ul>` : ''}</div>`;
+      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Goal</span><span>Planned</span><span title="to do, minus what's already blocked from now on">To plan</span><span>Done</span><span title="goal minus done">To do</span></li>${types}</ul>` : ''}</div>`;
   };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 class="aimh"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
