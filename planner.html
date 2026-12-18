@@ -183,7 +183,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .aims{gap:12px}.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .atile{background:color-mix(in srgb,var(--sc) 10%,var(--surface));border:1.5px solid color-mix(in srgb,var(--sc) 35%,transparent);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 0 color-mix(in srgb,var(--sc) 25%,transparent)}
 .ahead{display:flex;align-items:center;gap:10px;margin-bottom:4px}.aico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--sc);background:color-mix(in srgb,var(--sc) 20%,var(--surface))}.aico svg{width:22px;height:22px}.ai{display:inline-flex;width:16px;height:16px;margin-right:6px;vertical-align:-3px;color:var(--sc,var(--accent))}.ai svg{width:100%;height:100%}.ai.big{width:22px;height:22px;margin:0;color:var(--accent)}.afollow .ai{width:18px;height:18px;margin:0}
-.atitle{display:flex;flex-direction:column;flex:1;line-height:1.15}.atitle b{font-size:17px;font-weight:700;color:var(--sc)}.atitle small{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--sc);opacity:.8}
+.atitle{display:flex;flex-direction:column;flex:1;line-height:1.15}.atitle b{font-family:var(--f-display);font-size:20px;font-weight:600;color:var(--sc)}.aimh{font-family:var(--f-display);font-size:23px;font-weight:600;margin:0;display:flex;align-items:center;gap:8px;letter-spacing:.005em}.atitle small{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--sc);opacity:.8}
 .astart{background:var(--sc);color:#fff;border:0;border-radius:99px;padding:6px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 2px 6px color-mix(in srgb,var(--sc) 40%,transparent)}.astart:hover{filter:brightness(1.07)}
 .aline{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}.alab{font-size:14px;font-weight:500;color:var(--ink)}.anum{font-size:18px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink)}.anum small{font-size:14px;font-weight:500;color:var(--muted)}
 .abar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--sc) 18%,var(--surface));overflow:hidden}.abar i{display:block;height:100%;border-radius:99px;background:var(--sc)}
@@ -1422,7 +1422,7 @@ function vTasks() {
   else if (f === 'later') {
     const ws = mondayOf(T), { g, order } = weekGroups(ws, list), secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
     const row = t => `<li class="wlt"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Mark done"></button><span></span><button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) + ' · ' : ''}${t.date ? fmtShort(t.date) : t.due ? 'due ' + fmtShort(t.due) : 'no date'} <button class="btn soft sm" data-act="toWeek" data-id="${t.id}">${twl}</button></span></li>`;
-    body = `<p class="small muted" style="margin:0 0 8px">Everything not on this week's list: later dates and no date. Tap <b>${twl}</b> on what you'll do${tw !== mondayOf(T) ? ' next week' : ' this week'}.</p>` + (secs.map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>${order(sec).map(ty => `<div class="wlh"><b>${esc(ty)}</b><span>${g[sec][ty].length}</span></div><ul class="wll">${g[sec][ty].slice().sort((a, b) => (a.date || a.due || '9').localeCompare(b.date || b.due || '9')).map(row).join('')}</ul>`).join('')}</div>`).join('') || '<p class="empty">Nothing waiting. Add tasks above.</p>');
+    body = `<p class="small muted" style="margin:0 0 8px">Everything not on this week's list: later dates and no date. Tap <b>${twl}</b> on what you'll do${tw !== mondayOf(T) ? ' next week' : ' this week'}.</p>` + (secs.map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b></div>${order(sec).map(ty => `<div class="wlh"><b>${esc(ty)}</b><span>${g[sec][ty].length}</span></div><ul class="wll">${g[sec][ty].slice().sort((a, b) => (a.date || a.due || '9').localeCompare(b.date || b.due || '9')).map(row).join('')}</ul>`).join('')}</div>`).join('') || '<p class="empty">Nothing waiting. Add tasks above.</p>');
   }
   else if (f === 'sched') {
     const SO = { S1: 0, S2: 1, S3: 2, All: 3 }, so = t => SO[secOf(t)] ?? 4;
@@ -1466,6 +1466,10 @@ function wtypeOf(t, sec) {
   sec = sec || secOf(t); const L = WTYPES[sec]; if (!L) return '';
   if (t.wty && L.includes(t.wty)) return t.wty;
   const c = (catOf(t.cat) || {}).name || '', h = (t.title + ' ' + (t.ctx || '') + ' ' + c).toLowerCase(), has = x => L.includes(x) ? x : '';
+  /* a list you picked that names a type wins over guessing from the words */
+  { const cn = c.toLowerCase(), byList = /mock|check-?in/.test(cn) ? has('Check-ins / mocks') : /drill/.test(cn) ? has('Drills') : /strateg/.test(cn) ? has('Strategy course') : /essay/.test(cn) && !/plan/.test(cn) ? has('Essays') : /plan/.test(cn) && !/^planning\b/.test(cn) ? has('Essay plans') : /analys/.test(cn) ? (has('Analysis') || has('Practice Qs & analysis')) : /question/.test(cn) ? has('Practice Qs & analysis') : /content/.test(cn) ? has('Science concept review') : '';
+    if (byList) return byList; }
+  const ht = (t.title + ' ' + c).toLowerCase();
   if (/strateg|course|module|lesson/.test(h)) return has('Strategy course');
   if (/hard skill/.test(h)) return has('Hard skills');
   if (/redo|incorrect|wrong q|past (q|incorrect)|retr(y|ies)|re-?attempt/.test(h)) return has('Past incorrect Q review');
@@ -1474,7 +1478,7 @@ function wtypeOf(t, sec) {
   if (sec === 'S3' && /quiz/.test(h)) return 'Science concept review';
   if (/check-?in|mock|practice test|prep test|evaluation/.test(h)) return has('Check-ins / mocks') || has('Practice Qs & analysis');
   if (/drill/.test(h)) return has('Drills');
-  if (sec === 'S2') { if (/analy|reflect|log /.test(h)) return 'Analysis'; if (/plan/.test(h)) return 'Essay plans'; if (/essay|task a|task b|write/.test(h)) return 'Essays'; return ''; }
+  if (sec === 'S2') { if (/analy|reflect|log /.test(h)) return 'Analysis'; if (/plan/.test(ht.replace(/game ?plan/g, ''))) return 'Essay plans'; if (/essay|task a|task b|write/.test(h)) return 'Essays'; return ''; }
   if (sec === 'S3' && /math/.test(h)) return /concept|content|video|notes|learn|review/.test(h) && !/practice|worksheet|skill/.test(h) ? 'Maths concept review' : 'Maths skill practice';
   if (/\bqs?\b|question|\bdes\b|acer|passage|set\b|analy|practice/.test(h)) return has('Practice Qs & analysis');
   if (sec === 'S3' && /content|concept|syllabus|notes|bio|chem|phys|\bch\b|chapter|literacy|review/.test(h)) return 'Science concept review';
@@ -1502,7 +1506,7 @@ function weekListTasks(ws) {
     return (d >= ws && d <= we) || (cur && d < ws);
   });
 }
-const WL_SEC = { S1: 'Humanities', S2: 'Writing', S3: 'Sciences', Other: 'Other' };
+const WL_SEC = { S1: 'S1', S2: 'S2', S3: 'S3', Other: 'Other' };
 const wtSec = (t, rows) => { const s0 = secOf(t); if (/^S[123]$/.test(s0)) return s0; const r = rows && rows.length ? mixRowOf(t, rows) : null; return (r && r.sec) || 'Other'; };
 function weekGroups(ws, tasks) {
   const mx = mixFor(ws), rows = mx ? mx.rows : [], g = {};
@@ -1538,7 +1542,7 @@ function weekListCard(ws, D) {
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
     const k = sec + '|' + ty, isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : hit;
     return `<button class="wlh ${hit ? 'now' : ''} ${isOpen ? 'open' : ''}" data-act="wlTy" data-k="${esc(k)}" aria-expanded="${isOpen}"><span class="wlhn"><span class="chev">${isOpen ? '▾' : '▸'}</span><b>${esc(ty)}</b>${open ? `<span class="wlcnt">${open}</span>` : `<span class="wlall"><i>${CUTE.sparkle}</i>all done</span>`}${hit ? '<span class="wlnowtag">now</span>' : ''}</span><span>${r && r.min ? `<span title="time blocked in your calendar for this type this week / its goal">${fmtMin(bm)} planned / ${fmtMin(r.min)} goal</span>` : bm ? `${fmtMin(bm)} planned` : ''}</span></button>`; };
-  const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
+  const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b></div>
     ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); const k = sec + '|' + ty, nbh = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase()), isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : nbh; if (!isOpen) return typeHead(sec, ty); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
   const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><h3 data-ic="1" style="--hc:var(--s2)"><i class="hico">${CUTE.cloud}</i>This week's list</h3><span class="chev">${fold ? '▸' : '▾'}</span></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
   if (fold) return `<section class="card flat wlcard folded" id="card-week">${head}</section>`;
@@ -1630,7 +1634,7 @@ function trayWeekList(D, ts) {
   const ws = mondayOf(D), { g, order } = weekGroups(ws, ts), nb = nowBlock(D), secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
   if (nb && secs.includes(nb.sec)) secs.sort((a, b) => (b === nb.sec) - (a === nb.sec));
   const row = t => `<div class="twr" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Mark done"></button><span class="wlp p${t.pri || 0}" title="Priority: ${WL_PRI[t.pri || 0][0]}">${WL_PRI[t.pri || 0][1]}</span><button class="twn ${UI.pick === t.id ? 'picked' : ''}" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) : ''}</span></div>`;
-  return `<div class="twl">${secs.map(sec => `<div class="wls${nb && nb.sec === sec ? ' nowsec' : ''}" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}${nb && nb.sec === sec ? '<span class="twnow">now</span>' : ''}</div>
+  return `<div class="twl">${secs.map(sec => `<div class="wls${nb && nb.sec === sec ? ' nowsec' : ''}" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${nb && nb.sec === sec ? '<span class="twnow">now</span>' : ''}</div>
     ${order(sec).map(ty => { const hit = nb && nb.sec === sec && nb.mtype && nb.mtype.toLowerCase() === ty.toLowerCase(); return `<div class="twty${hit ? ' now' : ''}">${esc(ty)}</div>${g[sec][ty].slice().sort((a, b) => (b.pri || 0) - (a.pri || 0) || ((a.wlo ?? 1e9) - (b.wlo ?? 1e9)) || a.title.localeCompare(b.title)).map(row).join('')}`; }).join('')}</div>`).join('')}</div>`;
 }
 /* the month on Daily view: each day's planned hours per section, plus fixed things and due dates. Tap a day to open it. */
@@ -2170,14 +2174,14 @@ function dayAims(D) {
       return `<li><span class="atn"><i class="adot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z"/></svg></i>${esc(ty || r.name)}</span><span class="${cal >= r.min ? 'good-t' : cal ? '' : 'muted'}">${fmtMin(cal)}</span><span class="${x.done >= r.min ? 'good-t' : ''}">${x.done >= r.min ? '✓ ' : ''}${fmtMin(x.done)}</span><span class="muted">${fmtMin(r.min)}</span></li>`; }).join('');
     const wcal = (() => { let m = 0; for (let j = 0; j < 7; j++) for (const b of blocksOn(addDays(ws, j))) if (!b.taskId && b.sec === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; })();
     const wt = weekListTasks(ws).filter(t => (wtSec(t, mix.rows)) === k), wd = wt.filter(t => t.done).length, wpc = wt.length ? Math.round(wd / wt.length * 100) : null;
-    return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${AICON[k]}</span><span class="atitle"><b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b><small>${k}</small></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
+    return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${AICON[k]}</span><span class="atitle"><b>${k}</b></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
       ${dayLine}
       <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · planned / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
       ${wpc != null ? `<div class="aline"><span class="alab"><i class="ai">${CUTE.heart}</i>Week's list · tasks done</span><span class="anum">${wd}<small> / ${wt.length}</small> <b class="${pctCls(wpc)}">${wpc}%</b></span></div>${bar(wd, wt.length)}` : ''}
       ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Planned</span><span>Done</span><span>Goal</span></li>${types}</ul>` : ''}</div>`;
   };
-  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px;margin:0;display:flex;align-items:center;gap:8px"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
+  return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 class="aimh"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
     ${followBox(ws, D >= mondayOf(today()) ? 'this week' : 'that week')}</div>`;
 }
@@ -3906,7 +3910,7 @@ function taskSheet(id) {
     ${t.auto === 'scaffold' || /^weekly scaffold$/i.test(t.title) ? `<button class="btn soft sm" style="align-self:flex-start" data-act="scaffoldGo">Open the Scaffold checklist</button>` : ''}
     ${(() => { const b = bigOf(t); return b ? `<div class="row small" style="gap:6px;background:var(--sunk);border-radius:12px;padding:8px 12px"><span class="muted">Part of</span><button class="link" data-act="edit" data-id="${b.p.id}" style="text-align:left">${esc(b.p.title)}</button><span class="muted">· ${b.n}/${b.of} steps done</span></div>` : ''; })()}
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
-    <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1 · Humanities', S2: 'S2 · Writing', S3: 'S3 · Sciences' }, t.sec)}</select></div>
+    <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1', S2: 'S2', S3: 'S3' }, t.sec)}</select></div>
     <div class="field"><span class="lab">Type</span>${kindSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}<span class="small muted">Sets what it counts towards in your hours, and its list.</span></div>
     <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>${t.done && isGamsat(t) ? `<div class="field"><span class="lab">How long it really took (min)</span><input type="number" min="0" step="5" class="in" value="${t.actual || ''}" placeholder="blank = use the planned time" data-ch="tf" data-f="actual" data-id="${id}"></div>` : ''}
     </div>
@@ -3938,7 +3942,7 @@ function blkKind(b) { if (b.off) return 'off'; if (/^S[123]$/.test(b.sec || ''))
 function blkTypeOpts(k, cur) { return `<option value="">Any type</option>${(WTYPES[k] || []).map(ty => `<option ${String(cur || '').toLowerCase() === ty.toLowerCase() ? 'selected' : ''}>${esc(ty)}</option>`).join('')}`; }
 function blkKindField(b) {
   const v = blkKind(b), k = v.includes('|') ? v.split('|')[0] : v, o = (val, l) => `<option value="${val}" ${k === val ? 'selected' : ''}>${esc(l)}</option>`, isS = /^S[123]$/.test(k);
-  return `<div class="field"><span class="lab">Section</span><select class="in" id="bk-sec" data-ch="bkSec">${['S1', 'S2', 'S3'].map(x => o(x, `${x} · ${WL_SEC[x]}`)).join('')}${o('gen', 'General study (any section)')}${o('plan', 'Planning (reviews, Scaffold)')}${o('off', 'Unavailable')}</select></div><div class="field" id="bk-mtw" ${isS ? '' : 'hidden'}><span class="lab">Task type</span><select class="in" id="bk-mt">${isS ? blkTypeOpts(k, b.mtype) : ''}</select></div>`;
+  return `<div class="field"><span class="lab">Section</span><select class="in" id="bk-sec" data-ch="bkSec">${['S1', 'S2', 'S3'].map(x => o(x, x)).join('')}${o('gen', 'General study (any section)')}${o('plan', 'Planning (reviews, Scaffold)')}${o('off', 'Unavailable')}</select></div><div class="field" id="bk-mtw" ${isS ? '' : 'hidden'}><span class="lab">Task type</span><select class="in" id="bk-mt">${isS ? blkTypeOpts(k, b.mtype) : ''}</select></div>`;
 }
 function blockSheet(date, id, rec, at) {
   const isNew = !id;
