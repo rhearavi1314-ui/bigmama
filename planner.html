@@ -547,6 +547,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .wltyp{font:inherit;font-size:12px;padding:2px 6px;border-radius:8px;border:1.5px dashed color-mix(in srgb,var(--sc,var(--accent)) 50%,transparent);background:var(--surface);color:var(--ink);max-width:150px}
 .wlt[data-wl]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .wlsel{touch-action:none}.wlsall{display:block;align-self:flex-start;margin:2px auto 4px 8px;text-align:left;font-size:12px}.wlh .wlsall{display:inline;margin:0}
+.wlsub{padding-left:26px!important}.wlgrp .wlgt{border:0;background:none;color:var(--muted);width:16px;padding:0;cursor:pointer;font-size:11px}.wlgrp .wln b{font-weight:700}.wlgrp .wlcnt{font-size:10px}
 .wlof{color:var(--muted);font-weight:500;font-size:.85em}
 .wlpg.over{background:color-mix(in srgb,var(--pc) 14%,transparent);border-radius:0 10px 10px 0}.wlghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;background:var(--surface);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 8px}
 .wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -1544,8 +1545,10 @@ const WL_PRI = { 3: ['High', 'H'], 2: ['Medium', 'M'], 1: ['Low', 'L'], 0: ['No 
 function tyPick(t, cls = 'in') { const sec = secOf(t), cur = wtypeOf(t), ks = WTYPES[sec] ? [sec] : ['S1', 'S2', 'S3'];
   return `<select class="${cls}" data-ch="wlTyPick" data-id="${t.id}" aria-label="Task type"><option value="" ${!cur && t.mtype !== '-' ? 'selected' : ''}>${PICK_TY}…</option>${ks.map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}" ${cur === ty && sec === k ? 'selected' : ''}>${esc(ty)}</option>`).join('')}</optgroup>`).join('')}<option value="-" ${t.mtype === '-' ? 'selected' : ''}>Don't count in my hours</option></select>`; }
 const selAllBtn = (act, ts, sel) => { const all = ts.every(t => sel.includes(t.id)); return `<button class="link small wlsall" data-act="${act}" data-ids="${ts.map(t => t.id).join(',')}">${all ? 'Unselect all' : `Select all ${ts.length}`}</button>`; };
-const wlParent = t => { const p = S.tasks.list.find(x => x.id === t.of); return p ? p.title : ''; };
-const wlRow = (t, pick) => `<li class="wlt ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${t.done ? '' : `${UI.wlSel ? '' : 'draggable="true" '}data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${t.of && wlParent(t) ? `<small class="wlof">${esc(wlParent(t))} ›</small> ` : ''}${esc(t.title)}</button>${pick && !t.done ? tyPick(t, 'wltyp') : ''}<span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>`;
+const wlParent = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); if (p) return p.title; let c = t.par; if (c == null) { const x = t.ctx || ''; c = / · | › /.test(x) ? (x.includes(' · ') ? x.split(' · ').pop() : x) : /\s/.test(x.trim()) ? x : ''; } /* a lone word is a Todoist label (Physics), not a parent task */
+  return (c || '').split(' › ').pop().trim(); };
+const wlParKey = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); return p ? 'o' + p.id : wlParent(t) ? 'c' + normTask(wlParent(t)) : ''; };
+const wlRow = (t, pick, sub) => `<li class="wlt ${sub ? 'wlsub' : ''} ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${sub && sub.hide ? 'hidden' : ''} ${t.done ? '' : `${UI.wlSel ? '' : 'draggable="true" '}data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${!sub && wlParent(t) ? `<small class="wlof">${esc(wlParent(t))} ›</small> ` : ''}${esc(t.title)}</button>${pick && !t.done ? tyPick(t, 'wltyp') : ''}<span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>`;
 /* the block happening now (or next) today, if it's a section block */
 function nowBlock(D) {
   if (D !== today()) return null; const n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
@@ -1554,11 +1557,19 @@ function nowBlock(D) {
 }
 /* inside a task type: High / Medium / Low sections, each in your own order (drag to reorder or to move between sections) */
 const wlSort = a => a.slice().sort((x, y) => ((x.wlo ?? 1e9) - (y.wlo ?? 1e9)) || x.title.localeCompare(y.title));
+function wlFold(ts, p) {
+  const by = {}; for (const t of ts) { const k = wlParKey(t); if (k) (by[k] = by[k] || []).push(t); }
+  const seen = new Set(); let h = '';
+  for (const t of ts) { const k = wlParKey(t), kids = k && by[k]; if (!kids || kids.length < 2) { h += wlRow(t); continue; } if (seen.has(k)) continue; seen.add(k);
+    const gk = k, open = !!(UI.wlGrp && UI.wlGrp[gk]), ids = kids.map(x => x.id).join(','), est = kids.reduce((m, x) => m + (taskEst(x) || 0), 0);
+    h += `<li class="wlt wlgrp ${open ? 'open' : ''}" ${UI.wlSel ? '' : 'draggable="true" '}data-wl="${kids[0].id}" data-wlg="${ids}"><button class="wlgt" data-act="wlGrp" data-k="${esc(gk)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} sub-tasks">${open ? '▾' : '▸'}</button>${UI.wlSel ? selAllBtn('wlSelAll', kids, UI.wlSel).replace('link small wlsall', 'wlp wlsel wlgsel').replace(/>[^<]*<\/button>$/, `>${kids.every(x => UI.wlSel.includes(x.id)) ? '✓' : ''}</button>`) : `<button class="wlp p${p}" data-act="wlGrpPri" data-ids="${ids}" title="Priority for all ${kids.length}: ${WL_PRI[p][0]}. Tap to change">${WL_PRI[p][1]}</button>`}<button class="wln" data-act="wlGrp" data-k="${esc(gk)}"><b>${esc(wlParent(t))}</b> <span class="wlcnt">${kids.length}</span></button><span class="wlm">${est ? fmtMin(est) : ''}</span></li>${kids.map(x => wlRow(x, false, { hide: !open })).join('')}`; }
+  return h;
+}
 function wlPriGroups(od, sec, ty) {
   if (!od.length && (ty === PICK_TY || !WTYPES[sec])) return '';
   if (ty === PICK_TY) return `<ul class="wll">${wlSort(od).map(t => wlRow(t, true)).join('')}</ul>`;
   return [3, 2, 1, 0].map(p => { const ts = od.filter(t => (t.pri || 0) === p); if (!ts.length && p === 0) return '';
-    return `<div class="wlpg p${p}"><span class="wlpl">${WL_PRI[p][0]}${ts.length ? '' : ' · drag here'}</span><ul class="wll" data-wlsec="${sec}" data-wlty="${esc(ty)}" data-wlpri="${p}">${wlSort(ts).map(t => wlRow(t, ty === PICK_TY)).join('')}</ul></div>`; }).join('');
+    return `<div class="wlpg p${p}"><span class="wlpl">${WL_PRI[p][0]}${ts.length ? '' : ' · drag here'}</span><ul class="wll" data-wlsec="${sec}" data-wlty="${esc(ty)}" data-wlpri="${p}">${wlFold(wlSort(ts), p)}</ul></div>`; }).join('');
 }
 function weekListCard(ws, D) {
   const all = weekListTasks(ws), { g, order, rows } = weekGroups(ws, all), mx = mixFor(ws), TL = mx ? mixTally(ws, mx).out : null;
@@ -1572,7 +1583,7 @@ function weekListCard(ws, D) {
     const k = sec + '|' + ty, isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : hit;
     return `<button class="wlh ${hit ? 'now' : ''} ${isOpen ? 'open' : ''}" data-act="wlTy" data-k="${esc(k)}" aria-expanded="${isOpen}"><span class="wlhn"><span class="chev">${isOpen ? '▾' : '▸'}</span><b>${esc(ty)}</b>${open ? `<span class="wlcnt">${open}</span>` : ts.length ? `<span class="wlall"><i>${CUTE.sparkle}</i>all done</span>` : ''}${hit ? '<span class="wlnowtag">now</span>' : ''}</span><span>${r && r.min ? `<span title="time blocked in your calendar for this type this week / its goal">${fmtMin(bm)} planned / ${fmtMin(r.min)} goal</span>` : bm ? `${fmtMin(bm)} planned` : ''}</span></button>`; };
   const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b></div>
-    ${tys(sec).map(ty => { const ts = (g[sec] || {})[ty] || [], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); const k = sec + '|' + ty, nbh = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase()), isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : nbh; if (!isOpen) return typeHead(sec, ty); return `${typeHead(sec, ty)}${UI.wlSel && od.length ? selAllBtn('wlSelAll', od, UI.wlSel) : ''}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
+    ${tys(sec).map(ty => { const ts = (g[sec] || {})[ty] || [], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); const k = sec + '|' + ty, nbh = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase()), isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : nbh; if (!isOpen) return typeHead(sec, ty); return `${typeHead(sec, ty)}${UI.wlSel && od.length ? selAllBtn('wlSelAll', od, UI.wlSel) : ''}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(t => wlRow(t)).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
   const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><h3 data-ic="1" style="--hc:var(--s2)"><i class="hico">${CUTE.cloud}</i>This week's list</h3><span class="chev">${fold ? '▸' : '▾'}</span></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `${left ? `<button class="btn soft sm ${UI.wlSel ? 'on' : ''}" data-act="wlSelMode">${UI.wlSel ? 'Done selecting' : 'Select'}</button>` : ''}<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
   if (fold) return `<section class="card flat wlcard folded" id="card-week">${head}</section>`;
   const dnN = all.filter(t => t.done).length, pc = all.length ? Math.round(dnN / all.length * 100) : 0;
@@ -1588,7 +1599,7 @@ function blkPickList(b, date) {
   const ws = mondayOf(date), { g } = weekGroups(ws, weekListTasks(ws).filter(t => !t.done)), mine = g[b.sec] || {};
   const tys = Object.keys(mine).filter(ty => !b.mtype || ty.toLowerCase() === b.mtype.toLowerCase());
   const ts = tys.flatMap(ty => mine[ty]).sort((a, b) => (b.pri || 0) - (a.pri || 0) || ((a.wlo ?? 1e9) - (b.wlo ?? 1e9)));
-  return `<div class="field" style="gap:4px"><span class="lab">Pick from this week's list · ${b.sec}${b.mtype ? ' ' + esc(b.mtype) : ''}</span>${ts.length ? `<ul class="wll">${ts.map(wlRow).join('')}</ul>` : `<span class="small muted">Nothing left for this on this week's list.</span>`}${date === today() ? `<button class="btn soft sm" style="align-self:flex-start" data-act="focusSec" data-sec="${b.sec}">▶ Start ${b.sec} stopwatch</button>` : ''}</div>`;
+  return `<div class="field" style="gap:4px"><span class="lab">Pick from this week's list · ${b.sec}${b.mtype ? ' ' + esc(b.mtype) : ''}</span>${ts.length ? `<ul class="wll">${ts.map(t => wlRow(t)).join('')}</ul>` : `<span class="small muted">Nothing left for this on this week's list.</span>`}${date === today() ? `<button class="btn soft sm" style="align-self:flex-start" data-act="focusSec" data-sec="${b.sec}">▶ Start ${b.sec} stopwatch</button>` : ''}</div>`;
 }
 function weekAimsCard(ws) {
   const t = dayGoalsTable(ws); if (!t) return '';
@@ -3378,7 +3389,7 @@ function tdPicksToItems() {
     let root = x; while (root.parentId && TDP.byId.get(String(root.parentId))) root = TDP.byId.get(String(root.parentId));
     const sn = (TDP.secName.get(String(x.sectionId || root.sectionId)) || '').toLowerCase(), lc = cats().find(c => c.id !== 'gamsat' && (c.name.toLowerCase().replace(/s$/, '') === sn.replace(/s$/, '') || (c.id === 'planning' && /planning/.test(sn))));
     const ctx = [sj && (!lc || sj.toLowerCase() !== lc.name.toLowerCase()) ? sj : '', path.join(' › ')].filter(Boolean).join(' · ');
-    return { tdId: id, tdAt: d, date: inWeek ? d : null, sec, cat: lc ? lc.id : '', title: x.content, ctx,
+    return { tdId: id, tdAt: d, date: inWeek ? d : null, sec, cat: lc ? lc.id : '', title: x.content, ctx, par: path.join(' › '),
       est: tdMins(x.duration) || steps.reduce((m, c) => m + tdMins(c.duration), 0), steps: steps.map(c => ({ t: c.content, tdId: String(c.id), est: tdMins(c.duration) })) };
   };
   for (const id of TDP.picked) {
@@ -3423,7 +3434,7 @@ function tdSyncRows() {
   const dates = Array.from({ length: 7 }, (_, i) => addDays(IMP.week.start, i)), old = new Map(IMP.rows.filter(r => r.td).map(r => [r.td, r]));
   IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist');
   for (const it of tdPicksToItems()) { const o = old.get(it.tdId);
-    IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, ctx: it.ctx, sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
+    IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, ctx: it.ctx, par: it.par || '', sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
   /* a Game Plan row that's also ticked from Todoist: untick the doc copy so it isn't added twice */
   const tdN = new Set(IMP.rows.filter(r => r.group === 'From Todoist').map(r => normTask(r.title)));
   for (const r of IMP.rows) { if (r.group === 'From Todoist' || r.kind !== 'task') continue;
@@ -3432,7 +3443,7 @@ function tdSyncRows() {
 
 function tdSoloAdd() {
   const items = tdPicksToItems(); let n = 0;
-  let linkedN = 0; for (const it of items) { const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(it.title)); if (same) { same.td = { id: it.tdId, at: it.tdAt || '', done: false }; linkedN++; continue; } n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
+  let linkedN = 0; for (const it of items) { const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(it.title)); if (same) { same.td = { id: it.tdId, at: it.tdAt || '', done: false }; linkedN++; continue; } n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, par: it.par || '', date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
   touch('tasks'); closeSheet(); toast(`${n} added from Todoist${linkedN ? `, ${linkedN} already in your planner (linked, not copied)` : ''}${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
 }
 const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
@@ -3890,7 +3901,7 @@ function impCreate() {
     else if (r.kind === 'block') { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: r.s, e: r.e, t: r.title, cat: r.cat || '', imp: ws }); keys.add(dayKey(d)); nB++; }
     else {
       const t = newTask({ title: r.title, date: nd ? null : d, cat: r.study ? (r.cat || '') : (gamsatCat() ? gamsatCat().id : ''), sec: r.sec || '', est: r.est || 0, pri: r.pri || 0, imp: ws, due: nd && IMP.due !== false ? addDays(ws, 6) : null });
-      if (r.td) { if (tdLinked(r.td)) continue; const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(r.title)); if (same) { same.td = { id: r.td, at: r.tdAt || '', done: false }; continue; } t.ctx = r.ctx || ''; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
+      if (r.td) { if (tdLinked(r.td)) continue; const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(r.title)); if (same) { same.td = { id: r.td, at: r.tdAt || '', done: false }; continue; } t.ctx = r.ctx || ''; if (r.par) t.par = r.par; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
       S.tasks.list.push(t); nT++;
       if (!nd && P.times[r.id]) { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: P.times[r.id][0], e: P.times[r.id][1], t: r.title, cat: t.cat, imp: ws, taskId: t.id }); keys.add(dayKey(d)); nB++; }
     }
@@ -4302,6 +4313,8 @@ const ACT = {
   moveAllTmr: () => withUndo('Pushed to tomorrow', ['tasks'], () => { const tm = addDays(today(), 1); for (const t of overdue()) t.date = tm; commit('tasks'); }),
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
   tf: el => { UI.taskFilter = el.dataset.f; UI.ltSel = null; UI.wlSel = null; saveUI(); render(); },
+  wlGrp: el => { UI.wlGrp = UI.wlGrp || {}; UI.wlGrp[el.dataset.k] = !UI.wlGrp[el.dataset.k]; render(); },
+  wlGrpPri: el => { const ts = S.tasks.list.filter(t => el.dataset.ids.split(',').includes(t.id)); if (!ts.length) return; const np = ({ 0: 3, 3: 2, 2: 1, 1: 0 })[ts[0].pri || 0]; ts.forEach(t => { t.pri = np; }); commit('tasks'); },
   wlSelAll: el => selAll(el, 'wlSel'), ltSelAll: el => selAll(el, 'ltSel'),
   ltSelMode: () => { UI.ltSel = UI.ltSel ? null : []; render(); },
   ltSelT: el => { const id = el.dataset.id, a = UI.ltSel || (UI.ltSel = []), i = a.indexOf(id); if (i < 0) a.push(id); else a.splice(i, 1); render(); },
@@ -4737,21 +4750,22 @@ let wlDrag = null;
 /* the list a drop lands in: the list itself, or anywhere in its priority group (its "drag here" label too) */
 const wlUlAt = el => el && el.closest && (el.closest('.wll[data-wlpri]') || (el.closest('.wlpg') && el.closest('.wlpg').querySelector('.wll[data-wlpri]')));
 function wlDropAt(ul, target, y, id) {
-  const t = S.tasks.list.find(x => x.id === id); if (!t || !ul) return;
-  const before = target && target.closest && target.closest('.wlt[data-wl]'), ids = [...ul.querySelectorAll('.wlt[data-wl]')].map(x => x.dataset.wl).filter(x => x !== t.id);
-  const inUl = before && ul.contains(before) && before.dataset.wl !== t.id;
-  let at = inUl ? ids.indexOf(before.dataset.wl) : ids.length; if (inUl) { const r = before.getBoundingClientRect(); if (y > r.top + r.height / 2) at++; }
-  ids.splice(at < 0 ? ids.length : at, 0, t.id); t.pri = +ul.dataset.wlpri; { const ty = ul.dataset.wlty, k = ul.dataset.wlsec; if (WTYPES[k] && WTYPES[k].includes(ty) && secOf(t) === k) t.wty = ty; }
+  const mv = String(id).split(','), ms = mv.map(x => S.tasks.list.find(q => q.id === x)).filter(Boolean); if (!ms.length || !ul) return;
+  const before = target && target.closest && target.closest('.wlt[data-wl]'), ids = [...ul.querySelectorAll('.wlt[data-wl]:not(.wlgrp)')].map(x => x.dataset.wl).filter(x => !mv.includes(x));
+  const inUl = before && ul.contains(before) && !mv.includes(before.dataset.wl);
+  let at = inUl ? ids.indexOf(before.dataset.wl) : ids.length;
+  if (inUl) { const r = before.getBoundingClientRect(), below = y > r.top + r.height / 2; if (before.dataset.wlg) { if (below) at = Math.max(...before.dataset.wlg.split(',').map(x => ids.indexOf(x))) + 1; } else if (below) at++; }
+  ids.splice(at < 0 ? ids.length : at, 0, ...ms.map(t => t.id)); for (const t of ms) { t.pri = +ul.dataset.wlpri; const ty = ul.dataset.wlty, k = ul.dataset.wlsec; if (WTYPES[k] && WTYPES[k].includes(ty) && secOf(t) === k) t.wty = ty; }
   ids.forEach((x, i) => { const z = S.tasks.list.find(q => q.id === x); if (z) z.wlo = i; }); commit('tasks');
 }
-document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li) return; wlDrag = li.dataset.wl; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', wlDrag); } catch (x) {} });
+document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li) return; wlDrag = li.dataset.wlg || li.dataset.wl; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', wlDrag); } catch (x) {} });
 document.addEventListener('dragover', e => { if (!wlDrag) return; const ul = wlUlAt(e.target); document.querySelectorAll('.wlpg.over').forEach(x => x.classList.remove('over')); if (ul) { e.preventDefault(); const g = ul.closest('.wlpg'); if (g) g.classList.add('over'); } });
 document.addEventListener('dragend', () => { wlDrag = null; document.querySelectorAll('.wlt.drag').forEach(x => x.classList.remove('drag')); document.querySelectorAll('.wlpg.over').forEach(x => x.classList.remove('over')); });
 document.addEventListener('drop', e => { const ul = wlDrag && wlUlAt(e.target); if (!ul) return; e.preventDefault(); const id = wlDrag; wlDrag = null; wlDropAt(ul, e.target, e.clientY, id); });
 /* phones and tablets: hold a task for a moment, then drag it */
 let wlT = null;
 document.addEventListener('touchstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li || e.target.closest('.chk,.wlp,.wldo,select,input')) return; const p = e.touches[0];
-  wlT = { li, id: li.dataset.wl, x: p.clientX, y: p.clientY, on: false, timer: setTimeout(() => { if (!wlT) return; wlT.on = true; li.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {}
+  wlT = { li, id: li.dataset.wlg || li.dataset.wl, x: p.clientX, y: p.clientY, on: false, timer: setTimeout(() => { if (!wlT) return; wlT.on = true; li.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {}
     const g = li.cloneNode(true); g.className = 'wlt wlghost'; g.style.width = li.offsetWidth + 'px'; g.style.left = (wlT.x - 20) + 'px'; g.style.top = (wlT.y - 18) + 'px'; document.body.appendChild(g); wlT.g = g; }, 280) }; }, { passive: true });
 document.addEventListener('touchmove', e => { if (!wlT) return; const p = e.touches[0];
   if (!wlT.on) { if (Math.abs(p.clientX - wlT.x) > 8 || Math.abs(p.clientY - wlT.y) > 8) { clearTimeout(wlT.timer); wlT = null; } return; }
@@ -4765,7 +4779,7 @@ function selAll(el, key) { const ids = el.dataset.ids.split(','), a = UI[key] ||
   UI[key] = all ? a.filter(x => !ids.includes(x)) : [...a, ...ids.filter(x => !a.includes(x))]; render(); }
 /* select mode: press a tick square and slide over others to select (or unselect) them all in one go */
 let selSw = null;
-document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.wlsel[data-act]'); if (!b) return; const key = b.dataset.act === 'ltSelT' ? 'ltSel' : 'wlSel';
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.wlsel[data-act$="SelT"]'); if (!b) return; const key = b.dataset.act === 'ltSelT' ? 'ltSel' : 'wlSel';
   selSw = { key, act: b.dataset.act, on: !(UI[key] || []).includes(b.dataset.id), start: b, moved: false }; try { b.releasePointerCapture(e.pointerId); } catch (x) {} });
 const selSet = (b, on) => { const a = UI[selSw.key] || (UI[selSw.key] = []), id = b.dataset.id, i = a.indexOf(id); if (on && i < 0) a.push(id); if (!on && i >= 0) a.splice(i, 1); b.classList.toggle('on', on); b.textContent = on ? '✓' : ''; };
 document.addEventListener('pointermove', e => { if (!selSw) return; const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest && el.closest(`.wlsel[data-act="${selSw.act}"]`); if (!b) return;
