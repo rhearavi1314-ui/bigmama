@@ -192,6 +192,7 @@ textarea.in{resize:vertical;min-height:70px;line-height:1.5}
 .agb{border-left:0;background:color-mix(in srgb,var(--agc) 13%,var(--surface));border-radius:16px;padding:4px 12px 4px;box-shadow:inset 4px 0 0 var(--agc)}.agic{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;flex:none;color:var(--agc);background:color-mix(in srgb,var(--agc) 22%,var(--surface))}.agic svg{width:15px;height:15px}.agtop .agpill{font-family:var(--f-body);font-weight:800}.agb .ttitle,.agblk b{font-weight:800}.agdone{align-self:flex-start;border:0;font:inherit;font-size:12.5px;font-weight:800;color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--surface));border-radius:99px;padding:4px 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.agdone i{width:14px;height:14px;display:grid}.agdone i svg{width:100%;height:100%}.agnt{display:inline-flex;align-items:center;gap:6px}.agnt i{width:16px;height:16px;color:var(--s3);display:grid}.agnt i svg{width:100%;height:100%}.agi.now .agb{box-shadow:inset 4px 0 0 var(--agc),0 0 0 2px var(--accent)}
 .agblk{border:0;background:none;font:inherit;text-align:left;width:100%;padding:10px 0;cursor:pointer;color:var(--ink)}.seg.sm{flex:none}.segic{display:inline-flex;width:14px;height:14px;margin-right:5px;vertical-align:-2px}.segic svg{width:100%;height:100%}.seg.sm button{padding:5px 11px;font-size:12.5px;white-space:nowrap;flex:none}
 .anote{font-size:13.5px;font-weight:500;color:var(--ink);opacity:.75}.afollow{display:flex;flex-direction:column;gap:6px;background:var(--sunk);border-radius:14px;padding:10px 14px}.afollow .secpill{font-size:12px;padding:2px 7px}
+.atypes.tbl li{display:grid;grid-template-columns:minmax(0,1fr) 66px 52px 42px;gap:6px;align-items:center}.atypes.tbl li>span:not(.atn){text-align:right;font-variant-numeric:tabular-nums;font-size:13px}.atypes.tbl .ath>span{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}.atypes.tbl .atn{min-width:0;overflow-wrap:anywhere}
 .atypes{list-style:none;margin:0;padding:8px 10px;border-radius:12px;background:color-mix(in oklch,var(--surface) 70%,transparent);display:flex;flex-direction:column;gap:5px}.atypes li{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:500;color:var(--ink)}.atypes small{color:var(--muted);font-weight:400}.adot{display:inline-flex;width:11px;height:11px;margin-right:7px;vertical-align:-1px;color:var(--sc)}.adot svg{width:100%;height:100%}
 .aimgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px}
 .aim{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -1081,7 +1082,7 @@ function applyLook() {
 
 /* ============================== shell ============================== */
 const NAV = [
-  ['Plan', [['routine', 'My routine'], ['today', 'Daily view'], ['plan', 'Week view'], ['tasks', 'All tasks']]],
+  ['Plan', [['routine', 'My routine'], ['today', 'Daily view'], ['tasks', 'All tasks']]],
   ['Study', [['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['gamsat', 'Scaffold']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
@@ -1389,11 +1390,18 @@ function vTasks() {
   };
   groups.sched = all.filter(t => !t.done && !t.skipped && t.date);
   groups.week = weekListTasks(mondayOf(T)).filter(t => !t.done);
-  const labels = { week: "This week's list", sched: 'Scheduled', someday: 'Not scheduled', done: 'Done' };
-  if (!labels[f] && !(f === 'orphans' && groups.orphans.length)) { UI.taskFilter = 'sched'; return vTasks(); }
+  const inWk = new Set(weekListTasks(mondayOf(T)).map(t => t.id));
+  groups.later = all.filter(t => !t.done && !t.skipped && !t.auto && !inWk.has(t.id) && !isLate(t, T));
+  const labels = { week: "This week's list", later: 'Unscheduled' };
+  if (!labels[f] && !(f === 'orphans' && groups.orphans.length)) { UI.taskFilter = 'week'; return vTasks(); }
   let list = groups[f].filter(match); TASKLIST_IDS = list.map(t => t.id);
   let body;
   if (f === 'week') body = weekListCard(mondayOf(T), T);
+  else if (f === 'later') {
+    const ws = mondayOf(T), { g, order } = weekGroups(ws, list), secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
+    const row = t => `<li class="wlt"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Mark done"></button><span></span><button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) + ' · ' : ''}${t.date ? fmtShort(t.date) : t.due ? 'due ' + fmtShort(t.due) : 'no date'} <button class="btn soft sm" data-act="toWeek" data-id="${t.id}">+ This week</button></span></li>`;
+    body = `<p class="small muted" style="margin:0 0 8px">Everything not on this week's list: later dates and no date. In Scaffold, tap <b>+ This week</b> on what you'll do this week.</p>` + (secs.map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>${order(sec).map(ty => `<div class="wlh"><b>${esc(ty)}</b><span>${g[sec][ty].length}</span></div><ul class="wll">${g[sec][ty].slice().sort((a, b) => (a.date || a.due || '9').localeCompare(b.date || b.due || '9')).map(row).join('')}</ul>`).join('')}</div>`).join('') || '<p class="empty">Nothing waiting. Add tasks above.</p>');
+  }
   else if (f === 'sched') {
     const SO = { S1: 0, S2: 1, S3: 2, All: 3 }, so = t => SO[secOf(t)] ?? 4;
     const by = {}; for (const t of sortTasks(list)) { const k = t.date < T ? '0' : t.date; (by[k] = by[k] || []).push(t); }
@@ -1416,7 +1424,7 @@ function vTasks() {
   return header('', 'All tasks', `<span class="tst" style="--tc:var(--s2)"><i>${CUTE.heart}</i><b>${groups.overdue.length}</b> overdue</span><span class="tst" style="--tc:var(--accent)"><i>${CUTE.sun}</i><b>${groups.today.filter(t => !t.done).length}</b> left today</span>${groups.skipped.length ? `<span class="tst" style="--tc:var(--s1)"><i>${CUTE.moon}</i><b>${groups.skipped.filter(t => t.skippedAt >= Date.now() - 7 * 864e5).length}</b> skipped this week</span>` : ''}<span class="tst" style="--tc:var(--s3)"><i>${CUTE.cloud}</i><b>${groups.upcoming.length}</b> upcoming</span>`,
     `<input class="in" style="width:220px" placeholder="Search tasks" value="${esc(UI.taskQ)}" data-inp="taskQ" id="task-q">`) +
     `<div class="chip-row">${Object.keys(labels).concat(groups.orphans.length ? ['orphans'] : []).map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="tf" data-f="${k}">${labels[k] || 'Removed lists'}<span class="n">${groups[k].filter(match).length}</span></button>`).join('')}</div>
-    <div class="chip-row" ${f === 'week' ? 'hidden' : ''}><span class="lab" style="align-self:center">Section</span>${[['', 'All'], ['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3']].map(([k, l]) => `<button class="fchip ${sf === k ? 'on' : ''}" data-act="tsec" data-s="${k}">${/^S[123]$|^All$/.test(k) ? `<span class="dot" style="--h:${SEC_HUE[k]}"></span> ` : ''}${l}</button>`).join('')}</div>
+    <div class="chip-row" hidden><span class="lab" style="align-self:center">Section</span>${[['', 'All'], ['S1', 'S1'], ['S2', 'S2'], ['S3', 'S3']].map(([k, l]) => `<button class="fchip ${sf === k ? 'on' : ''}" data-act="tsec" data-s="${k}">${/^S[123]$|^All$/.test(k) ? `<span class="dot" style="--h:${SEC_HUE[k]}"></span> ` : ''}${l}</button>`).join('')}</div>
     ${(() => { const n = orphans().length; return n ? `<div class="card flat row" style="justify-content:space-between;background:var(--sunk)"><span class="small"><b>${n} unfinished task${n > 1 ? 's' : ''}</b> from lists you removed (${esc((S.core.removedCats || []).join(', ') || 'old lists')}). Move ${n > 1 ? 'them' : 'it'} to Todoist, then clear ${n > 1 ? 'them' : 'it'} here.</span><span class="row"><button class="btn sm" data-act="tf" data-f="orphans">Show</button><button class="btn sm danger" data-act="orphanDel">Delete ${n > 1 ? 'them' : 'it'}</button></span></div>` : ''; })()}
     <section class="card flat"><div class="addrow"><input class="in" id="tasks-add" placeholder="Add a task… &quot;S3 organic chem notes fri !1 45m&quot;" data-enter="addTasks"><button class="btn pri sm" data-act="addTasks">Add</button></div>
     ${f === 'overdue_' && groups.overdue.length ? `<div class="row"><button class="btn sm soft" data-act="moveAll">Move all ${groups.overdue.length} to today</button><button class="btn sm" data-act="moveAllTmr">Push all to tomorrow</button><button class="btn sm" data-act="undateAll">Remove all their dates</button></div>` : ''}
@@ -1465,11 +1473,13 @@ function weekListTasks(ws) {
   return S.tasks.list.filter(t => {
     if (t.skipped || t.auto || !isGamsat(t) || isShell(t)) return false;
     if (t.done) return !!t.doneAt && ymd(new Date(t.doneAt)) >= ws && ymd(new Date(t.doneAt)) <= we;
+    if (t.wk === ws) return true;
     const d = t.date || t.due || t.wk; if (!d) return false;
     return (d >= ws && d <= we) || (cur && d < ws);
   });
 }
 const WL_SEC = { S1: 'Humanities', S2: 'Writing', S3: 'Sciences', Other: 'Other' };
+const wtSec = (t, rows) => { const s0 = secOf(t); if (/^S[123]$/.test(s0)) return s0; const r = rows && rows.length ? mixRowOf(t, rows) : null; return (r && r.sec) || 'Other'; };
 function weekGroups(ws, tasks) {
   const mx = mixFor(ws), rows = mx ? mx.rows : [], g = {};
   for (const t of tasks) { const s0 = secOf(t), r = !/^S[123]$/.test(s0) && rows.length ? mixRowOf(t, rows) : null; const sec = /^S[123]$/.test(s0) ? s0 : (r && r.sec) || 'Other';
@@ -2115,12 +2125,17 @@ function dayAims(D) {
     if (dayClosed(D)) { const cp = calPlanned(D, k), dd = loggedOn(D, k), pc = cp ? Math.round(dd / cp * 100) : null;
       dayLine = `<div class="aline"><span class="alab"><i class="ai">${AICON.sun}</i>${dn} · did / planned</span><span class="anum">${fmtMin(dd)}<small> / ${fmtMin(cp)}</small>${pc != null ? ` <b class="${pctCls(pc)}">${pc}%</b>` : ''}</span></div>${bar(dd, cp)}<span class="anote">aim was ${fmtMin(tg)}</span>`; }
     else dayLine = `<div class="aline"><span class="alab"><i class="ai">${AICON.sun}</i>${dn} · planned / aim</span><span class="anum">${fmtMin(pl)}<small> / ${fmtMin(tg)}</small></span></div>${bar(pl, tg)}<span class="anote" ${tg && pl + 15 >= tg ? 'style="color:var(--good)"' : ''}>${!tg ? 'rest from this one today' : pl + 15 >= tg ? '✓ all planned!' : fmtMin(tg - pl) + ' left to plan'}</span>` + aimWhy(k, tg);
-    const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 };
-      return `<li><span><i class="adot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z"/></svg></i>${esc(r.name)}</span><span>${x.done >= r.min ? '<b class="good-t">✓</b> ' : ''}${fmtMin(x.done)}<small> / ${fmtMin(r.min)}</small></span></li>`; }).join('');
+    const tyOf = r => (WTYPES[k] || []).find(ty => wtypeRow(k, ty, mix.rows) === r);
+    const types = mix.rows.filter(r => r.sec === k && r.min).map(r => { const x = TL.get(r) || { done: 0 }, ty = tyOf(r), cal = ty ? wtypeBlk(ws, k, ty) : (x.plan || 0);
+      return `<li><span class="atn"><i class="adot"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 8 2.6c0 5.7-8 10.6-8 10.6z"/></svg></i>${esc(ty || r.name)}</span><span class="${cal >= r.min ? 'good-t' : cal ? '' : 'muted'}">${fmtMin(cal)}</span><span class="${x.done >= r.min ? 'good-t' : ''}">${x.done >= r.min ? '✓ ' : ''}${fmtMin(x.done)}</span><span class="muted">${fmtMin(r.min)}</span></li>`; }).join('');
+    const wcal = (() => { let m = 0; for (let j = 0; j < 7; j++) for (const b of blocksOn(addDays(ws, j))) if (!b.taskId && b.sec === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; })();
+    const wt = weekListTasks(ws).filter(t => (wtSec(t, mix.rows)) === k), wd = wt.filter(t => t.done).length, wpc = wt.length ? Math.round(wd / wt.length * 100) : null;
     return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${AICON[k]}</span><span class="atitle"><b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b><small>${k}</small></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
       ${dayLine}
+      <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · in calendar / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
-      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types</span><ul class="atypes">${types}</ul>` : ''}</div>`;
+      ${wpc != null ? `<div class="aline"><span class="alab"><i class="ai">${CUTE.heart}</i>Week's list · tasks done</span><span class="anum">${wd}<small> / ${wt.length}</small> <b class="${pctCls(wpc)}">${wpc}%</b></span></div>${bar(wd, wt.length)}` : ''}
+      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Calendar</span><span>Done</span><span>Goal</span></li>${types}</ul>` : ''}</div>`;
   };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px;margin:0;display:flex;align-items:center;gap:8px"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
@@ -3413,7 +3428,7 @@ const ROUTINE = [
     ['You don’t rate yourself: your score sets it (under 40% Nil, under 70% Sub, under 90% At rec, 90%+ with the extras right Over) and the next quiz date, and saves it to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
   ]],
   ['redo', 'Then: redo wrong questions', 'S1 + S3 · about 15 min', 'day', [
-    ['You don\'t pick them. <b>Redo today</b> (on Daily view, next to the calendar, under Top 3) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Daily view', 'go', 'today'],
+    ['You don\'t pick them. <b>Redo today</b> (on Daily view, under the calendar) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Daily view', 'go', 'today'],
     ['Tap the Q# to open its Notion row. Don\'t read your notes yet. Find the question in the resource and redo it untimed, using your framework.', '', '', ''],
     ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
     ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
@@ -3967,7 +3982,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Week view'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Month & week planning'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
@@ -4158,6 +4173,7 @@ const ACT = {
   moveAllTmr: () => withUndo('Pushed to tomorrow', ['tasks'], () => { const tm = addDays(today(), 1); for (const t of overdue()) t.date = tm; commit('tasks'); }),
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
   tf: el => { UI.taskFilter = el.dataset.f; saveUI(); render(); },
+  toWeek: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const ws = mondayOf(today()), we = addDays(ws, 6); t.wk = ws; if (t.date && t.date > we) t.date = null; commit('tasks'); toast(`On this week's list: ${t.title}`); },
   tc: el => { UI.taskCat = el.dataset.c; render(); },
   tStart: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.started = t.started ? null : Date.now(); commit('tasks'); taskSheet(t.id); },
   tdSendAll: () => { if (!UI.sendAllArm) { UI.sendAllArm = true; render(); clearTimeout(UI._arm); UI._arm = setTimeout(() => { UI.sendAllArm = false; render(); }, 5000); return; } clearTimeout(UI._arm); tdSendAll(TASKLIST_IDS); },
