@@ -4913,10 +4913,10 @@ function khanFixOnce() { const st = S.core && S.core.settings; if (!st || st.kha
     S.tasks.list.forEach(t => delete t.grp); commit('tasks'); });
 }
 const KHAN_U = ['6j9wP6P49VcxJjhq', '6j9wP6RHQMhRRJ2q', '6j9wP6RM858cX4xH', '6j9wP6Wwg3p3xMgq', '6j9wP6W5xXq78Qvq', '6j9wP6X3MqWh2cgH', '6j9wP6X2FCx8RcQq', '6j9wP6Wxmc34RXjq'];
-function nestOnce() { const st = S.core && S.core.settings; if (!st || st.nest1 || !S.tasks) return; st.nest1 = 1; touch('core');
+function nestOnce(flag = 'nest1') { const st = S.core && S.core.settings; if (!st || st[flag] || !S.tasks) return; st[flag] = 1; touch('core');
   const ws = mondayOf(today()), L0 = S.tasks.list, recent = t => !t.done || (t.doneAt && ymd(new Date(t.doneAt)) >= ws);
   const parts = t => { const x = String(t.ctx || ''), i = x.indexOf(' · '); if (i < 0 && !/ › /.test(x) && !/\s/.test(x.trim())) return { sj: x.trim(), p: [] }; return { sj: i < 0 ? '' : x.slice(0, i).trim(), p: (i < 0 ? x : x.slice(i + 3)).split(' › ').map(y => y.trim()).filter(Boolean) }; };
-  const cand = L0.filter(t => t.td && !t.auto && !t.of && !t.skipped && isGamsat(t) && recent(t) && parts(t).p.length);
+  const cand = L0.filter(t => t.td && !t.auto && (!t.of || !L0.some(x => x.id === t.of)) && !t.skipped && isGamsat(t) && recent(t) && parts(t).p.length);
   const by = new Map(); for (const t of cand) { const { sj, p } = parts(t), k = normTask(sj) + '|' + p[0]; if (!by.has(k)) by.set(k, { sj, top: p[0], ts: [] }); by.get(k).ts.push(t); }
   const sjOf = x => { const c = String(x.ctx || ''); return c.includes(' · ') ? c.split(' · ')[0] : !/ › /.test(c) && !/\s/.test(c.trim()) ? c.trim() : ''; };
   const isKhanP = g => /^khan academy \(hs\)$/i.test(g.top) && /physics/i.test(g.sj), work = [];
@@ -4942,6 +4942,31 @@ function nestOnce() { const st = S.core && S.core.settings; if (!st || st.nest1 
       const gone = new Set(ts.map(t => t.id)); S.tasks.list = S.tasks.list.filter(t => !gone.has(t.id)); reTaskBlocks(gone, m.id); UI.wlStep = Object.assign(UI.wlStep || {}, { [m.id]: true }); }
     commit('tasks'); });
 }
+/* one-off: each Khan physics lesson goes inside its unit, matched by its Todoist id (or its "Unit 3 lesson 1" name) */
+const KHAN_L = { 3: ['6j9wPMQ7R3rrw5mH', '6j9wPMPMwWgMM6Rq', '6j9wPMRQv2q4h8wH'], 4: ['6j9wPMQmrgGx7gHH', '6j9wPMW4RVF9mFPH'], 5: ['6j9wPMXCM9GF73Cq', '6j9wPMXMJqcVFG4H', '6j9wPMcgf5327cVH'], 6: ['6j9wPMjWRhPCXpVq', '6j9wPMmP3WvXw4jq', '6j9wPMmRjCp3Jc4H', '6j9wPMjMgj8mMvXH', '6j9wPMjxwvgxJj5H'], 7: ['6j9wPMv64XHGghXq', '6j9wPMqGJp3vP48q', '6j9wPMqhrccJpmxH', '6j9wPMrWH6frxg4H'], 8: ['6j9wPP2Qc5JMwC8q', '6j9wPMxW79CGHqRq', '6j9wPP4gR4C677Wq', '6j9wPP3f53r38pXq'] };
+function khanLessonsOnce() { const st = S.core && S.core.settings; if (!st || st.khanL1 || !S.tasks) return; st.khanL1 = 1; touch('core');
+  const unitOf = {}; for (const [u, ids] of Object.entries(KHAN_L)) ids.forEach((id, i) => { unitOf[id] = [+u, i + 1]; });
+  const ws = mondayOf(today()), L0 = S.tasks.list, recent = t => !t.done || (t.doneAt && ymd(new Date(t.doneAt)) >= ws);
+  const byName = t => { const m = String(t.title || '').match(/^unit\s*(\d+)\s*lesson\s*(\d+)/i); return m && !/chem|\(oc\)|organic/i.test(t.ctx || '') ? [+m[1], +m[2]] : null; };
+  const where = t => (t.td && unitOf[t.td.id]) || byName(t);
+  const tasks = L0.filter(t => !t.auto && !t.skipped && recent(t) && where(t));
+  const inside = []; for (const m of L0) for (const sp of m.subs || []) { for (const p of sp.parts || []) if (p.tdId && unitOf[p.tdId]) inside.push([m, sp, p]); if (sp.tdId && unitOf[sp.tdId]) inside.push([m, null, sp]); }
+  st.khanLBak = clone({ at: Date.now(), tasks, inside: inside.map(([m]) => m) });
+  withUndo('Fixed: Khan physics lessons are now inside their units', ['tasks'], () => {
+    let L = S.tasks.list, km = L.find(x => !x.done && !x.skipped && x.td && x.td.id === '6j9wP56XvHpMHwhq') || L.find(x => !x.done && !x.skipped && /^khan academy/i.test(x.title) && /physics/i.test(x.title + ' ' + (x.ctx || '')));
+    if (!km) { const f = tasks[0] || {}; km = newTask({ title: 'Khan academy (HS) physics', ctx: 'Physics', sec: 'S3', cat: gamsatCat() ? gamsatCat().id : '', wk: ws, ...(wtypeOf(f) ? { wty: wtypeOf(f) } : {}) }); if (!tdLinked('6j9wP56XvHpMHwhq')) km.td = { id: '6j9wP56XvHpMHwhq', at: '', done: false }; L.push(km); }
+    else if (!km.wk && !km.date && !km.due) km.wk = ws;
+    KHAN_U.forEach((id, i) => { const n = i + 1; if (!km.subs.some(x => x.tdId === id || new RegExp('^unit\\s*' + n + '$', 'i').test(String(x.t).trim()))) km.subs.push({ id: uid(), t: 'Unit ' + n, done: n <= 2, tdId: id, tdDone: n <= 2, est: 0 }); });
+    const unit = n => km.subs.find(x => x.tdId === KHAN_U[n - 1] || new RegExp('^unit\\s*' + n + '$', 'i').test(String(x.t).trim()));
+    const put = (n, k, o) => { o.t = String(o.t).replace(/^unit\s*\d+\s+(?=lesson)/i, '').replace(/^l/, 'L'); const u = unit(n); if (!u) return false; u.parts = u.parts || []; const ex = u.parts.find(p => (o.tdId && p.tdId === o.tdId) || normTask(p.t) === normTask(o.t)); if (ex) { if (o.done) ex.done = true; if (!ex.tdId && o.tdId) Object.assign(ex, { tdId: o.tdId, tdDone: o.tdDone }); if (!ex.est && o.est) ex.est = o.est; } else u.parts.push({ id: uid(), ...o, k }); return true; };
+    for (const [m, sp, p] of inside) { const [n, k] = unitOf[p.tdId], u = unit(n); if (u && (u.parts || []).includes(p)) continue; if (put(n, k, { t: p.t, done: !!p.done, tdId: p.tdId, tdDone: !!p.tdDone, est: +p.est || 0 })) { if (sp) sp.parts = sp.parts.filter(x => x !== p); else m.subs = m.subs.filter(x => x !== p); } }
+    const gone = new Set(); for (const t of tasks) { if (t === km) continue; const [n, k] = where(t); if (put(n, k, { t: t.title, done: !!t.done, est: taskEst(t) || 0, ...(t.td ? { tdId: t.td.id, tdDone: !!t.td.done } : {}) })) { gone.add(t.id); km.spent = (km.spent || 0) + (t.spent || 0); } }
+    for (const [n, ids] of Object.entries(KHAN_L)) ids.forEach((id, i) => { const u = unit(+n); if (u && !(u.parts || []).some(p => p.tdId === id)) put(+n, i + 1, { t: 'Lesson ' + (i + 1), done: !!u.done, tdId: id, tdDone: !!u.done, est: 0 }); else if (u) { const p = u.parts.find(x => x.tdId === id); if (p) p.k = i + 1; } }); /* every lesson Todoist has, so nothing is missing */
+    for (const u of km.subs) if (u.parts) { u.parts.sort((a, b) => (a.k || 99) - (b.k || 99)); u.parts.forEach(p => delete p.k); }
+    /* main tasks the earlier repair made that are now empty go */
+    S.tasks.list = S.tasks.list.filter(t => !gone.has(t.id) && !(t !== km && !t.done && /^khan academy/i.test(t.title) && inside.some(([m]) => m === t) && (t.subs || []).every(x => !(x.parts || []).length && /^unit\s*\d+$/i.test(String(x.t).trim()))));
+    reTaskBlocks(gone, km.id); UI.wlStep = Object.assign(UI.wlStep || {}, { [km.id]: true }); commit('tasks'); });
+}
 const once = f => { try { f(); } catch (e) { console.error(e); } };
 function parForgetOnce() { const st = S.core && S.core.settings; if (!st || st.par0) return; st.par0 = 1; let n = 0;
   for (const t of (S.tasks && S.tasks.list) || []) if ('par' in t || 'parId' in t) { delete t.par; delete t.parId; n++; }
@@ -4963,10 +4988,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); } else welcome();
 }
 boot();
 </script>
