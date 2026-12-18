@@ -545,12 +545,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .wlselbar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;background:var(--surface);box-shadow:0 6px 20px rgba(0,0,0,.12);border:1.5px solid var(--line)}.wlselbar .wlp{width:30px;height:28px}.wlselbar .wlp:disabled{opacity:.4;cursor:default}
 .wlt:has(.wltyp){grid-template-columns:auto auto 1fr auto auto}
 .wltyp{font:inherit;font-size:12px;padding:2px 6px;border-radius:8px;border:1.5px dashed color-mix(in srgb,var(--sc,var(--accent)) 50%,transparent);background:var(--surface);color:var(--ink);max-width:150px}
+.wlt[data-wl]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.wlpg.over{background:color-mix(in srgb,var(--pc) 14%,transparent);border-radius:0 10px 10px 0}.wlghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;background:var(--surface);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 8px}
 .wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .wlt{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--line)}.wlt:last-child{border-bottom:0}
 .wln{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.wlt.done .wln{text-decoration:line-through;color:var(--muted)}
 .wlpg{display:flex;flex-direction:column;gap:0;margin:2px 0 0 6px;padding-left:8px;border-left:3px solid var(--pc)}.wlpg.p3{--pc:oklch(0.68 0.16 25)}.wlpg.p2{--pc:oklch(0.78 0.14 75)}.wlpg.p1{--pc:oklch(0.75 0.09 230)}.wlpg.p0{--pc:var(--line)}
 .wlpl{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pc);padding-top:4px}.wlpg.p0 .wlpl{color:var(--muted)}
-.wll[data-wlpri]{min-height:8px}.wlt[draggable="true"]{cursor:grab}.wlt.drag{opacity:.4}
+.wll[data-wlpri]{min-height:14px}.wlt[draggable="true"]{cursor:grab}.wlt.drag{opacity:.4}
 .wlp{width:22px;height:22px;border-radius:7px;border:0;font-size:11px;font-weight:800;cursor:pointer;background:var(--sunk);color:var(--muted)}.wlp.p3{background:oklch(0.68 0.16 25);color:#fff}.wlp.p2{background:oklch(0.8 0.14 75);color:#4a3500}.wlp.p1{background:oklch(0.8 0.08 230);color:#0d3550}
 .wlm{font-size:12px;color:var(--muted);white-space:nowrap}.wldn{font-size:12px;color:var(--muted);padding:2px}
 .cblk.back,.blk.back{z-index:1;box-shadow:none}.cblk.back b,.blk.back b{opacity:.85}
@@ -4720,15 +4722,35 @@ document.addEventListener('keydown', e => {
 /* drag to reorder dashboard cards */
 let dragI = null;
 let wlDrag = null;
-document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li) return; wlDrag = li.dataset.wl; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', wlDrag); } catch (x) {} });
-document.addEventListener('dragover', e => { if (wlDrag && e.target.closest && e.target.closest('.wll[data-wlpri]')) e.preventDefault(); });
-document.addEventListener('dragend', () => { wlDrag = null; document.querySelectorAll('.wlt.drag').forEach(x => x.classList.remove('drag')); });
-document.addEventListener('drop', e => { const ul = wlDrag && e.target.closest && e.target.closest('.wll[data-wlpri]'); if (!ul) return; e.preventDefault();
-  const t = S.tasks.list.find(x => x.id === wlDrag); wlDrag = null; if (!t) return;
-  const before = e.target.closest('.wlt[data-wl]'), ids = [...ul.querySelectorAll('.wlt[data-wl]')].map(x => x.dataset.wl).filter(id => id !== t.id);
-  let at = before && before.dataset.wl !== t.id ? ids.indexOf(before.dataset.wl) : ids.length; if (before && before.dataset.wl !== t.id) { const r = before.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) at++; }
+/* the list a drop lands in: the list itself, or anywhere in its priority group (its "drag here" label too) */
+const wlUlAt = el => el && el.closest && (el.closest('.wll[data-wlpri]') || (el.closest('.wlpg') && el.closest('.wlpg').querySelector('.wll[data-wlpri]')));
+function wlDropAt(ul, target, y, id) {
+  const t = S.tasks.list.find(x => x.id === id); if (!t || !ul) return;
+  const before = target && target.closest && target.closest('.wlt[data-wl]'), ids = [...ul.querySelectorAll('.wlt[data-wl]')].map(x => x.dataset.wl).filter(x => x !== t.id);
+  const inUl = before && ul.contains(before) && before.dataset.wl !== t.id;
+  let at = inUl ? ids.indexOf(before.dataset.wl) : ids.length; if (inUl) { const r = before.getBoundingClientRect(); if (y > r.top + r.height / 2) at++; }
   ids.splice(at < 0 ? ids.length : at, 0, t.id); t.pri = +ul.dataset.wlpri; { const ty = ul.dataset.wlty, k = ul.dataset.wlsec; if (WTYPES[k] && WTYPES[k].includes(ty) && secOf(t) === k) t.wty = ty; }
-  ids.forEach((id, i) => { const x = S.tasks.list.find(y => y.id === id); if (x) x.wlo = i; }); commit('tasks'); });
+  ids.forEach((x, i) => { const z = S.tasks.list.find(q => q.id === x); if (z) z.wlo = i; }); commit('tasks');
+}
+document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li) return; wlDrag = li.dataset.wl; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', wlDrag); } catch (x) {} });
+document.addEventListener('dragover', e => { if (!wlDrag) return; const ul = wlUlAt(e.target); document.querySelectorAll('.wlpg.over').forEach(x => x.classList.remove('over')); if (ul) { e.preventDefault(); const g = ul.closest('.wlpg'); if (g) g.classList.add('over'); } });
+document.addEventListener('dragend', () => { wlDrag = null; document.querySelectorAll('.wlt.drag').forEach(x => x.classList.remove('drag')); document.querySelectorAll('.wlpg.over').forEach(x => x.classList.remove('over')); });
+document.addEventListener('drop', e => { const ul = wlDrag && wlUlAt(e.target); if (!ul) return; e.preventDefault(); const id = wlDrag; wlDrag = null; wlDropAt(ul, e.target, e.clientY, id); });
+/* phones and tablets: hold a task for a moment, then drag it */
+let wlT = null;
+document.addEventListener('touchstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li || e.target.closest('.chk,.wlp,.wldo,select,input')) return; const p = e.touches[0];
+  wlT = { li, id: li.dataset.wl, x: p.clientX, y: p.clientY, on: false, timer: setTimeout(() => { if (!wlT) return; wlT.on = true; li.classList.add('drag'); try { navigator.vibrate && navigator.vibrate(15); } catch (x) {}
+    const g = li.cloneNode(true); g.className = 'wlt wlghost'; g.style.width = li.offsetWidth + 'px'; g.style.left = (wlT.x - 20) + 'px'; g.style.top = (wlT.y - 18) + 'px'; document.body.appendChild(g); wlT.g = g; }, 280) }; }, { passive: true });
+document.addEventListener('touchmove', e => { if (!wlT) return; const p = e.touches[0];
+  if (!wlT.on) { if (Math.abs(p.clientX - wlT.x) > 8 || Math.abs(p.clientY - wlT.y) > 8) { clearTimeout(wlT.timer); wlT = null; } return; }
+  e.preventDefault(); wlT.g.style.left = (p.clientX - 20) + 'px'; wlT.g.style.top = (p.clientY - 18) + 'px'; wlT.y = p.clientY; wlT.x = p.clientX;
+  wlT.g.style.display = 'none'; const el = document.elementFromPoint(p.clientX, p.clientY); wlT.g.style.display = ''; wlT.el = el;
+  document.querySelectorAll('.wlpg.over').forEach(x => x.classList.remove('over')); const ul = wlUlAt(el); if (ul && ul.closest('.wlpg')) ul.closest('.wlpg').classList.add('over');
+  if (p.clientY < 60) scrollBy(0, -12); else if (p.clientY > innerHeight - 60) scrollBy(0, 12); }, { passive: false });
+const wlTEnd = () => { if (!wlT) return; clearTimeout(wlT.timer); const T = wlT; wlT = null; if (!T.on) return; wlTSwallow = Date.now(); T.li.classList.remove('drag'); if (T.g) T.g.remove(); document.querySelectorAll('.wlpg.over').forEach(x => x.classList.remove('over'));
+  const ul = wlUlAt(T.el); if (ul) wlDropAt(ul, T.el, T.y, T.id); };
+let wlTSwallow = 0; document.addEventListener('click', e => { if (Date.now() - wlTSwallow < 500) { e.preventDefault(); e.stopPropagation(); } }, true); document.addEventListener('contextmenu', e => { if (wlT) e.preventDefault(); });
+document.addEventListener('touchend', wlTEnd); document.addEventListener('touchcancel', wlTEnd);
 document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li) return; dragI = +li.dataset.i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
 document.addEventListener('dragover', e => { if (dragI != null && e.target.closest && e.target.closest('#daylist li')) e.preventDefault(); });
 document.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li || dragI == null) return; e.preventDefault(); const a = dayOrder(); const [m] = a.splice(dragI, 1); a.splice(+li.dataset.i, 0, m); S.core.settings.dayOrder = a; dragI = null; commit('core'); });
