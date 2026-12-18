@@ -4364,7 +4364,7 @@ const ACT = {
   doPause: () => doPause(),
   doStop: () => doStop(false),
   doDone: () => doStop(true),
-  star: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const wl = UI.view !== 'today' || !!el.closest('.wlt'); if (!t.top) { const d = wl ? today() : UI.date; /* starring puts it in the Top 3 you're looking at: Daily view's day, or today from anywhere else */ const n = S.tasks.list.filter(x => x.top && x.date === d && !x.done).length; if (n >= 3) { toast('Top 3 is full. Unstar one first.'); return; } if (t.date && t.date !== d) toast(`Moved to ${d === today() ? 'today' : fmt(d, { weekday: 'short' })} for your Top 3 (it was on ${fmt(t.date, { weekday: 'short' })})`); t.date = d; } t.top = !t.top; commit('tasks'); },
+  star: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; if (!t.top) { const d = UI.view === 'today' ? UI.date : today(); /* starring puts it in the Top 3 of the day you're looking at in Daily view (week list included), or today from anywhere else */ const n = S.tasks.list.filter(x => x.top && x.date === d && !x.done).length; if (n >= 3) { toast('Top 3 is full. Unstar one first.'); return; } if (t.date && t.date !== d) toast(`Moved to ${d === today() ? 'today' : fmt(d, { weekday: 'short' })} for your Top 3 (it was on ${fmt(t.date, { weekday: 'short' })})`); t.date = d; } t.top = !t.top; commit('tasks'); },
   edit: el => taskSheet(el.dataset.id),
   addTop: () => addTaskFrom('top-add', UI.date, { force: { top: true } }),
   addTodo: () => addTaskFrom('todo-add', UI.date),
