@@ -517,8 +517,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .wlh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px;margin-top:4px;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--sc) 10%,transparent)}.wlh span{color:var(--muted);font-size:12.5px}
 .wlh.now{background:color-mix(in srgb,var(--sc) 26%,transparent);outline:2px solid color-mix(in srgb,var(--sc) 55%,transparent)}
 .wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.wlt{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--line)}.wlt:last-child{border-bottom:0}
+.wlt{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--line)}.wlt:last-child{border-bottom:0}
 .wln{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.wlt.done .wln{text-decoration:line-through;color:var(--muted)}
+.wlpg{display:flex;flex-direction:column;gap:0;margin:2px 0 0 6px;padding-left:8px;border-left:3px solid var(--pc)}.wlpg.p3{--pc:oklch(0.68 0.16 25)}.wlpg.p2{--pc:oklch(0.78 0.14 75)}.wlpg.p1{--pc:oklch(0.75 0.09 230)}.wlpg.p0{--pc:var(--line)}
+.wlpl{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pc);padding-top:4px}.wlpg.p0 .wlpl{color:var(--muted)}
+.wll[data-wlpri]{min-height:8px}.wlt[draggable="true"]{cursor:grab}.wlt.drag{opacity:.4}
+.wlp{width:22px;height:22px;border-radius:7px;border:0;font-size:11px;font-weight:800;cursor:pointer;background:var(--sunk);color:var(--muted)}.wlp.p3{background:oklch(0.68 0.16 25);color:#fff}.wlp.p2{background:oklch(0.8 0.14 75);color:#4a3500}.wlp.p1{background:oklch(0.8 0.08 230);color:#0d3550}
 .wlm{font-size:12px;color:var(--muted);white-space:nowrap}.wldn{font-size:12px;color:var(--muted);padding:2px}
 .cblk.back,.blk.back{z-index:1;box-shadow:none}.cblk.back b,.blk.back b{opacity:.85}
 .cblk.infront,.blk.infront{z-index:3;box-shadow:0 2px 6px color-mix(in oklch,var(--ink) 18%,transparent)}
@@ -1428,12 +1432,22 @@ function weekGroups(ws, tasks) {
   const order = sec => { const names = rows.filter(r => r.sec === sec).map(r => r.name); return Object.keys(g[sec] || {}).sort((a, b) => ((names.indexOf(a) + 1) || 99) - ((names.indexOf(b) + 1) || 99) || a.localeCompare(b)); };
   return { g, order, rows };
 }
-const wlRow = t => `<li class="wlt ${t.done ? 'done' : ''}"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button><button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}</span></li>`;
+const WL_PRI = { 3: ['High', 'H'], 2: ['Medium', 'M'], 1: ['Low', 'L'], 0: ['No priority', '·'] };
+const wlRow = t => `<li class="wlt ${t.done ? 'done' : ''}" ${t.done ? '' : `draggable="true" data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}</span></li>`;
 /* the block happening now (or next) today, if it's a section block */
 function nowBlock(D) {
   if (D !== today()) return null; const n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
   const bl = blocksOn(D).filter(b => !b.taskId && /^S[123]$/.test(b.sec || ''));
   return bl.find(b => toMin(b.s) <= nm && nm < toMin(b.e)) || null;
+}
+/* inside a task type: High / Medium / Low sections, each in your own order (drag to reorder or to move between sections) */
+const wlSort = a => a.slice().sort((x, y) => ((x.wlo ?? 1e9) - (y.wlo ?? 1e9)) || x.title.localeCompare(y.title));
+function wlPriGroups(od, sec, ty) {
+  if (!od.length) return '';
+  const any = od.some(t => t.pri);
+  if (!any) return `<ul class="wll" data-wlsec="${sec}" data-wlty="${esc(ty)}" data-wlpri="0">${wlSort(od).map(wlRow).join('')}</ul>`;
+  return [3, 2, 1, 0].map(p => { const ts = od.filter(t => (t.pri || 0) === p); if (!ts.length && p === 0) return '';
+    return `<div class="wlpg p${p}"><span class="wlpl">${WL_PRI[p][0]}${ts.length ? '' : ' · drag here'}</span><ul class="wll" data-wlsec="${sec}" data-wlty="${esc(ty)}" data-wlpri="${p}">${wlSort(ts).map(wlRow).join('')}</ul></div>`; }).join('');
 }
 function weekListCard(ws, D) {
   const all = weekListTasks(ws), { g, order, rows } = weekGroups(ws, all), mx = mixFor(ws), TL = mx ? mixTally(ws, mx).out : null;
@@ -1445,7 +1459,7 @@ function weekListCard(ws, D) {
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
     return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time blocked this week / goal">${fmtMin((x && x.blk) || 0)} blocked / ${fmtMin(r.min)}</span>` : ''}</span></div>`; };
   const body = secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
-    ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}<ul class="wll">${od.map(wlRow).join('')}${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
+    ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
   return `<section class="card flat wlcard" id="card-week"><div class="chead"><h3>This week's list</h3><span class="row" style="gap:6px"><span class="lab">${left} to do</span><button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></span></div>
     ${nb ? `<p class="wlnow" style="--sc:var(--${nb.sec.toLowerCase()})"><b>Now:</b> ${esc(nb.t)} until ${nb.e}. Pick one below.${D === today() ? ` <button class="astart" data-act="focusSec" data-sec="${nb.sec}">▶ Start ${nb.sec}</button>` : ''}</p>` : ''}
     ${all.length ? chips + body + `<button class="link small" data-act="wlDone">${UI.wlDone ? 'Hide done' : 'Show done'}</button>` : `<p class="small muted" style="margin:0">Nothing on this week's list yet. In Scaffold, add this week's tasks (From Todoist, or Plan my week with “Pick days & times for me” off) and they land here by section and type.</p>`}</section>`;
@@ -1455,7 +1469,7 @@ function blkPickList(b, date) {
   if (!b || b.taskId || !/^S[123]$/.test(b.sec || '')) return '';
   const ws = mondayOf(date), { g } = weekGroups(ws, weekListTasks(ws).filter(t => !t.done)), mine = g[b.sec] || {};
   const tys = Object.keys(mine).filter(ty => !b.mtype || ty.toLowerCase() === b.mtype.toLowerCase());
-  const ts = tys.flatMap(ty => mine[ty]);
+  const ts = tys.flatMap(ty => mine[ty]).sort((a, b) => (b.pri || 0) - (a.pri || 0) || ((a.wlo ?? 1e9) - (b.wlo ?? 1e9)));
   return `<div class="field" style="gap:4px"><span class="lab">Pick from this week's list · ${b.sec}${b.mtype ? ' ' + esc(b.mtype) : ''}</span>${ts.length ? `<ul class="wll">${ts.map(wlRow).join('')}</ul>` : `<span class="small muted">Nothing left for this on this week's list.</span>`}${date === today() ? `<button class="btn soft sm" style="align-self:flex-start" data-act="focusSec" data-sec="${b.sec}">▶ Start ${b.sec} stopwatch</button>` : ''}</div>`;
 }
 function weekAimsCard(ws) {
@@ -2181,7 +2195,7 @@ function contentTracker() {
     const st = all.filter(tp => tp.status !== 'todo'), cnt = [0, 0, 0, 0, 0]; st.forEach(tp => cnt[tp.conf || 0]++);
     const summ = all.length ? `<div class="field" style="gap:4px"><div class="row small" style="justify-content:space-between"><span><b>${st.length}/${all.length}</b> studied · <b style="color:var(--good)">${cnt[3] + cnt[4]}</b> at recommended or above</span><span class="muted">${[[4, 'Over'], [3, 'At rec'], [2, 'Sub'], [1, 'Nil'], [0, 'not quizzed']].filter(([n]) => cnt[n]).map(([n, l]) => `${cnt[n]} ${l}`).join(' · ')}</span></div><div class="bar" style="display:flex">${[[4, 'good'], [3, 'good'], [2, 'warn'], [1, 'bad'], [0, 'line']].map(([n, c]) => cnt[n] ? `<i style="width:${cnt[n] / all.length * 100}%;background:var(--${c});opacity:${n === 4 ? 1 : n === 3 ? .7 : .8};border-radius:0"></i>` : '').join('')}</div></div>` : '';
     body = summ + `<div class="row small" style="justify-content:space-between"><span></span><div class="chip-row"><button class="fchip ${UI.topicSort !== 'yield' ? 'on' : ''}" data-act="topicSort" data-v="course">Course order</button><button class="fchip ${UI.topicSort === 'yield' ? 'on' : ''}" data-act="topicSort" data-v="yield">Highest yield first</button><button class="fchip ${UI.topicTodo ? 'on' : ''}" data-act="topicTodoOnly" title="Hide what you've already studied">Not studied yet only</button></div></div>` + areas.map(a => { const ts0 = all.filter(tp => topicArea(tp) === a).sort(sortT), ts = UI.topicTodo ? ts0.filter(tp => tp.status === 'todo') : ts0; if (!ts.length) return ''; const done = ts0.filter(tp => tp.status !== 'todo').length; const key = (sec || 'all') + '|' + a;
-      const open = UI.openAreas[key] ?? (a === firstOpen || ts.length <= 6);
+      const open = UI.openAreas[key] ?? false; /* all subjects start closed: tap one to open it */
       return `<div class="field" style="gap:2px"><button class="row" style="justify-content:space-between;width:100%" data-act="areaToggle" data-k="${esc(key)}" data-o="${open ? 1 : 0}" aria-expanded="${open}"><span class="areah" style="--tc:var(--${AREA_IC(a)[1]})"><i>${CUTE[AREA_IC(a)[0]] || AICON[AREA_IC(a)[0]]}</i><b>${esc(a)}</b><span class="muted">${open ? '▾' : '▸'}</span></span><span class="small muted">${done}/${ts0.length} studied${(() => { const g = ts0.filter(tp => tp.status !== 'todo' && tp.conf >= 3).length; return done ? ` · <span style="color:var(--good)">${g} at rec+</span>` : ''; })()}${ts.some(tp => tp.gap) ? ' · <span class="over">gaps</span>' : ''}</span></button><div class="bar" style="height:6px;--bc:var(--${AREA_IC(a)[1]})"><i style="width:${ts.length ? done / ts.length * 100 : 0}%;background:var(--bc)"></i></div>
         ${open ? '' : '</div>'}${!open ? '' : `<ul class="tasks">${ts.map(tp => `<li class="task ${tp.status !== 'todo' ? '' : ''}"><button class="chk ${tp.status !== 'todo' ? 'on' : ''}" data-act="topicTick" data-id="${tp.id}" aria-label="${tp.status !== 'todo' ? 'Mark not reviewed' : 'Mark reviewed'}"></button><button class="tmain" data-act="topicEdit" data-id="${tp.id}"><span class="ttitle">${esc(tp.name)}</span><span class="tmeta">${sec ? '' : secPill(tp.sec)}${meta(tp)}${tp.status !== 'todo' ? (tp.conf ? `<span class="due-chip" style="background:color-mix(in oklch, var(--${['', 'bad', 'warn', 'good', 'good'][tp.conf]}) ${tp.conf === 4 ? 38 : 22}%, transparent);color:var(--ink)">${UNDER[tp.conf]}${tp.sec === 'S3' && tp.qscore ? ' · quiz ' + esc(tp.qscore) : ''}</span>` : `<span class="due-chip">not quizzed yet</span>`) : ''}${missBadge(tp)}${tp.notes ? `<span>${esc(tp.notes.slice(0, 60))}</span>` : ''}${tp.ex ? '<span class="ex">example</span>' : ''}</span></button>${tp.sec === 'S3' ? (tp.status !== 'todo' && QZ.avail !== false ? `<button class="btn sm" data-act="qzStart" data-id="${tp.id}">Quiz</button>` : '') : tp.status !== 'todo' ? confBtns(tp) : ''}</li>`).join('')}</ul></div>`}`; }).join('') ||
       `<p class="empty">No ${sec || ''} topics yet.</p>`;
@@ -4053,6 +4067,7 @@ const ACT = {
   tdWeek: el => tdOpenPicker('solo', el.dataset.ws),
   wlSec: el => { UI.wlSec = el.dataset.k; render(); },
   wlDone: () => { UI.wlDone = !UI.wlDone; render(); },
+  wlPri: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.pri = ({ 0: 3, 3: 2, 2: 1, 1: 0 })[t.pri || 0]; commit('tasks'); },
   tdBlocks: el => tdBlocksImport(el.dataset.ws || mondayOf(today())),
   goalWk: el => { UI.goalWk = el.dataset.v; render(); },
   scafGo: el => { UI.view = el.dataset.v; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
@@ -4487,6 +4502,16 @@ document.addEventListener('keydown', e => {
 });
 /* drag to reorder dashboard cards */
 let dragI = null;
+let wlDrag = null;
+document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('.wlt[data-wl]'); if (!li) return; wlDrag = li.dataset.wl; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', wlDrag); } catch (x) {} });
+document.addEventListener('dragover', e => { if (wlDrag && e.target.closest && e.target.closest('.wll[data-wlpri]')) e.preventDefault(); });
+document.addEventListener('dragend', () => { wlDrag = null; document.querySelectorAll('.wlt.drag').forEach(x => x.classList.remove('drag')); });
+document.addEventListener('drop', e => { const ul = wlDrag && e.target.closest && e.target.closest('.wll[data-wlpri]'); if (!ul) return; e.preventDefault();
+  const t = S.tasks.list.find(x => x.id === wlDrag); wlDrag = null; if (!t) return;
+  const before = e.target.closest('.wlt[data-wl]'), ids = [...ul.querySelectorAll('.wlt[data-wl]')].map(x => x.dataset.wl).filter(id => id !== t.id);
+  let at = before && before.dataset.wl !== t.id ? ids.indexOf(before.dataset.wl) : ids.length; if (before && before.dataset.wl !== t.id) { const r = before.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) at++; }
+  ids.splice(at < 0 ? ids.length : at, 0, t.id); t.pri = +ul.dataset.wlpri;
+  ids.forEach((id, i) => { const x = S.tasks.list.find(y => y.id === id); if (x) x.wlo = i; }); commit('tasks'); });
 document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li) return; dragI = +li.dataset.i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
 document.addEventListener('dragover', e => { if (dragI != null && e.target.closest && e.target.closest('#daylist li')) e.preventDefault(); });
 document.addEventListener('drop', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li || dragI == null) return; e.preventDefault(); const a = dayOrder(); const [m] = a.splice(dragI, 1); a.splice(+li.dataset.i, 0, m); S.core.settings.dayOrder = a; dragI = null; commit('core'); });
