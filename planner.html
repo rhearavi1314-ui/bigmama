@@ -399,6 +399,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .wday .chk::after{left:5px;top:1px;width:4px;height:9px}
 .month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mh{font-family:var(--f-mono);font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
+.cal-wrap.bare{grid-template-columns:minmax(0,1fr)}.msec{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--sc) 18%,var(--surface));color:color-mix(in srgb,var(--sc) 85%,var(--ink));align-self:flex-start}
 .mcell{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:92px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
 .mcell.out{opacity:.45}
 .mcell.today{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
@@ -1261,8 +1262,10 @@ const CARD = {
   },
   schedule(D) {
     /* the drag-and-drop day calendar (Daily view's main card) */
-    const m = ['cal', 'week', 'list'].includes(UI.schedMode) ? UI.schedMode : 'cal', ws = mondayOf(D);
-    return `<section class="card" id="card-schedule"><div class="chead"><h3>${m === 'week' ? `Week of ${fmtShort(ws)}` : D === today() ? "Today's schedule" : "Schedule"}</h3><span class="row" style="gap:10px"><span class="seg sm">${[['cal', 'Day', CUTE.sun], ['week', 'Week', AICON.week], ['list', 'List', CUTE.heart]].map(([k, l, ic]) => `<button class="${m === k ? 'on' : ''}" data-act="schedMode" data-v="${k}"><i class="segic">${ic}</i>${l}</button>`).join('')}</span>${m === 'week' ? `<button class="link" data-act="tdBlocks" data-ws="${ws}">Time blocks from Todoist</button>` : ''}<button class="link" data-act="blockNew" data-date="${D}">+ Block time</button></span></div>${m === 'list' ? agendaList(D) : m === 'week' ? vCalendar(Array.from({ length: 7 }, (_, i) => addDays(ws, i))) : vCalendar([D])}</section>`;
+    const m = ['cal', 'week', 'month'].includes(UI.schedMode) ? UI.schedMode : 'cal', ws = mondayOf(D);
+    const title = m === 'week' ? `Week of ${fmtShort(ws)}` : m === 'month' ? pd(D).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : D === today() ? "Today's schedule" : fmt(D, { weekday: 'long', day: 'numeric', month: 'short' });
+    const nav = m === 'cal' ? '' : `<span class="row" style="gap:2px"><button class="btn sm soft" data-act="schedNav" data-d="-1" aria-label="Previous ${m}">‹</button><button class="btn sm soft" data-act="schedNav" data-d="0">${m === 'week' ? 'This week' : 'This month'}</button><button class="btn sm soft" data-act="schedNav" data-d="1" aria-label="Next ${m}">›</button></span>`;
+    return `<section class="card" id="card-schedule"><div class="chead"><h3>${title}</h3><span class="row" style="gap:10px">${nav}<span class="seg sm">${[['cal', 'Day', CUTE.sun], ['week', 'Week', AICON.week], ['month', 'Month', ICON.plan]].map(([k, l, ic]) => `<button class="${m === k ? 'on' : ''}" data-act="schedMode" data-v="${k}"><i class="segic">${ic}</i>${l}</button>`).join('')}</span>${m === 'week' ? `<button class="link" data-act="tdBlocks" data-ws="${ws}">Time blocks from Todoist</button>` : ''}${m !== 'month' ? `<button class="link" data-act="blockNew" data-date="${D}">+ Block time</button>` : ''}</span></div>${m === 'month' ? dayMonth(D) : m === 'week' ? vCalendar(Array.from({ length: 7 }, (_, i) => addDays(ws, i)), { bare: true }) : vCalendar([D], { bare: true })}${m === 'cal' ? '' : `<p class="small muted" style="margin:0">Tap a ${m === 'week' ? 'day at the top' : 'date'} to open that day.</p>`}</section>`;
   },
   habits(D) {
     const hs = S.core.habits.filter(h => !h.archived && habitDue(h, D));
@@ -1390,7 +1393,7 @@ function vTasks() {
   };
   groups.sched = all.filter(t => !t.done && !t.skipped && t.date);
   groups.week = weekListTasks(mondayOf(T)).filter(t => !t.done);
-  const inWk = new Set(weekListTasks(mondayOf(T)).map(t => t.id));
+  const tw = scafWeek(T), inWk = new Set([...weekListTasks(mondayOf(T)), ...weekListTasks(tw)].map(t => t.id)), twl = tw !== mondayOf(T) ? '+ Next week' : '+ This week';
   groups.later = all.filter(t => !t.done && !t.skipped && !t.auto && !inWk.has(t.id) && !isLate(t, T));
   const labels = { week: "This week's list", later: 'Unscheduled' };
   if (!labels[f] && !(f === 'orphans' && groups.orphans.length)) { UI.taskFilter = 'week'; return vTasks(); }
@@ -1399,8 +1402,8 @@ function vTasks() {
   if (f === 'week') body = weekListCard(mondayOf(T), T);
   else if (f === 'later') {
     const ws = mondayOf(T), { g, order } = weekGroups(ws, list), secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
-    const row = t => `<li class="wlt"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Mark done"></button><span></span><button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) + ' · ' : ''}${t.date ? fmtShort(t.date) : t.due ? 'due ' + fmtShort(t.due) : 'no date'} <button class="btn soft sm" data-act="toWeek" data-id="${t.id}">+ This week</button></span></li>`;
-    body = `<p class="small muted" style="margin:0 0 8px">Everything not on this week's list: later dates and no date. In Scaffold, tap <b>+ This week</b> on what you'll do this week.</p>` + (secs.map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>${order(sec).map(ty => `<div class="wlh"><b>${esc(ty)}</b><span>${g[sec][ty].length}</span></div><ul class="wll">${g[sec][ty].slice().sort((a, b) => (a.date || a.due || '9').localeCompare(b.date || b.due || '9')).map(row).join('')}</ul>`).join('')}</div>`).join('') || '<p class="empty">Nothing waiting. Add tasks above.</p>');
+    const row = t => `<li class="wlt"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Mark done"></button><span></span><button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) + ' · ' : ''}${t.date ? fmtShort(t.date) : t.due ? 'due ' + fmtShort(t.due) : 'no date'} <button class="btn soft sm" data-act="toWeek" data-id="${t.id}">${twl}</button></span></li>`;
+    body = `<p class="small muted" style="margin:0 0 8px">Everything not on this week's list: later dates and no date. Tap <b>${twl}</b> on what you'll do${tw !== mondayOf(T) ? ' next week' : ' this week'}.</p>` + (secs.map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>${order(sec).map(ty => `<div class="wlh"><b>${esc(ty)}</b><span>${g[sec][ty].length}</span></div><ul class="wll">${g[sec][ty].slice().sort((a, b) => (a.date || a.due || '9').localeCompare(b.date || b.due || '9')).map(row).join('')}</ul>`).join('')}</div>`).join('') || '<p class="empty">Nothing waiting. Add tasks above.</p>');
   }
   else if (f === 'sched') {
     const SO = { S1: 0, S2: 1, S3: 2, All: 3 }, so = t => SO[secOf(t)] ?? 4;
@@ -1512,7 +1515,7 @@ function weekListCard(ws, D) {
   const chips = `<div class="chip-row wlchips">${[...secs, 'all'].map(k => `<button class="wlchip ${k} ${f === k ? 'on' : ''}" ${/^S/.test(k) ? `style="--sc:var(--${k.toLowerCase()})"` : ''} data-act="wlSec" data-k="${k}" data-cur="${f}" aria-pressed="${f === k}">${k === 'all' ? 'All' : k === 'Other' ? 'Other' : `<i>${AICON[k]}</i>${k}`}${k !== 'all' ? ` <small>${Object.values(g[k]).flat().filter(t => !t.done).length}</small>` : ''}</button>`).join('')}</div>`;
   const typeHead = (sec, ty) => { const r = wtypeRow(sec, ty, rows), bm = sec !== 'Other' ? wtypeBlk(ws, sec, ty) : 0, ts = g[sec][ty], open = ts.filter(t => !t.done).length;
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
-    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time in your calendar blocks for this type this week / its goal">${fmtMin(bm)} in calendar / ${fmtMin(r.min)} goal</span>` : bm ? ` · ${fmtMin(bm)} in calendar` : ''}</span></div>`; };
+    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time blocked in your calendar for this type this week / its goal">${fmtMin(bm)} planned / ${fmtMin(r.min)} goal</span>` : bm ? ` · ${fmtMin(bm)} planned` : ''}</span></div>`; };
   const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
     ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
   const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><span class="chev">${fold ? '▸' : '▾'}</span><h3>This week's list</h3></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
@@ -1605,7 +1608,18 @@ function trayWeekList(D, ts) {
   return `<div class="twl">${secs.map(sec => `<div class="wls${nb && nb.sec === sec ? ' nowsec' : ''}" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}${nb && nb.sec === sec ? '<span class="twnow">now</span>' : ''}</div>
     ${order(sec).map(ty => { const hit = nb && nb.sec === sec && nb.mtype && nb.mtype.toLowerCase() === ty.toLowerCase(); return `<div class="twty${hit ? ' now' : ''}">${esc(ty)}</div>${g[sec][ty].slice().sort((a, b) => (b.pri || 0) - (a.pri || 0) || ((a.wlo ?? 1e9) - (b.wlo ?? 1e9)) || a.title.localeCompare(b.title)).map(row).join('')}`; }).join('')}</div>`).join('')}</div>`;
 }
-function vCalendar(days) {
+/* the month on Daily view: each day's planned hours per section, plus fixed things and due dates. Tap a day to open it. */
+function dayMonth(D) {
+  const T = today(), first = D.slice(0, 8) + '01', gs = mondayOf(first), cells = [];
+  for (let i = 0; i < 42; i++) { const d = addDays(gs, i); if (i >= 35 && mkey(d) !== mkey(first)) break; cells.push(d); }
+  return `<div class="month">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<span class="mh">${x}</span>`).join('')}${cells.map(d => {
+    const sm = {}; for (const b of blocksOn(d)) if (!b.taskId && /^S[123]$/.test(b.sec || '')) sm[b.sec] = (sm[b.sec] || 0) + Math.max(0, toMin(b.e) - toMin(b.s));
+    const fixed = tasksOn(d).filter(t => taskSlot(t)), pdue = S.core.projects.filter(p => p.due === d && !p.done);
+    return `<button class="mcell ${mkey(d) !== mkey(first) ? 'out' : ''} ${d === T ? 'today' : ''}" data-act="openDay" data-date="${d}"><span class="d">${pd(d).getDate()}</span>
+      ${['S1', 'S2', 'S3'].filter(k => sm[k]).map(k => `<span class="msec" style="--sc:var(--${k.toLowerCase()})">${k} ${fmtMin(sm[k])}</span>`).join('')}
+      ${pdue.map(p => `<span class="due">◆ ${esc(p.title)}</span>`).join('')}${fixed.slice(0, 2).map(t => `<span class="mt ${t.done ? 'dn' : ''}">${taskSlot(t)} ${esc(t.title)}</span>`).join('')}</button>`; }).join('')}</div>`;
+}
+function vCalendar(days, o = {}) {
   const T = today(); const [a, b] = calRange(days); const H = (b - a) * CAL_PX;
   const sched = scheduledMap(days);
   const one = days.length === 1, tf0 = UI.trayF || (one ? 'wl' : 'range'), tf = tf0 === 'wl' && !one ? 'range' : tf0;
@@ -1626,6 +1640,7 @@ function vCalendar(days) {
       <div class="cal-h gut"></div>${days.map(d => `<button class="cal-h ${d === T ? 'today' : ''}" style="--dc:${DAY_COL[(wd(d) + 6) % 7]}" data-act="openDay" data-date="${d}"><span class="chd"><i class="chic">${CUTE[DAY_IC[(wd(d) + 6) % 7]] || CUTE.flower}</i><span class="lab">${DOW[wd(d)]}</span></span><b class="chn">${pd(d).getDate()}</b>${(day(d).events || []).map(e => `<span class="ev" style="display:block;margin-top:3px">${esc(e.t)}</span>`).join('')}${S.core.projects.filter(p => p.due === d && !p.done).map(p => `<span class="due" style="display:block">Due: ${esc(p.title)}</span>`).join('')}</button>`).join('')}
       <div class="gut" style="height:${H}px">${Array.from({ length: b - a + 1 }, (_, i) => `<span style="top:${i * CAL_PX}px">${pad(a + i)}:00</span>`).join('')}</div>${days.map(col).join('')}
     </div></div>`;
+  if (o.bare) return `<div class="cal-wrap notray bare">${grid}</div>`;
   if (one ? !UI.dayTray : !UI.wkTray) return `<div class="cal-wrap notray"><aside class="tray slim"><button class="btn sm soft" data-act="trayTog" data-one="${one ? 1 : ''}" title="${one ? 'Show tasks not scheduled yet' : 'Tasks to put on a time (fixed things like mocks)'}" aria-label="Show tasks not scheduled yet">☰<br>${tray.length}</button></aside>${grid}</div>`;
   return `<div class="cal-wrap${days.length === 1 ? ' one' : ''}">
     <aside class="tray"><div class="chead"><b>${tf === 'wl' ? 'Pick a task' : 'To schedule'}</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" data-one="${one ? 1 : ''}" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
@@ -2132,10 +2147,10 @@ function dayAims(D) {
     const wt = weekListTasks(ws).filter(t => (wtSec(t, mix.rows)) === k), wd = wt.filter(t => t.done).length, wpc = wt.length ? Math.round(wd / wt.length * 100) : null;
     return `<div class="atile" style="--sc:${c}"><div class="ahead"><span class="aico">${AICON[k]}</span><span class="atitle"><b>${{ S1: 'Humanities', S2: 'Writing', S3: 'Sciences' }[k]}</b><small>${k}</small></span>${D === today() ? `<button class="astart" data-act="focusSec" data-sec="${k}" title="Start the ${k} stopwatch">▶ Start</button>` : ''}</div>
       ${dayLine}
-      <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · in calendar / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
+      <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · planned / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
       ${wpc != null ? `<div class="aline"><span class="alab"><i class="ai">${CUTE.heart}</i>Week's list · tasks done</span><span class="anum">${wd}<small> / ${wt.length}</small> <b class="${pctCls(wpc)}">${wpc}%</b></span></div>${bar(wd, wt.length)}` : ''}
-      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Calendar</span><span>Done</span><span>Goal</span></li>${types}</ul>` : ''}</div>`;
+      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Planned</span><span>Done</span><span>Goal</span></li>${types}</ul>` : ''}</div>`;
   };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 style="font-size:20px;margin:0;display:flex;align-items:center;gap:8px"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
@@ -2405,8 +2420,9 @@ const SCAF = [
   ['goals', 'Type in your section hours', 'From the calculator, into Hours goals.', 'Then back here'],
   ['types', 'Type in your task-type hours', 'From the calculator, into Task mix.', 'Then back here'],
   ['import', 'Pull in this week\'s tasks', 'From your Game Plan or Todoist.', 'Then back here'],
+  ['later', 'Go through Unscheduled', 'Tap <b>+ Next week</b> on the extra tasks you\'ll do (ones you added that aren\'t in your Game Plan or Todoist). Anything sitting there 3+ weeks: give it a week or delete it.', 'Then back here'],
   ['sessions', 'Put your study sessions in Todoist', 'Each session and its length. No sections yet.', 'Then back here'],
-  ['blocks', 'Give each session a section and task type', 'Tap each session in the week calendar and pick its Task type (S1, S2 or S3 + type). Two in one session? Add two blocks. Keep going until each type in This week\'s list shows its goal in calendar.', 'Then back here'],
+  ['blocks', 'Give each session a section and task type', 'Tap each session in the week calendar and pick its Task type (S1, S2 or S3 + type). Two in one session? Add two blocks. Keep going until each type in This week\'s list shows planned = goal.', 'Then back here'],
   ['reviews', 'Add your review sessions', 'Hard-skills (S1, S3) and past essays (S2) from your Notion analysis. 45m each.', 'Then back here'],
   ['place', 'Sort this week\'s list', 'Open each section and set H / M / L inside each type (drag to reorder). “Behind last week” goes High. Only fixed things like mocks get a day and time.', 'Then back here'],
   ['queue', 'Plan your re-reviews', 'Just make sure there\'s time for them.', 'Planner extras'],
@@ -2431,6 +2447,7 @@ function scaffoldCard() {
   const btn = {
     notion: `<div class="row small"><a class="btn soft sm cute" style="text-decoration:none" href="${NOTION_LINKS.scaffold}" target="_blank" rel="noopener">${ICON.reflect}Weekly Scaffold in Notion ↗</a></div>`,
     sessions: '',
+    later: `<div class="row small"><button ${cute} data-act="scafLater">${ICON.tasks}Open Unscheduled</button><span class="muted">${S.tasks.list.filter(t => !t.done && !t.skipped && !t.auto && !t.date && !t.wk).length} with no date</span></div>`,
     goals: `<span class="small ${['S1', 'S2', 'S3'].some(k => +sg[k]) ? '' : 'muted'}">${['S1', 'S2', 'S3'].some(k => +sg[k]) ? ['S1', 'S2', 'S3'].map(k => `${secPill(k)} ${fmtMin(Math.round((+sg[k] || 0) * 60))}`).join(' &nbsp;') : 'Not set yet.'}</span>`,
     types: (() => { const rows = mx && mx.rows ? mx.rows.filter(r => r.min) : []; if (!rows.length) return '<span class="small muted">Not set yet.</span>';
       return `<div class="small" style="display:flex;flex-direction:column;gap:2px">${['S1', 'S2', 'S3'].map(k => { const rs = rows.filter(r => r.sec === k); if (!rs.length) return ''; const tot = rs.reduce((a, r) => a + r.min, 0), gl = Math.round((+sg[k] || 0) * 60);
@@ -3462,7 +3479,7 @@ const ROUTINE = [
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
     ['<b>Before you type section hours:</b> look at <b>Follow-through last week</b> at the top of Hours goals. If a section was under ~80%, set its hours closer to what you actually did, not what the calculator wishes.', 'Scaffold', 'go', 'gamsat'],
-    ['<b>Planner:</b> on the Scaffold page set section hours and task-type hours. Then fill <b>This week\'s list</b>: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Set H / M / L priorities inside each type. Then block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type) until every type\'s “in calendar” reaches its goal. Only fixed things like mocks and the next Scaffold get their own time slot.', 'Open Scaffold', 'scaffoldGo', ''],
+    ['<b>Planner:</b> on the Scaffold page set section hours and task-type hours. Then fill <b>This week\'s list</b>: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Set H / M / L priorities inside each type. Then block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type) until every type shows planned = goal (check it in the Week calendar on Daily view). Then All tasks → <b>Unscheduled</b>: tap + Next week on any extra tasks you\'ll do. Only fixed things like mocks and the next Scaffold get their own time slot (open the task → Schedule a time).', 'Open Scaffold', 'scaffoldGo', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
@@ -3822,7 +3839,7 @@ function impCreate() {
     g.carry = cl;
   }
   IMP.week = null; touch(...keys); closeSheet();
-  UI.view = 'plan'; UI.planMode = 'week'; UI.planDate = ws; render();
+  UI.view = 'today'; UI.schedMode = 'week'; UI.date = ws; render();
   toast(`Added ${nT} tasks and ${nB} time blocks for the week of ${fmtShort(ws)}`);
 }
 
@@ -4131,7 +4148,7 @@ const ACT = {
   close: () => closeSheet(),
   scrim: (el, e) => { if (e.target === el) closeSheet(); },
   day: el => { const d = +el.dataset.d; UI.date = d === 0 ? today() : addDays(UI.date, d); render(); },
-  openDay: el => { UI.date = el.dataset.date; UI.view = 'today'; saveUI(); render(); window.scrollTo(0, 0); },
+  openDay: el => { const stay = UI.view === 'today'; UI.date = el.dataset.date; UI.view = 'today'; UI.schedMode = 'cal'; saveUI(); render(); if (!stay) window.scrollTo(0, 0); },
   openRefl: el => { UI.date = el.dataset.date; UI.view = 'reflect'; if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
   toggle: el => { toggleTask(el.dataset.id); askActual(el.dataset.id); },
   star: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; if (!t.top) { const d = t.date || UI.date; const n = S.tasks.list.filter(x => x.top && x.date === d && !x.done).length; if (n >= 3) { toast('Top 3 is full. Unstar one first.'); return; } t.date = t.date || d; } t.top = !t.top; commit('tasks'); },
@@ -4173,7 +4190,7 @@ const ACT = {
   moveAllTmr: () => withUndo('Pushed to tomorrow', ['tasks'], () => { const tm = addDays(today(), 1); for (const t of overdue()) t.date = tm; commit('tasks'); }),
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
   tf: el => { UI.taskFilter = el.dataset.f; saveUI(); render(); },
-  toWeek: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const ws = mondayOf(today()), we = addDays(ws, 6); t.wk = ws; if (t.date && t.date > we) t.date = null; commit('tasks'); toast(`On this week's list: ${t.title}`); },
+  toWeek: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const ws = scafWeek(), we = addDays(ws, 6); t.wk = ws; if (t.date && t.date > we) t.date = null; commit('tasks'); toast(`On ${ws === mondayOf(today()) ? "this week's" : "next week's"} list: ${t.title}`); },
   tc: el => { UI.taskCat = el.dataset.c; render(); },
   tStart: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.started = t.started ? null : Date.now(); commit('tasks'); taskSheet(t.id); },
   tdSendAll: () => { if (!UI.sendAllArm) { UI.sendAllArm = true; render(); clearTimeout(UI._arm); UI._arm = setTimeout(() => { UI.sendAllArm = false; render(); }, 5000); return; } clearTimeout(UI._arm); tdSendAll(TASKLIST_IDS); },
@@ -4194,6 +4211,7 @@ const ACT = {
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
   schedMode: el => { UI.schedMode = el.dataset.v; saveUI(); render(); },
+  schedNav: el => { const n = +el.dataset.d, m = UI.schedMode; if (!n) UI.date = today(); else if (m === 'month') { const x = pd(UI.date); UI.date = ymd(new Date(x.getFullYear(), x.getMonth() + n, 1)); } else UI.date = addDays(UI.date, 7 * n); render(); },
   trayTog: el => { if (el.dataset.one) UI.dayTray = !UI.dayTray; else UI.wkTray = !UI.wkTray; saveUI(); render(); },
   planNav: el => { const d = +el.dataset.d; if (d === 0) UI.planDate = today(); else if (UI.planMode === 'day') UI.planDate = addDays(UI.planDate, d); else if (UI.planMode !== 'month') UI.planDate = addDays(UI.planDate, 7 * d); else { const x = pd(UI.planDate.slice(0, 8) + '01'); x.setMonth(x.getMonth() + d); UI.planDate = ymd(x); } render(); },
   hm: el => { const d = +el.dataset.d; if (d === 0) UI.habitMonth = mkey(today()); else { const x = pd(UI.habitMonth + '-01'); x.setMonth(x.getMonth() + d); UI.habitMonth = mkey(ymd(x)); } render(); },
@@ -4333,7 +4351,8 @@ const ACT = {
   },
   scafTick: el => { const g = S.core.settings.gamsat; g.scaffold = g.scaffold || {}; const st = g.scaffold[el.dataset.ws] = g.scaffold[el.dataset.ws] || {}; st[el.dataset.k] = !st[el.dataset.k]; commit('core'); },
   scafReflect: el => { UI.view = 'reflect'; UI.date = el.dataset.date; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
-  scafCal: el => { UI.view = 'plan'; UI.planMode = 'week'; UI.planDate = el.dataset.date; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
+  scafLater: () => { UI.view = 'tasks'; UI.taskFilter = 'later'; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
+  scafCal: el => { UI.view = 'today'; UI.schedMode = 'week'; UI.date = el.dataset.date; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
   mockNew: () => mockSheet(),
   mockCreate: () => mockCreate(),
   ideaF: el => { UI.ideaTheme = el.dataset.v; render(); },
