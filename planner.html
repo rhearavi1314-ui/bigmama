@@ -511,7 +511,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .welcome{max-width:560px;margin:6vh auto 0}
 @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 .btn.cute{border-radius:999px;gap:6px}.btn.cute svg{width:16px;height:16px}
-.wlcard{gap:10px}.wlnow{margin:0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--sc) 16%,var(--tb,var(--surface)));font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.twl{display:flex;flex-direction:column;gap:10px}.twl .wls{padding-left:8px;border-left-width:3px}.twl .wlsh{font-size:14px}.twnow{margin-left:auto;font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--sc);color:#fff}
+.twty{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin-top:4px}.twty.now{color:var(--sc)}
+.twr{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:6px;padding:3px 0;cursor:grab;user-select:none}.twr .wlp{width:19px;height:19px;font-size:10px;display:inline-grid;place-items:center;cursor:default}.twn{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.twr .chk{width:18px;height:18px}
+.wlcard{gap:10px}.wlcard.folded{gap:0}.wlfold{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}.wlfold .chev{font-size:13px;color:var(--muted);width:12px}
+.wlchips{gap:6px}.wlchip{--sc:var(--accent);display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--sc) 40%,transparent);background:color-mix(in srgb,var(--sc) 12%,var(--surface));color:color-mix(in srgb,var(--sc) 80%,var(--ink));font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}.wlchip i{display:inline-flex;width:15px;height:15px}.wlchip i svg{width:15px;height:15px}.wlchip small{font-weight:600;opacity:.75}.wlchip.on{background:var(--sc);border-color:var(--sc);color:#fff}
+.wlchip.Other{--sc:var(--muted)}.wlchip.all{border-color:transparent;background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 16%,var(--surface)),color-mix(in srgb,var(--s2) 16%,var(--surface)),color-mix(in srgb,var(--s3) 16%,var(--surface)));color:var(--ink)}.wlchip.all.on{background:linear-gradient(90deg,var(--s1),var(--s2),var(--s3));color:#fff}.wlnow{margin:0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--sc) 16%,var(--tb,var(--surface)));font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wls{display:flex;flex-direction:column;gap:4px;border-left:4px solid var(--sc);padding-left:10px}
 .wlsh{display:flex;align-items:center;gap:6px;color:var(--sc);font-size:15px}.wlsh i{width:18px;height:18px;display:inline-flex}.wlsh i svg{width:18px;height:18px}.wlsh small{opacity:.75;font-weight:600}
 .wlh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px;margin-top:4px;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--sc) 10%,transparent)}.wlh span{color:var(--muted);font-size:12.5px}
@@ -666,7 +671,7 @@ const dayKey = date => 'm:' + mkey(date);
 
 let localTimer;
 function saveLocal() { clearTimeout(localTimer); localTimer = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }, 250); }
-function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide, schedMode: UI.schedMode })); } catch (e) {} }
+function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide, schedMode: UI.schedMode, wlFold: !!UI.wlFold })); } catch (e) {} }
 function touch(...keys) {
   if (typeof tdSoon === 'function' && S.tasks && S.tasks.list.some(t => t.td)) tdSoon();
   const now = Date.now();
@@ -1485,18 +1490,20 @@ function wlPriGroups(od, sec, ty) {
 }
 function weekListCard(ws, D) {
   const all = weekListTasks(ws), { g, order, rows } = weekGroups(ws, all), mx = mixFor(ws), TL = mx ? mixTally(ws, mx).out : null;
-  const nb = D ? nowBlock(D) : null, f = UI.wlSec || (nb ? nb.sec : 'all');
-  const secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
+  const nb = D ? nowBlock(D) : null, f0 = UI.wlSec || (nb ? nb.sec : 'none');
+  const secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]), f = f0 === 'all' || secs.includes(f0) ? f0 : 'none';
   const left = all.filter(t => !t.done).length;
-  const chips = `<div class="chip-row">${['all', ...secs].map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="wlSec" data-k="${k}">${k === 'all' ? 'All' : k}${k !== 'all' ? ` <small>${Object.values(g[k]).flat().filter(t => !t.done).length}</small>` : ''}</button>`).join('')}</div>`;
+  const chips = `<div class="chip-row wlchips">${[...secs, 'all'].map(k => `<button class="wlchip ${k} ${f === k ? 'on' : ''}" ${/^S/.test(k) ? `style="--sc:var(--${k.toLowerCase()})"` : ''} data-act="wlSec" data-k="${k}" data-cur="${f}" aria-pressed="${f === k}">${k === 'all' ? 'All' : k === 'Other' ? 'Other' : `<i>${AICON[k]}</i>${k}`}${k !== 'all' ? ` <small>${Object.values(g[k]).flat().filter(t => !t.done).length}</small>` : ''}</button>`).join('')}</div>`;
   const typeHead = (sec, ty) => { const r = wtypeRow(sec, ty, rows), bm = sec !== 'Other' ? wtypeBlk(ws, sec, ty) : 0, ts = g[sec][ty], open = ts.filter(t => !t.done).length;
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
     return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time in your calendar blocks for this type this week / its goal">${fmtMin(bm)} in calendar / ${fmtMin(r.min)} goal</span>` : bm ? ` · ${fmtMin(bm)} in calendar` : ''}</span></div>`; };
-  const body = secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
+  const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
     ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
-  return `<section class="card flat wlcard" id="card-week"><div class="chead"><h3>This week's list</h3><span class="row" style="gap:6px"><span class="lab">${left} to do</span><button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></span></div>
+  const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><span class="chev">${fold ? '▸' : '▾'}</span><h3>This week's list</h3></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
+  if (fold) return `<section class="card flat wlcard folded" id="card-week">${head}</section>`;
+  return `<section class="card flat wlcard" id="card-week">${head}
     ${nb ? `<p class="wlnow" style="--sc:var(--${nb.sec.toLowerCase()})"><b>Now:</b> ${esc(nb.t)} until ${nb.e}. Pick one below.${D === today() ? ` <button class="astart" data-act="focusSec" data-sec="${nb.sec}">▶ Start ${nb.sec}</button>` : ''}</p>` : ''}
-    ${all.length ? chips + body + `<button class="link small" data-act="wlDone">${UI.wlDone ? 'Hide done' : 'Show done'}</button>` : `<p class="small muted" style="margin:0">Nothing on this week's list yet. In Scaffold, add this week's tasks (From Todoist, or Plan my week with “Pick days & times for me” off) and they land here by section and type.</p>`}</section>`;
+    ${all.length ? chips + body + (f === 'none' ? '' : `<button class="link small" data-act="wlDone">${UI.wlDone ? 'Hide done' : 'Show done'}</button>`) : `<p class="small muted" style="margin:0">Nothing on this week's list yet. In Scaffold, add this week's tasks (From Todoist, or Plan my week with “Pick days & times for me” off) and they land here by section and type.</p>`}</section>`;
 }
 /* inside a section block: the matching tasks from this week's list, to pick one */
 function blkPickList(b, date) {
@@ -1548,7 +1555,7 @@ function vPlan() {
         ${ts.slice(0, 3).map(t => { const c = catOf(t.cat); return `<span class="mt ${t.done ? 'dn' : ''}"><span class="dot" style="--h:${c ? c.h : 260}"></span>${esc(t.title)}</span>`; }).join('')}${ts.length > 3 ? `<span class="mt">+${ts.length - 3} more</span>` : ''}
         <span class="dots">${ts.slice(0, 6).map(t => { const c = catOf(t.cat); return `<span class="dot" style="--h:${c ? c.h : 260};width:6px;height:6px"></span>`; }).join('')}</span></button>`; }).join('')}</div>`;
   }
-  return header('', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button><button class="btn soft sm" data-act="tdWeek" data-ws="${mondayOf(P)}">${ICON.plus}From Todoist</button><button class="btn soft sm" data-act="tdBlocks" data-ws="${mondayOf(P)}">${ICON.plan}Time blocks</button>`) + (UI.planMode === 'month' ? '' : top3Card(P)) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) + weekListCard(mondayOf(P)) : '') + body +
+  return header('', title, '', `<div class="chip-row">${[['week', 'Week'], ['list', 'Week list'], ['month', 'Month']].map(([k, l]) => `<button class="fchip ${UI.planMode === k ? 'on' : ''}" data-act="pm" data-m="${k}">${l}</button>`).join('')}</div>${dateNav('planNav', UI.planMode === 'day' ? 'Today' : UI.planMode === 'month' ? 'This month' : 'This week')}<button class="btn soft sm" data-act="impOpen">Plan my week</button><button class="btn soft sm" data-act="tdWeek" data-ws="${mondayOf(P)}">${ICON.plus}From Todoist</button><button class="btn soft sm" data-act="tdBlocks" data-ws="${mondayOf(P)}">${ICON.plan}Time blocks</button>`) + (UI.planMode === 'day' ? dayAims(P) : (UI.planMode === 'week' || UI.planMode === 'list') ? weekAimsCard(mondayOf(P)) + weekListCard(mondayOf(P)) : '') + body +
     (UI.planMode === 'list' || UI.planMode === 'month' ? `<p class="small muted">Tap a date to open that day. Repeating blocks (like lectures) are marked ↻.</p>` : '');
 }
 
@@ -1573,13 +1580,23 @@ function trayMeta(t, T, days) {
     catChip(t.cat), t.td ? '<span title="Also in Todoist">↗ Todoist</span>' : ''].filter(Boolean).join('');
   return `${parent ? `<span class="tm-of">${CUTE.leaf}<span>${esc(parent)}${bg ? ` · ${bg.n}/${bg.of}` : ''}</span></span>` : ''}<span class="tm">${bits}</span>`;
 }
+/* Daily view's side list: this week's list by section, type and priority. The section block happening now comes first. */
+function trayWeekList(D, ts) {
+  if (!ts.length) return `<p class="empty small">Nothing on this week's list. Add tasks in Scaffold or From Todoist.</p>`;
+  const ws = mondayOf(D), { g, order } = weekGroups(ws, ts), nb = nowBlock(D), secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
+  if (nb && secs.includes(nb.sec)) secs.sort((a, b) => (b === nb.sec) - (a === nb.sec));
+  const row = t => `<div class="twr" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}"><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="Mark done"></button><span class="wlp p${t.pri || 0}" title="Priority: ${WL_PRI[t.pri || 0][0]}">${WL_PRI[t.pri || 0][1]}</span><button class="twn ${UI.pick === t.id ? 'picked' : ''}" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) : ''}</span></div>`;
+  return `<div class="twl">${secs.map(sec => `<div class="wls${nb && nb.sec === sec ? ' nowsec' : ''}" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}${nb && nb.sec === sec ? '<span class="twnow">now</span>' : ''}</div>
+    ${order(sec).map(ty => { const hit = nb && nb.sec === sec && nb.mtype && nb.mtype.toLowerCase() === ty.toLowerCase(); return `<div class="twty${hit ? ' now' : ''}">${esc(ty)}</div>${g[sec][ty].slice().sort((a, b) => (b.pri || 0) - (a.pri || 0) || ((a.wlo ?? 1e9) - (b.wlo ?? 1e9)) || a.title.localeCompare(b.title)).map(row).join('')}`; }).join('')}</div>`).join('')}</div>`;
+}
 function vCalendar(days) {
   const T = today(); const [a, b] = calRange(days); const H = (b - a) * CAL_PX;
   const sched = scheduledMap(days);
-  const tf = UI.trayF || 'range';
+  const one = days.length === 1, tf0 = UI.trayF || (one ? 'wl' : 'range'), tf = tf0 === 'wl' && !one ? 'range' : tf0;
   const inRange = t => t.date && t.date >= days[0] && t.date <= days[days.length - 1];
-  const tray = (tf === 'nodate' ? bySec : sortTasks)(S.tasks.list.filter(t => !t.done && !sched.has(t.id) && (tf === 'range' ? inRange(t) || (t.date && t.date < T && days.includes(T)) : tf === 'overdue' ? isLate(t, T) : !t.date)));
-  const counts = { range: S.tasks.list.filter(t => !t.done && !sched.has(t.id) && inRange(t)).length, overdue: overdue().length, nodate: S.tasks.list.filter(t => !t.done && !t.date).length };
+  const wlt = one ? weekListTasks(mondayOf(days[0])).filter(t => !t.done && !sched.has(t.id)) : [];
+  const tray = tf === 'wl' ? wlt : (tf === 'nodate' ? bySec : sortTasks)(S.tasks.list.filter(t => !t.done && !sched.has(t.id) && (tf === 'range' ? inRange(t) || (t.date && t.date < T && days.includes(T)) : tf === 'overdue' ? isLate(t, T) : !t.date)));
+  const counts = { wl: wlt.length, range: S.tasks.list.filter(t => !t.done && !sched.has(t.id) && inRange(t)).length, overdue: overdue().length, nodate: S.tasks.list.filter(t => !t.done && !t.date).length };
   const nm = new Date().getHours() * 60 + new Date().getMinutes();
   const col = d => {
     const bl = blocksOn(d);
@@ -1595,12 +1612,12 @@ function vCalendar(days) {
     </div></div>`;
   if (UI.trayHide) return `<div class="cal-wrap notray"><aside class="tray slim"><button class="btn sm soft" data-act="trayTog" title="Show tasks not scheduled yet" aria-label="Show tasks not scheduled yet">☰<br>${tray.length}</button></aside>${grid}</div>`;
   return `<div class="cal-wrap${days.length === 1 ? ' one' : ''}">
-    <aside class="tray"><div class="chead"><b>To schedule</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
-      <div class="chip-row">${[['range', days.length === 1 ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
-      <div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar"><span class="tt">${secPill(t.sec)} ${esc(t.title)}</span><span class="tinfo" data-act="edit" data-id="${t.id}" role="button" aria-label="Open task" title="Details, steps, edit or delete">⋯</span>${trayMeta(t, T, days)}</button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>
+    <aside class="tray"><div class="chead"><b>${tf === 'wl' ? 'Pick a task' : 'To schedule'}</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
+      <div class="chip-row">${[...(one ? [['wl', 'Week list']] : []), ['range', one ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
+      ${tf === 'wl' ? trayWeekList(days[0], wlt) : `<div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar"><span class="tt">${secPill(t.sec)} ${esc(t.title)}</span><span class="tinfo" data-act="edit" data-id="${t.id}" role="button" aria-label="Open task" title="Details, steps, edit or delete">⋯</span>${trayMeta(t, T, days)}</button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>`}
       ${(() => { const sc = S.tasks.list.filter(t => !t.done && sched.has(t.id) && t.date >= days[0] && t.date <= days[days.length - 1]).sort((x, y) => (sched.get(x.id).date + sched.get(x.id).s) < (sched.get(y.id).date + sched.get(y.id).s) ? -1 : 1);
         return sc.length ? `<details class="small"><summary class="muted" style="cursor:pointer">✓ Scheduled · ${sc.length}</summary><ul style="margin:4px 0;padding-left:16px">${sc.map(t => `<li><b>${days.length > 1 ? fmt(sched.get(t.id).date, { weekday: 'short' }) + ' ' : ''}${sched.get(t.id).s}</b> ${esc(t.title)}</li>`).join('')}</ul></details>` : ''; })()}
-      <p class="small muted">${picked ? `<b>Now tap a time</b> on the calendar to place “${esc(picked.title.slice(0, 40))}”. <button class="link" data-act="pick" data-id="${picked.id}">Cancel</button>` : 'Drag onto a time, or tap a task then tap a time. ⋯ opens it.'}</p></aside>
+      <p class="small muted">${picked ? `<b>Now tap a time</b> on the calendar to place “${esc(picked.title.slice(0, 40))}”. <button class="link" data-act="pick" data-id="${picked.id}">Cancel</button>` : tf === 'wl' ? 'Work from your time blocks: pick from the matching section and type, tick it when done. Drag only fixed things (like a mock) onto a time.' : 'Drag onto a time, or tap a task then tap a time. ⋯ opens it.'}</p></aside>
     ${grid}</div>`;
 }
 function scheduleTask(id, date, min) {
@@ -2368,10 +2385,9 @@ const SCAF = [
   ['types', 'Type in your task-type hours', 'From the calculator, into Task mix.', 'Then back here'],
   ['import', 'Pull in this week\'s tasks', 'From your Game Plan or Todoist.', 'Then back here'],
   ['sessions', 'Put your study sessions in Todoist', 'Each session and its length. No sections yet.', 'Then back here'],
-  ['blocks', 'Decide which section each session is for', 'Tap each session in the week calendar and pick S1, S2 or S3. Two sections in one session? Add two blocks.', 'Then back here'],
+  ['blocks', 'Give each session a section and task type', 'Tap each session in the week calendar and pick its Task type (S1, S2 or S3 + type). Two in one session? Add two blocks. Keep going until each type in This week\'s list shows its goal in calendar.', 'Then back here'],
   ['reviews', 'Add your review sessions', 'Hard-skills (S1, S3) and past essays (S2) from your Notion analysis. 45m each.', 'Then back here'],
-  ['place', 'Put your tasks on days and times', 'Drag each task into a session for its section. “Behind last week” goes first.', 'Then back here'],
-  ['top3', 'Copy your top 3 here', 'One per line.', 'Then back here'],
+  ['place', 'Sort this week\'s list', 'Open each section and set H / M / L inside each type (drag to reorder). “Behind last week” goes High. Only fixed things like mocks get a day and time.', 'Then back here'],
   ['queue', 'Plan your re-reviews', 'Just make sure there\'s time for them.', 'Planner extras'],
   ['dates', 'Check dates coming up', 'Registration, tests, deadlines.', 'Planner extras'],
 ];
@@ -2401,7 +2417,7 @@ function scaffoldCard() {
     blocks: `<div class="field" style="gap:3px;min-width:240px">${['S1', 'S2', 'S3'].map(k => { const m = bm(k), gl = Math.round((+sg2[k] || 0) * 60); return `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><span>${secPill(k)} in your calendar</span><span class="${gl && m >= gl ? 'good-t' : 'muted'}" style="font-variant-numeric:tabular-nums">${fmtMin(m)}${gl ? ' / ' + fmtMin(gl) + (m >= gl ? ' ✓' : '') : ' (no goal yet: set it in Hours goals)'}</span></div>`; }).join('')}<div>${cal}</div></div>`,
     import: `<div class="row small"><button ${cute} data-act="impOpen">${ICON.tasks}Plan my week</button><button ${cute} data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button><button ${cute} data-act="tdBlocks" data-ws="${ws}">${ICON.plan}Time blocks from Todoist</button></div>`,
     reviews: `<div class="row small">${[['S1', 'S1 hard-skills'], ['S3', 'S3 hard-skills'], ['S2', 'S2 past essays']].map(([k, l]) => `<button ${cute} data-act="scafRevTask" data-ws="${ws}" data-sec="${k}">${ICON.plus}${l}</button>`).join('')}</div><div class="row small">${['S1', 'S2', 'S3'].map(k => `<a class="link" href="${NOTION_LINKS[k]}" target="_blank" rel="noopener">${k} analysis ↗</a>`).join('')}</div>`,
-    place: cal,
+    place: weekListCard(ws),
     top3: `<textarea class="in" rows="3" style="min-width:min(320px,100%)" data-inp="weekly" data-date="${weekStartOf(last)}" data-k="next" placeholder="1. …&#10;2. …&#10;3. …">${esc(((day(weekStartOf(last)).weekly || {}).next) || '')}</textarea>`,
     queue: `<div class="row small"><span class="muted">${q} topic${q === 1 ? '' : 's'} due for re-review.</span>${q ? `<button ${cute} data-act="scafQueueTask" data-ws="${ws}" data-n="${q}">${ICON.gcontent}Add a re-review task</button>` : ''}<button class="link" data-act="goContent" data-scaf="1">See them</button></div>`,
     dates: up.length ? `<ul class="small">${up.map(x => `<li><b>${fmtShort(x.date)}</b> · ${esc(x.title)} (${diffDays(T, x.date)}d)</li>`).join('')}</ul>` : '<span class="small muted">Nothing in the next 3 weeks.</span>' };
@@ -3425,7 +3441,7 @@ const ROUTINE = [
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
     ['<b>Before you type section hours:</b> look at <b>Follow-through last week</b> at the top of Hours goals. If a section was under ~80%, set its hours closer to what you actually did, not what the calculator wishes.', 'Scaffold', 'go', 'gamsat'],
-    ['<b>Planner:</b> on the Scaffold page set section hours and task-type hours. Then fill <b>This week\'s list</b>: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Set H / M / L priorities inside each type. Then block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type) until every type\'s “in calendar” reaches its goal. Only fixed things like mocks and the next Scaffold get their own time slot. Write your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
+    ['<b>Planner:</b> on the Scaffold page set section hours and task-type hours. Then fill <b>This week\'s list</b>: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Set H / M / L priorities inside each type. Then block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type) until every type\'s “in calendar” reaches its goal. Only fixed things like mocks and the next Scaffold get their own time slot.', 'Open Scaffold', 'scaffoldGo', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
@@ -4108,7 +4124,8 @@ const ACT = {
   orphanDel: () => withUndo('Deleted tasks from removed lists', ['tasks'], () => { const o = new Set(orphans()); S.tasks.list = S.tasks.list.filter(t => !o.has(t)); UI.taskFilter = 'overdue'; commit('tasks'); }),
   tdThisWeek: () => tdOpenPicker('solo', mondayOf(today())),
   tdWeek: el => tdOpenPicker('solo', el.dataset.ws),
-  wlSec: el => { UI.wlSec = el.dataset.k; render(); },
+  wlSec: el => { UI.wlSec = el.dataset.cur === el.dataset.k ? 'none' : el.dataset.k; render(); },
+  wlFold: () => { UI.wlFold = !UI.wlFold; saveUI(); render(); },
   wlDone: () => { UI.wlDone = !UI.wlDone; render(); },
   wlPri: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.pri = ({ 0: 3, 3: 2, 2: 1, 1: 0 })[t.pri || 0]; commit('tasks'); },
   tdBlocks: el => tdBlocksImport(el.dataset.ws || mondayOf(today())),
@@ -4582,7 +4599,7 @@ function startApp(withEx) {
 }
 async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
-  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal' }); } catch (e) {}
+  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold }); } catch (e) {}
   UI.lastSeen = today();
   if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
