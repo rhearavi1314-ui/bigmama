@@ -399,6 +399,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
 .wday .chk::after{left:5px;top:1px;width:4px;height:9px}
 .month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .mh{font-family:var(--f-mono);font-size:12.5px;font-weight:700;color:var(--muted);padding:0 4px}
+.cty{display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:1px}.cty.none{font-weight:600;font-style:italic;opacity:.75}
 .cal-wrap.bare{grid-template-columns:minmax(0,1fr)}.msec{font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--sc) 18%,var(--surface));color:color-mix(in srgb,var(--sc) 85%,var(--ink));align-self:flex-start}
 .mcell{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:92px;padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
 .mcell.out{opacity:.45}
@@ -858,6 +859,9 @@ function skipTask(t, reason) {
 /* a block with a GAMSAT section takes that section's colour; otherwise its list's */
 const SEC_HUE = { S1: 300, S2: 355, S3: 245, All: 150, Other: 90 };
 /* task blocks take their task's section colour; tasks/blocks without a section keep the list colour */
+/* the task type on a section block, so you know what to do in it (hidden when the title already says it) */
+const blkBare = (x, tk) => !tk && /^S[123]$/.test(x.sec || '') && x.t.trim().toUpperCase() === x.sec; /* titled just "S3": show the type as the title */
+const blkType = (x, tk) => { if (tk || x.off || !/^S[123]$/.test(x.sec || '')) return ''; if (blkBare(x, tk) && x.mtype) return ''; if (!x.mtype) return '<span class="cty none">Tap to pick a type</span>'; return x.t.toLowerCase().includes(x.mtype.toLowerCase()) ? '' : `<span class="cty">${esc(x.mtype)}</span>`; };
 /* section blocks: one colour per section, a lighter or darker shade per task type */
 const blkSh = x => { if (x.taskId || x.off || !/^S[123]$/.test(x.sec || '')) return ''; const L = WTYPES[x.sec] || [], i = x.mtype ? L.findIndex(y => y.toLowerCase() === x.mtype.toLowerCase()) : -1, v = i < 0 ? 0 : (i + 1) / L.length; return `;--sh:${v.toFixed(2)}" data-dk="${v > 0.55 ? 1 : ''}`; };
 const blkH = (x, c) => { let k = x.sec; if (!k && x.taskId) { const t = S.tasks.list.find(y => y.id === x.taskId); k = t && secOf(t); } if (!k && !x.off && (!c || c.id === 'gamsat')) return 55; /* only section-less study blocks; lists like Planning keep their colour */ /* general study (no section): orange so it stands out */ return SEC_HUE[k] ?? (c ? c.h : 260); };
@@ -1632,7 +1636,7 @@ function vCalendar(days, o = {}) {
     const bl = blocksOn(d);
     const pos = blkLayout(bl);
     return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const P = pos(x);
-      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}${blkSh(x)}" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}${blkSh(x)}" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(blkBare(x, tk) ? (x.mtype || x.t) : x.t)}</b>${blkType(x, tk)}<small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
