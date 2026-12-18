@@ -1547,7 +1547,9 @@ function tyPick(t, cls = 'in') { const sec = secOf(t), cur = wtypeOf(t), ks = WT
 const selAllBtn = (act, ts, sel) => { const all = ts.every(t => sel.includes(t.id)); return `<button class="link small wlsall" data-act="${act}" data-ids="${ts.map(t => t.id).join(',')}">${all ? 'Unselect all' : `Select all ${ts.length}`}</button>`; };
 const wlParent = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); if (p) return p.title; let c = t.par; if (c == null) { const x = t.ctx || ''; c = / · | › /.test(x) ? (x.includes(' · ') ? x.split(' · ').pop() : x) : /\s/.test(x.trim()) ? x : ''; } /* a lone word is a Todoist label (Physics), not a parent task */
   return (c || '').split(' › ').pop().trim(); };
-const wlParKey = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); return p ? 'o' + p.id : wlParent(t) ? 'c' + normTask(wlParent(t)) : ''; };
+const wlParKey = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); return p ? 'o' + p.id : t.parId ? 'p' + t.parId : wlParent(t) ? 'c' + normTask(wlParent(t)) + '|' + normTask(wlSubj(t)) : ''; };
+/* the Todoist label in front of the path (Physics · Khan academy (HS)), to tell same-named courses apart */
+const wlSubj = t => { const x = t.ctx || ''; return x.includes(' · ') ? x.split(' · ')[0] : ''; };
 const wlRow = (t, pick, sub) => `<li class="wlt ${sub ? 'wlsub' : ''} ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${sub && sub.hide ? 'hidden' : ''} ${t.done ? '' : `${UI.wlSel ? '' : 'draggable="true" '}data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${!sub && wlParent(t) ? `<small class="wlof">${esc(wlParent(t))} ›</small> ` : ''}${esc(t.title)}</button>${pick && !t.done ? tyPick(t, 'wltyp') : ''}<span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>`;
 /* the block happening now (or next) today, if it's a section block */
 function nowBlock(D) {
@@ -1562,7 +1564,7 @@ function wlFold(ts, p) {
   const seen = new Set(); let h = '';
   for (const t of ts) { const k = wlParKey(t), kids = k && by[k]; if (!kids || kids.length < 2) { h += wlRow(t); continue; } if (seen.has(k)) continue; seen.add(k);
     const gk = k, open = !!(UI.wlGrp && UI.wlGrp[gk]), ids = kids.map(x => x.id).join(','), est = kids.reduce((m, x) => m + (taskEst(x) || 0), 0);
-    h += `<li class="wlt wlgrp ${open ? 'open' : ''}" ${UI.wlSel ? '' : 'draggable="true" '}data-wl="${kids[0].id}" data-wlg="${ids}"><button class="wlgt" data-act="wlGrp" data-k="${esc(gk)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} sub-tasks">${open ? '▾' : '▸'}</button>${UI.wlSel ? selAllBtn('wlSelAll', kids, UI.wlSel).replace('link small wlsall', 'wlp wlsel wlgsel').replace(/>[^<]*<\/button>$/, `>${kids.every(x => UI.wlSel.includes(x.id)) ? '✓' : ''}</button>`) : `<button class="wlp p${p}" data-act="wlGrpPri" data-ids="${ids}" title="Priority for all ${kids.length}: ${WL_PRI[p][0]}. Tap to change">${WL_PRI[p][1]}</button>`}<button class="wln" data-act="wlGrp" data-k="${esc(gk)}"><b>${esc(wlParent(t))}</b> <span class="wlcnt">${kids.length}</span></button><span class="wlm">${est ? fmtMin(est) : ''}</span></li>${kids.map(x => wlRow(x, false, { hide: !open })).join('')}`; }
+    h += `<li class="wlt wlgrp ${open ? 'open' : ''}" ${UI.wlSel ? '' : 'draggable="true" '}data-wl="${kids[0].id}" data-wlg="${ids}"><button class="wlgt" data-act="wlGrp" data-k="${esc(gk)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} sub-tasks">${open ? '▾' : '▸'}</button>${UI.wlSel ? selAllBtn('wlSelAll', kids, UI.wlSel).replace('link small wlsall', 'wlp wlsel wlgsel').replace(/>[^<]*<\/button>$/, `>${kids.every(x => UI.wlSel.includes(x.id)) ? '✓' : ''}</button>`) : `<button class="wlp p${p}" data-act="wlGrpPri" data-ids="${ids}" title="Priority for all ${kids.length}: ${WL_PRI[p][0]}. Tap to change">${WL_PRI[p][1]}</button>`}<button class="wln" data-act="wlGrp" data-k="${esc(gk)}"><b>${esc(wlParent(t))}</b>${wlSubj(t) ? ` <small class="wlof">${esc(wlSubj(t))}</small>` : ''} <span class="wlcnt">${kids.length}</span></button><span class="wlm">${est ? fmtMin(est) : ''}</span></li>${kids.map(x => wlRow(x, false, { hide: !open })).join('')}`; }
   return h;
 }
 function wlPriGroups(od, sec, ty) {
@@ -3389,7 +3391,7 @@ function tdPicksToItems() {
     let root = x; while (root.parentId && TDP.byId.get(String(root.parentId))) root = TDP.byId.get(String(root.parentId));
     const sn = (TDP.secName.get(String(x.sectionId || root.sectionId)) || '').toLowerCase(), lc = cats().find(c => c.id !== 'gamsat' && (c.name.toLowerCase().replace(/s$/, '') === sn.replace(/s$/, '') || (c.id === 'planning' && /planning/.test(sn))));
     const ctx = [sj && (!lc || sj.toLowerCase() !== lc.name.toLowerCase()) ? sj : '', path.join(' › ')].filter(Boolean).join(' · ');
-    return { tdId: id, tdAt: d, date: inWeek ? d : null, sec, cat: lc ? lc.id : '', title: x.content, ctx, par: path.join(' › '),
+    return { tdId: id, tdAt: d, date: inWeek ? d : null, sec, cat: lc ? lc.id : '', title: x.content, ctx, par: path.join(' › '), parId: x.parentId ? String(x.parentId) : '',
       est: tdMins(x.duration) || steps.reduce((m, c) => m + tdMins(c.duration), 0), steps: steps.map(c => ({ t: c.content, tdId: String(c.id), est: tdMins(c.duration) })) };
   };
   for (const id of TDP.picked) {
@@ -3434,7 +3436,7 @@ function tdSyncRows() {
   const dates = Array.from({ length: 7 }, (_, i) => addDays(IMP.week.start, i)), old = new Map(IMP.rows.filter(r => r.td).map(r => [r.td, r]));
   IMP.rows = IMP.rows.filter(r => r.group !== 'From Todoist');
   for (const it of tdPicksToItems()) { const o = old.get(it.tdId);
-    IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, ctx: it.ctx, par: it.par || '', sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
+    IMP.rows.push(o || { id: uid(), kind: 'task', group: 'From Todoist', day: it.date ? dates.indexOf(it.date) : 'none', title: it.title, ctx: it.ctx, par: it.par || '', parId: it.parId || '', sec: it.sec, est: it.est || 45, estLocked: true, study: true, fixed: true, on: true, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: it.tdId, tdAt: it.tdAt, steps: it.steps }); }
   /* a Game Plan row that's also ticked from Todoist: untick the doc copy so it isn't added twice */
   const tdN = new Set(IMP.rows.filter(r => r.group === 'From Todoist').map(r => normTask(r.title)));
   for (const r of IMP.rows) { if (r.group === 'From Todoist' || r.kind !== 'task') continue;
@@ -3443,7 +3445,7 @@ function tdSyncRows() {
 
 function tdSoloAdd() {
   const items = tdPicksToItems(); let n = 0;
-  let linkedN = 0; for (const it of items) { const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(it.title)); if (same) { same.td = { id: it.tdId, at: it.tdAt || '', done: false }; linkedN++; continue; } n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, par: it.par || '', date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
+  let linkedN = 0; for (const it of items) { const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(it.title) && (!x.ctx || !it.ctx || normTask(x.ctx) === normTask(it.ctx))); if (same) { same.td = { id: it.tdId, at: it.tdAt || '', done: false }; if (same.par == null && it.par != null) same.par = it.par; linkedN++; continue; } n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, par: it.par || '', parId: it.parId || '', date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
   touch('tasks'); closeSheet(); toast(`${n} added from Todoist${linkedN ? `, ${linkedN} already in your planner (linked, not copied)` : ''}${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
 }
 const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
@@ -3490,13 +3492,18 @@ async function tdBlocksImport(ws) {
   finally { TDB_BUSY = false; }
 }
 async function tdPull() {
-  const T = today(), linked = S.tasks.list.filter(t => t.td && (!t.date || t.date >= addDays(T, -14))).slice(0, 25);
+  const T = today(), linked = S.tasks.list.filter(t => t.td && (!t.date || t.date >= addDays(T, -14))).sort((a, b) => (a.par == null ? 0 : 1) - (b.par == null ? 0 : 1)).slice(0, 25), parN = {};
   if (!linked.length || TDX.busy || Date.now() - TDX.pulled < 60000) return;
   TDX.busy = true; TDX.pulled = Date.now(); let changed = false;
   for (const t of linked) {
     try {
       const p = await tdCall('fetch-object', { type: 'task', id: t.td.id });
-      const x = tdItems(p)[0] || (p && (p.task || p)); if (!x || typeof x !== 'object' || !('checked' in x || 'isCompleted' in x || 'completedAt' in x)) continue;
+      const x = tdItems(p)[0] || (p && (p.object || p.task || p)); if (!x || typeof x !== 'object') continue;
+      if (t.par == null && 'content' in x) { /* learn the Todoist parent task's name, so sub-items fold under it in the week list */
+        const pid = x.parentId || x.parent_id; if (!pid) { t.par = ''; changed = true; }
+        else { if (!(pid in parN)) { try { const q = await tdCall('fetch-object', { type: 'task', id: String(pid) }), y = tdItems(q)[0] || (q && (q.object || q.task || q)); parN[pid] = (y && y.content) || null; } catch (e2) { parN[pid] = null; } }
+          if (parN[pid]) { t.par = parN[pid]; t.parId = String(pid); changed = true; } } }
+      if (!('checked' in x || 'isCompleted' in x || 'completedAt' in x)) continue;
       const remote = !!(x.checked || x.isCompleted || x.completedAt);
       if (remote !== t.td.done) { t.td.done = remote; if (t.done !== remote) { t.done = remote; t.doneAt = remote ? Date.now() : null; if (!remote) { t.skipped = false; t.skippedAt = null; } syncStepsFrom(t); } changed = true; }
     } catch (e) { if (e && ['not_granted', 'capability_disabled', 'not_in_manifest', 'server_not_connected', 'needs_reauth'].includes(e.code)) break; }
@@ -3901,7 +3908,7 @@ function impCreate() {
     else if (r.kind === 'block') { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: r.s, e: r.e, t: r.title, cat: r.cat || '', imp: ws }); keys.add(dayKey(d)); nB++; }
     else {
       const t = newTask({ title: r.title, date: nd ? null : d, cat: r.study ? (r.cat || '') : (gamsatCat() ? gamsatCat().id : ''), sec: r.sec || '', est: r.est || 0, pri: r.pri || 0, imp: ws, due: nd && IMP.due !== false ? addDays(ws, 6) : null });
-      if (r.td) { if (tdLinked(r.td)) continue; const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(r.title)); if (same) { same.td = { id: r.td, at: r.tdAt || '', done: false }; continue; } t.ctx = r.ctx || ''; if (r.par) t.par = r.par; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
+      if (r.td) { if (tdLinked(r.td)) continue; const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(r.title) && (!x.ctx || !r.ctx || normTask(x.ctx) === normTask(r.ctx))); if (same) { same.td = { id: r.td, at: r.tdAt || '', done: false }; if (same.par == null && r.par != null) same.par = r.par; continue; } t.ctx = r.ctx || ''; if (r.par) t.par = r.par; if (r.parId) t.parId = r.parId; t.td = { id: r.td, at: r.tdAt || '', done: false }; t.subs = (r.steps || []).map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })); if (t.subs.some(s => s.est)) t.est = 0; }
       S.tasks.list.push(t); nT++;
       if (!nd && P.times[r.id]) { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s: P.times[r.id][0], e: P.times[r.id][1], t: r.title, cat: t.cat, imp: ws, taskId: t.id }); keys.add(dayKey(d)); nB++; }
     }
