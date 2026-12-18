@@ -3914,6 +3914,13 @@ function taskSheet(id) {
     </div></details>
     <div class="row" style="justify-content:space-between"><button class="btn danger" data-act="taskDel" data-id="${id}">Delete</button><div class="row"><button class="btn" data-act="taskTmr" data-id="${id}">Move to tomorrow</button><button class="btn pri" data-act="close">Done</button></div></div>`);
 }
+/* what a block is for: a section + task type, general study, planning (reviews, Scaffold) or unavailable */
+const planCat = () => cats().find(c => /^planning\b/i.test(c.name)) || cats().find(c => /plan/i.test(c.name) && !/practice/i.test(c.name));
+function blkKind(b) { if (b.off) return 'off'; if (/^S[123]$/.test(b.sec || '')) return `${b.sec}|${b.mtype || ''}`; const pc = planCat(); if (pc && b.cat === pc.id) return 'plan'; return 'gen'; }
+function blkKindField(b) {
+  const v = blkKind(b), o = (val, l) => `<option value="${esc(val)}" ${v.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div class="field" style="grid-column:1/-1"><span class="lab">What's this block for?</span><select class="in" id="bk-ty">${['S1', 'S2', 'S3'].map(k => `<optgroup label="${k} · ${WL_SEC[k]}">${o(k + '|', `${k} · any type`)}${WTYPES[k].map(ty => o(`${k}|${ty}`, `${k} · ${ty}`)).join('')}</optgroup>`).join('')}<optgroup label="Other">${o('gen', 'General study (any section, orange)')}${o('plan', 'Planning: reviews, Scaffold (green)')}${o('off', 'Unavailable (grey)')}</optgroup></select><span class="small muted">A section + type counts towards that type's planned hours and shows its tasks below.</span></div>`;
+}
 function blockSheet(date, id, rec, at) {
   const isNew = !id;
   let b = isNew ? { s: at || '09:00', e: toTime(Math.min(toMin(at || '09:00') + 60, 23 * 60 + 59)), t: '', cat: '' } : rec ? S.core.recBlocks.find(r => r.id === id) : (day(date).blocks || []).find(x => x.id === id);
@@ -3924,11 +3931,8 @@ function blockSheet(date, id, rec, at) {
     ${lt ? `<div class="row" style="justify-content:space-between;background:var(--sunk);border-radius:12px;padding:10px 12px"><span class="small">${lt.done ? '✓ Done' : 'Not done yet'} · <button class="link" data-act="edit" data-id="${lt.id}">Open full task</button></span><button class="btn ${lt.done ? '' : 'pri'}" data-act="blkDone" data-tid="${lt.id}">${lt.done ? 'Undo done' : '✓ Mark done'}</button></div>${lt.subs.length ? `<div class="field" style="gap:2px"><span class="lab" id="bk-stc">Steps · ${lt.subs.filter(x => x.done).length}/${lt.subs.length} done</span><ul class="tasks"><li class="subs"><ul>${lt.subs.map(x => `<li class="task ${x.done ? 'done' : ''}"><button class="chk" data-act="blkSub" data-tid="${lt.id}" data-s="${x.id}" data-bid="${id}" data-date="${date}" data-rec="${rec ? 1 : ''}" aria-label="${x.done ? 'Mark step not done' : 'Mark step done'}"></button><span class="tmain"><span class="ttitle">${esc(x.t)}</span>${x.est ? `<span class="tmeta"><span>${fmtMin(x.est)}</span></span>` : ''}</span></li>`).join('')}</ul></li></ul></div>` : ''}` : ''}
     <input class="in" id="bk-t" style="font-size:17px" value="${esc(b.t)}" placeholder="What's this time for?" autofocus>
     <div class="grid2"><div class="field"><span class="lab">From</span><input type="time" class="in" id="bk-s" value="${b.s}"></div><div class="field"><span class="lab">To</span><input type="time" class="in" id="bk-e" value="${b.e}"></div>
-    <div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div><div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
-    ${b.taskId ? '' : `<div class="field"><span class="lab">GAMSAT section</span><select class="in" id="bk-sec">${Object.entries({ '': 'None (use the list colour)', All: 'All / general GAMSAT (green)', S1: 'S1 · Humanities (purple)', S2: 'S2 · Writing (pink)', S3: 'S3 · Sciences (blue)', Other: 'Personal / other (yellow)' }).map(([k, l]) => `<option value="${k}" ${(b.sec || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small muted">Sets the block's colour. S1, S2 and S3 blocks also count towards that section's hours for the day.</span></div>`}
-    ${(() => { if (b.taskId) return '';
-      return `<div class="field"><span class="lab">Task type</span><select class="in" id="bk-ty"><option value="">Any type (counts to the section only)</option>${['S1', 'S2', 'S3'].map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}" ${b.mtype && b.sec === k && ty.toLowerCase() === b.mtype.toLowerCase() ? 'selected' : ''}>${k} · ${esc(ty)}</option>`).join('')}</optgroup>`).join('')}</select><span class="small muted">Pick one and this block counts towards that type in This week's list (and its goal in Task mix, if the calculator has one).</span></div>`; })()}
-    ${blkPickList(b, date)}
+    ${b.taskId ? `<div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div>` : blkKindField(b)}<div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
+${blkPickList(b, date)}
     <div class="field"><span class="lab">Repeat weekly on</span><div class="chip-row" id="bk-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="fchip ${recDays.includes(d) ? 'on' : ''}" data-act="chipToggle" data-v="${d}">${DOW[d]}</button>`).join('')}</div><span class="small muted">Pick days to make this repeat, like a weekly lecture. Leave empty for a one-off.</span></div>
     <div class="row" style="justify-content:space-between">${isNew ? '<span></span>' : `<div class="row">${rec ? `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="one">Skip this day</button><button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="all">Delete series</button>` : `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}">${b.taskId ? 'Remove time slot' : 'Delete'}</button>`}</div>`}
     <button class="btn pri" data-act="blockSave" data-id="${id || ''}" data-date="${date}" data-rec="${rec ? 1 : ''}">Save</button></div>`);
@@ -4290,21 +4294,27 @@ const ACT = {
   dayDone: el => { S.core.settings.gamsat.dayDone = el.dataset.v ? today() : ''; commit('core'); toast(el.dataset.v ? "Today's closed. Goals for the rest of the week are rebalanced." : 'Today reopened'); },
   blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
   blockSave: el => {
-    const s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date; let sec = ($('#bk-sec') || {}).value || '', mtype = '';
-    { const ty = ($('#bk-ty') || {}).value || ''; const i = ty.indexOf('|'); if (i > 0) { const k = ty.slice(0, i); mtype = ty.slice(i + 1); sec = k; } }
+    const s = val('bk-s'), e = val('bk-e'), d = val('bk-d') || el.dataset.date; let cat = $('#bk-c') ? val('bk-c') : '', sec = '', mtype = '', off = false;
+    if ($('#bk-ty')) { const ty = $('#bk-ty').value || '', i = ty.indexOf('|'), G = gamsatCat();
+      if (i > 0) { sec = ty.slice(0, i); mtype = ty.slice(i + 1); cat = G ? G.id : ''; }
+      else if (ty === 'plan') cat = (planCat() || {}).id || '';
+      else if (ty === 'off') off = true;
+      else cat = G ? G.id : ''; }
     const auto = (k, ty) => ty ? `${k} ${ty}` : /^S[123]$/.test(k || '') ? k : '';
     const ob0 = el.dataset.rec ? S.core.recBlocks.find(x => x.id === el.dataset.id) : el.dataset.id ? (day(el.dataset.date).blocks || []).find(x => x.id === el.dataset.id) : null;
-    let t = val('bk-t').trim(); if (!t || (ob0 && t === auto(ob0.sec, ob0.mtype))) t = auto(sec, mtype) || t || 'Busy'; /* an auto name follows the section/type you pick */
+    const kindT = (b, K) => auto(b.sec, b.mtype) || ({ off: 'Unavailable', plan: 'Planning', gen: 'Study' })[K];
+    let t = val('bk-t').trim(); const K = off ? 'off' : sec ? '' : (planCat() && cat === planCat().id) ? 'plan' : 'gen';
+    if (!t || (ob0 && !ob0.taskId && (t === kindT(ob0, blkKind(ob0)) || t === 'Busy'))) t = kindT({ sec, mtype }, K) || t || 'Busy'; /* an auto name follows the section/type you pick */
     if (!s || !e || toMin(e) <= toMin(s)) { toast('End time needs to be after the start time'); return; }
     const days = [...document.querySelectorAll('#bk-days .on')].map(b => +b.dataset.v);
     const id = el.dataset.id, wasRec = !!el.dataset.rec, od = el.dataset.date;
-    let keep = {}; if (id && !wasRec) { const dd = day(od, true); const ob = (dd.blocks || []).find(b => b.id === id); if (ob) keep = Object.fromEntries(['taskId', 'imp', 'ex', 'tdb', 'off'].filter(k => ob[k] != null).map(k => [k, ob[k]])); dd.blocks = (dd.blocks || []).filter(b => b.id !== id); touch(dayKey(od)); }
+    let keep = {}; if (id && !wasRec) { const dd = day(od, true); const ob = (dd.blocks || []).find(b => b.id === id); if (ob) keep = Object.fromEntries(['taskId', 'imp', 'ex', 'tdb'].filter(k => ob[k] != null).map(k => [k, ob[k]])); dd.blocks = (dd.blocks || []).filter(b => b.id !== id); touch(dayKey(od)); }
     if (id && wasRec) {
       const r = S.core.recBlocks.find(x => x.id === id);
-      if (days.length) Object.assign(r, { t, s, e, cat, sec, mtype, days }); else { S.core.recBlocks = S.core.recBlocks.filter(x => x.id !== id); const dd = day(od, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e, t, cat, sec, mtype }); touch(dayKey(od)); }
+      if (days.length) { Object.assign(r, { t, s, e, cat, sec, mtype, days }); if (off) r.off = true; else delete r.off; } else { S.core.recBlocks = S.core.recBlocks.filter(x => x.id !== id); const dd = day(od, true); (dd.blocks = dd.blocks || []).push({ id: uid(), s, e, t, cat, sec, mtype, ...(off ? { off: true } : {}) }); touch(dayKey(od)); }
       touch('core');
-    } else if (days.length) { S.core.recBlocks.push({ id: uid(), days, s, e, t, cat, sec, mtype, from: d, until: '', skip: [] }); touch('core'); }
-    else { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ ...keep, id: id || uid(), s, e, t, cat, sec, mtype }); touch(dayKey(d)); }
+    } else if (days.length) { S.core.recBlocks.push({ id: uid(), days, s, e, t, cat, sec, mtype, ...(off ? { off: true } : {}), from: d, until: '', skip: [] }); touch('core'); }
+    else { const dd = day(d, true); (dd.blocks = dd.blocks || []).push({ ...keep, id: id || uid(), s, e, t, cat, sec, mtype, ...(off ? { off: true } : {}) }); touch(dayKey(d)); }
     closeSheet();
   },
   blockDel: el => {
