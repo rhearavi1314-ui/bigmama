@@ -717,6 +717,10 @@ function commit(...keys) { touch(...keys); render(); }
 /* each step remembers when it was ticked, so a type's "Done" can count steps ticked this week */
 function stampSteps() { const now = Date.now(); for (const t of S.tasks.list) for (const x of nodesOf(t.subs)) { if (x.done && !x.doneAt) x.doneAt = now; else if (!x.done && x.doneAt) delete x.doneAt; } }
 function topTodayOnce() { const st = S.core && S.core.settings; if (!st || st.top1 || !S.tasks) return; st.top1 = 1; const T = today(); let n = 0; for (const t of S.tasks.list) if (t.top && !t.done && !t.skipped && t.date !== T) { t.date = T; n++; } touch('core', 'tasks'); if (n) { render(); toast(`${n} starred task${n > 1 ? 's' : ''} moved into today's Top 3`); } }
+function khanUndoOnce() { const st = S.core && S.core.settings; if (!st || st.khanUndo1 || !S.tasks) return; st.khanUndo1 = 1; touch('core');
+  const t = S.tasks.list.find(x => x.td && x.td.id === '6j9wP56XvHpMHwhq'); if (!t || !t.done || !(t.doneAt >= 1797582480000 && t.doneAt <= 1797582660000)) return;
+  t.done = false; t.doneAt = null; delete t.actual; for (const x of nodesOf(t.subs)) if (x.tdId && !x.done) x.tdDone = true; /* Todoist ticked these with the task: mark them so the next sync reopens them there */
+  touch('tasks'); render(); toast(`“${t.title}” is back on your list, with all its steps`); }
 function stepAtOnce() { const st = S.core && S.core.settings; if (!st || st.stepAt1 || !S.tasks) return; for (const t of S.tasks.list) for (const x of nodesOf(t.subs)) if (x.done && !x.doneAt) x.doneAt = 1; st.stepAt1 = 1; touch('core', 'tasks'); }
 
 /* ---- remote sync (private per-person documents) ---- */
@@ -865,9 +869,12 @@ function stepsOf(t) { const out = []; for (const p of S.tasks.list) if (p !== t 
 function syncStepsFrom(t) { const dn = !!(t.done && !t.skipped), hit = []; for (const [p, st] of stepsOf(t)) if (!!st.done !== dn) { st.done = dn; hit.push(p); } return hit; }
 function syncTaskFrom(p, st) { let n = 0; for (const x of S.tasks.list) if (twinMatch(x, p, st) && !!x.done !== !!st.done) { x.done = !!st.done; x.doneAt = x.done ? Date.now() : null; n++; } return n; }
 function stepsNote(ps) { const p = ps.find(x => x.subs.every(y => y.done) && !x.done); if (p) setTimeout(() => toast(`All steps of “${p.title}” are done. Tick it off too if it's finished.`), 1600); }
-function toggleTask(id) {
+function toggleTask(id, sure) {
   const t = S.tasks.list.find(x => x.id === id); if (!t) return;
   if (t.skipped) { t.skipped = false; t.done = false; t.doneAt = null; t.skippedAt = null; commit('tasks'); toast('Back on your list'); return; }
+  /* a task with steps still open is only ticked off whole after you say so (it also ticks it in Todoist, steps included) */
+  if (!sure && !t.done && !isShell(t)) { const left = nodesOf(t.subs).filter(x => !x.done && !(x.parts && x.parts.length)).length;
+    if (left) { openSheet(`<div class="chead" style="margin:0"><h3 style="margin:0">Tick off all of “${esc(t.title)}”?</h3><button class="icon-btn" data-act="close" aria-label="Close">×</button></div><p class="small" style="line-height:1.45">${left} step${left > 1 ? 's' : ''} inside ${left > 1 ? "aren't" : "isn't"} done yet. This ticks off the whole task${t.td ? ', in Todoist too (Todoist then ticks every step inside it)' : ''}.<br>Just finished one step? Close this and tap the heart next to that step instead.</p><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn soft" data-act="close">Cancel</button><button class="btn pri" data-act="toggleSure" data-id="${t.id}">Tick it all off</button></div>`); return false; } }
   t.done = !t.done; t.doneAt = t.done ? Date.now() : null;
   if (t.done) { spawnNext(t); spawnReview(t); } else unspawnReview(t);
   const ps = syncStepsFrom(t); commit('tasks'); if (t.done) stepsNote(ps);
@@ -4351,7 +4358,8 @@ const ACT = {
   day: el => { const d = +el.dataset.d; UI.date = d === 0 ? today() : addDays(UI.date, d); render(); },
   openDay: el => { const stay = UI.view === 'today'; UI.date = el.dataset.date; UI.view = 'today'; UI.schedMode = 'cal'; saveUI(); render(); if (!stay) window.scrollTo(0, 0); },
   openRefl: el => { UI.date = el.dataset.date; UI.view = 'reflect'; if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
-  toggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (t && DO.id === t.id && !DO.s && !t.done) { doStop(true); return; } if (t && DO.id === t.id && DO.s && !t.done) doStop(false, true); toggleTask(el.dataset.id); if (!(t && t.done && t.spent)) askActual(el.dataset.id); else if (t.done) { t.actual = t.actual || t.spent; commit('tasks'); } },
+  toggleSure: el => { closeSheet(); const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t || t.done) return; toggleTask(t.id, true); if (t.done && t.spent) { t.actual = t.actual || t.spent; commit('tasks'); } },
+  toggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (t && DO.id === t.id && !DO.s && !t.done) { doStop(true); return; } if (t && DO.id === t.id && DO.s && !t.done) doStop(false, true); if (toggleTask(el.dataset.id) === false) return; if (!(t && t.done && t.spent)) askActual(el.dataset.id); else if (t.done) { t.actual = t.actual || t.spent; commit('tasks'); } },
   doStart: el => doStart(el.dataset.id, el.dataset.s),
   doPause: () => doPause(),
   doStop: () => doStop(false),
@@ -4403,7 +4411,7 @@ const ACT = {
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
   tf: el => { UI.taskFilter = el.dataset.f; UI.ltSel = null; UI.wlSel = null; saveUI(); render(); },
   wlGrpDone: el => { const ids = el.dataset.ids.split(','), m = el.dataset.main, ts = S.tasks.list.filter(t => (ids.includes(t.id) || t.id === m) && !t.done);
-    withUndo(`${ts.length} task${ts.length > 1 ? 's' : ''} done`, ['tasks'], () => { for (const t of ts) toggleTask(t.id); }); },
+    withUndo(`${ts.length} task${ts.length > 1 ? 's' : ''} done`, ['tasks'], () => { for (const t of ts) toggleTask(t.id, true); }); },
   chevSet: el => { S.core.settings.chev = el.dataset.k; touch('core'); applyLook(); document.querySelectorAll('.chevpick button').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); }); },
   wlHelp: () => openSheet(`<div class="chead" style="margin:0"><h3 style="margin:0">How this list works</h3><button class="icon-btn" data-act="close" aria-label="Close">×</button></div>
     <div class="small" style="display:flex;flex-direction:column;gap:10px;line-height:1.45">
@@ -4485,7 +4493,7 @@ const ACT = {
   agDone: () => { UI.agDone = !UI.agDone; render(); },
   dayReopen: () => { S.core.settings.gamsat.dayDone = ''; const T = today(); const st = S.tasks.list.find(x => x.auto === 'shutdown' && x.date === T && x.done); if (st) { st.done = false; st.doneAt = null; touch('tasks'); } UI.date = T; commit('core'); toast('Today reopened. Press Plan tomorrow when you\'re done.'); },
   dayDone: el => { S.core.settings.gamsat.dayDone = el.dataset.v ? today() : ''; commit('core'); toast(el.dataset.v ? "Today's closed. Goals for the rest of the week are rebalanced." : 'Today reopened'); },
-  blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
+  blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); if (toggleTask(t.id) === false) return; toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
   blockSave: el => {
     const s = val('bk-s'), e = val('bk-e'), d = val('bk-d') || el.dataset.date; let cat = $('#bk-c') ? val('bk-c') : '', sec = '', mtype = '', off = false;
     if ($('#bk-sec')) { const k = $('#bk-sec').value || 'gen', G = gamsatCat();
@@ -5050,10 +5058,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(stepAtOnce); once(topTodayOnce); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(khanUndoOnce); once(stepAtOnce); once(topTodayOnce); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(stepAtOnce); once(topTodayOnce); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(khanUndoOnce); once(stepAtOnce); once(topTodayOnce); } else welcome();
 }
 boot();
 </script>
