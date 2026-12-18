@@ -2194,7 +2194,7 @@ function dayAims(D) {
       <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · planned / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
       ${wpc != null ? `<div class="aline"><span class="alab"><i class="ai">${CUTE.heart}</i>Week's list · tasks done</span><span class="anum">${wd}<small> / ${wt.length}</small> <b class="${pctCls(wpc)}">${wpc}%</b></span></div>${bar(wd, wt.length)}` : ''}
-      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Goal</span><span>Planned</span><span title="goal minus planned">To plan</span><span>Done</span><span title="goal minus done">Left</span></li>${types}</ul>` : ''}</div>`;
+      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Goal</span><span>Planned</span><span title="goal minus planned">To plan</span><span>Done</span><span title="goal minus done">To do</span></li>${types}</ul>` : ''}</div>`;
   };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 class="aimh"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
