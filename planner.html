@@ -3303,9 +3303,16 @@ async function tdBlocksImport(ws) {
     const end = addDays(ws, 6), G = gamsatCat() ? gamsatCat().id : '';
     const when = x => String(x.dueDate || (x.due && (x.due.datetime || x.due.date)) || '');
     const inWeek = all.filter(x => !x.checked && when(x).slice(0, 10) >= ws && when(x).slice(0, 10) <= end);
-    const timed = [], untimed = [];
+    const timed = [], untimed = []; let gone = 0, past = 0;
+    /* remembers every Todoist block it has brought in: one you deleted here never comes back, and one that's already over isn't brought in the first time */
+    const seen = st.tdbSeen || (st.tdbSeen = {}), cut = addDays(today(), -60); for (const k of Object.keys(seen)) if (seen[k] < cut) delete seen[k];
+    const here = new Set(); for (let i = 0; i < 7; i++) for (const b of (day(addDays(ws, i)).blocks || [])) if (b.tdb) here.add(b.tdb);
+    const nowD = today(), nowM = new Date().getHours() * 60 + new Date().getMinutes();
     for (const x of inWeek) { const w = when(x), m = w.match(/T(\d\d):(\d\d)/); if (!m) { untimed.push(x); continue; }
-      const s0 = +m[1] * 60 + +m[2], dur = tdMins(x.duration) || 60; const labs = (x.labels || []).map(String);
+      const s0 = +m[1] * 60 + +m[2], dur = tdMins(x.duration) || 60, xid = String(x.id), xd = w.slice(0, 10);
+      if (seen[xid] && !here.has(xid)) { gone++; continue; }
+      if (!here.has(xid) && (xd < nowD || (xd === nowD && Math.min(s0 + dur, 23 * 60 + 59) <= nowM))) { past++; continue; }
+      seen[xid] = xd; const labs = (x.labels || []).map(String);
       const sec = (labs.find(l => /^S[123]$/i.test(l)) || ((String(x.content).match(/\bS([123])\b/) || [])[1] ? 'S' + String(x.content).match(/\bS([123])\b/)[1] : '') || '').toUpperCase();
       const off = labs.some(l => /unavail|busy|work|placement/i.test(l)) || /^unavailable$/i.test(String(x.content).trim());
       const mxr = sec && mixFor(ws) ? mixFor(ws).rows.filter(r => r.sec === sec) : [], hay = (String(x.content) + ' ' + labs.join(' ')).toLowerCase();
@@ -3313,7 +3320,9 @@ async function tdBlocksImport(ws) {
       timed.push({ date: w.slice(0, 10), b: { id: uid(), s: toTime(s0), e: toTime(Math.min(s0 + dur, 23 * 60 + 59)), t: String(x.content).trim() || 'Block', cat: off ? '' : G, ...(sec ? { sec } : {}), ...(ty ? { mtype: ty.name } : {}), ...(off ? { off: true } : {}), tdb: String(x.id) } }); }
     for (let i = 0; i < 7; i++) { const d = addDays(ws, i), dd = day(d); if (dd.blocks && dd.blocks.some(b => b.tdb)) { dd.blocks = dd.blocks.filter(b => !b.tdb); touch(dayKey(d)); } }
     for (const { date, b } of timed) { const dd = day(date, true); (dd.blocks = dd.blocks || []).push(b); touch(dayKey(date)); }
-    commit();
+    touch('core'); commit();
+    const skipNote = [gone && `${gone} you deleted here left out`, past && `${past} already over left out`].filter(Boolean).join(' · ');
+    toast((timed.length ? `${timed.length} time block${timed.length > 1 ? 's' : ''} in your calendar for ${fmtShort(ws)} – ${fmtShort(end)}` : `No new time blocks for ${fmtShort(ws)} – ${fmtShort(end)}`) + (skipNote ? ` · ${skipNote}` : '') + (timed.length || !untimed.length ? '' : '.')); if (timed.length || gone || past) { if (untimed.length) setTimeout(() => toast(`${untimed.length} skipped (no start time in Todoist: ${untimed.map(x => `${x.content} ${fmtShort(when(x).slice(0, 10))}`).join(', ')})`), 2500); return; }
     toast(timed.length ? `${timed.length} time block${timed.length > 1 ? 's' : ''} added for ${fmtShort(ws)} – ${fmtShort(end)}${untimed.length ? ` · ${untimed.length} skipped (no start time in Todoist: ${untimed.map(x => `${x.content} ${fmtShort(when(x).slice(0, 10))}`).join(', ')})` : ''}`
       : untimed.length ? `Your time blocks this week have no start times in Todoist (${untimed.length}). Give them a time there, then import again.` : `No time blocks in Todoist for ${fmtShort(ws)} – ${fmtShort(end)}.`);
   } catch (e) { toast(tdErr(e)); }
