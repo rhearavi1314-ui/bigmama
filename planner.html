@@ -3918,9 +3918,10 @@ function taskSheet(id) {
 /* what a block is for: a section + task type, general study, planning (reviews, Scaffold) or unavailable */
 const planCat = () => cats().find(c => /^planning\b/i.test(c.name)) || cats().find(c => /plan/i.test(c.name) && !/practice/i.test(c.name));
 function blkKind(b) { if (b.off) return 'off'; if (/^S[123]$/.test(b.sec || '')) return `${b.sec}|${b.mtype || ''}`; const pc = planCat(); if (pc && b.cat === pc.id) return 'plan'; return 'gen'; }
+function blkTypeOpts(k, cur) { return `<option value="">Any type</option>${(WTYPES[k] || []).map(ty => `<option ${String(cur || '').toLowerCase() === ty.toLowerCase() ? 'selected' : ''}>${esc(ty)}</option>`).join('')}`; }
 function blkKindField(b) {
-  const v = blkKind(b), o = (val, l) => `<option value="${esc(val)}" ${v.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${esc(l)}</option>`;
-  return `<div class="field" style="grid-column:1/-1"><span class="lab">What's this block for?</span><select class="in" id="bk-ty">${['S1', 'S2', 'S3'].map(k => `<optgroup label="${k} · ${WL_SEC[k]}">${o(k + '|', `${k} · any type`)}${WTYPES[k].map(ty => o(`${k}|${ty}`, `${k} · ${ty}`)).join('')}</optgroup>`).join('')}<optgroup label="Other">${o('gen', 'General study (any section, orange)')}${o('plan', 'Planning: reviews, Scaffold (green)')}${o('off', 'Unavailable (grey)')}</optgroup></select><span class="small muted">A section + type counts towards that type's planned hours and shows its tasks below.</span></div>`;
+  const v = blkKind(b), k = v.includes('|') ? v.split('|')[0] : v, o = (val, l) => `<option value="${val}" ${k === val ? 'selected' : ''}>${esc(l)}</option>`, isS = /^S[123]$/.test(k);
+  return `<div class="field"><span class="lab">Section</span><select class="in" id="bk-sec" data-ch="bkSec">${['S1', 'S2', 'S3'].map(x => o(x, `${x} · ${WL_SEC[x]}`)).join('')}${o('gen', 'General study (any section)')}${o('plan', 'Planning (reviews, Scaffold)')}${o('off', 'Unavailable')}</select></div><div class="field" id="bk-mtw" ${isS ? '' : 'hidden'}><span class="lab">Task type</span><select class="in" id="bk-mt">${isS ? blkTypeOpts(k, b.mtype) : ''}</select></div>`;
 }
 function blockSheet(date, id, rec, at) {
   const isNew = !id;
@@ -4296,10 +4297,10 @@ const ACT = {
   blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
   blockSave: el => {
     const s = val('bk-s'), e = val('bk-e'), d = val('bk-d') || el.dataset.date; let cat = $('#bk-c') ? val('bk-c') : '', sec = '', mtype = '', off = false;
-    if ($('#bk-ty')) { const ty = $('#bk-ty').value || '', i = ty.indexOf('|'), G = gamsatCat();
-      if (i > 0) { sec = ty.slice(0, i); mtype = ty.slice(i + 1); cat = G ? G.id : ''; }
-      else if (ty === 'plan') cat = (planCat() || {}).id || '';
-      else if (ty === 'off') off = true;
+    if ($('#bk-sec')) { const k = $('#bk-sec').value || 'gen', G = gamsatCat();
+      if (/^S[123]$/.test(k)) { sec = k; mtype = ($('#bk-mt') || {}).value || ''; cat = G ? G.id : ''; }
+      else if (k === 'plan') cat = (planCat() || {}).id || '';
+      else if (k === 'off') off = true;
       else cat = G ? G.id : ''; }
     const auto = (k, ty) => ty ? `${k} ${ty}` : /^S[123]$/.test(k || '') ? k : '';
     const ob0 = el.dataset.rec ? S.core.recBlocks.find(x => x.id === el.dataset.id) : el.dataset.id ? (day(el.dataset.date).blocks || []).find(x => x.id === el.dataset.id) : null;
@@ -4562,6 +4563,7 @@ const ACT = {
 };
 
 const CH = {
+  bkSec(el) { const k = el.value, S3 = /^S[123]$/.test(k), w = $('#bk-mtw'), m = $('#bk-mt'); if (w) w.hidden = !S3; if (m) m.innerHTML = S3 ? blkTypeOpts(k, '') : ''; },
   sessMin: el => { const f = sessFind(el.dataset.d, el.dataset.id), m = Math.round(+el.value); if (!f || !(m > 0)) return; f.min = m; commit(dayKey(el.dataset.d)); toast(`Changed to ${fmtMin(m)}`); },
   resDir: el => { const fs = [...(el.files || [])].filter(f => !/(^|\/)\./.test(f.webkitRelativePath || f.name)); if (!fs.length) { toast('No files found in that folder'); return; }
     const items = fs.map(f => { const p = f.webkitRelativePath || f.name; const parts = p.split('/'); return { title: parts.pop(), group: parts.join(' / ') || 'Mac folder', path: p }; });
