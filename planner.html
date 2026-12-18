@@ -24,7 +24,7 @@
   --bad-soft: oklch(0.94 0.035 25);
   --warn: oklch(0.66 0.13 70);
   --s1: oklch(0.56 0.14 300); --s2: oklch(0.64 0.16 355); --s3: oklch(0.64 0.14 236); --tb: #fff;
-  --chipL: 0.935; --chipC: 0.045; --chipTL: 0.42; --dotL: 0.66;
+  --chipL: 0.935; --chipC: 0.045; --chipTL: 0.42; --dotL: 0.66; --shD: -0.33;
   --scrim: oklch(0.25 0.02 var(--ph) / 0.35);
   --shadow: 0 1px 2px oklch(0.3 0.02 var(--ph) / 0.05), 0 6px 22px oklch(0.3 0.02 var(--ph) / 0.06);
   --f-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
@@ -46,7 +46,7 @@
   --on-accent: oklch(0.2 0.03 var(--ah));
   --good: oklch(0.74 0.12 150); --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.32 0.06 25); --warn: oklch(0.78 0.12 75);
   --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.78 0.11 236); --tb: var(--surface);
-  --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72;
+  --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72; --shD: 0.2;
   --scrim: oklch(0.05 0 0 / 0.55);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 26px oklch(0 0 0 / 0.25);
   color-scheme: dark;
@@ -65,7 +65,7 @@
   --on-accent: oklch(0.2 0.03 var(--ah));
   --good: oklch(0.74 0.12 150); --bad: oklch(0.72 0.15 25); --bad-soft: oklch(0.32 0.06 25); --warn: oklch(0.78 0.12 75);
   --s1: oklch(0.74 0.12 300); --s2: oklch(0.77 0.13 355); --s3: oklch(0.78 0.11 236); --tb: var(--surface);
-  --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72;
+  --chipL: 0.33; --chipC: 0.05; --chipTL: 0.86; --dotL: 0.72; --shD: 0.2;
   --scrim: oklch(0.05 0 0 / 0.55);
   --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 26px oklch(0 0 0 / 0.25);
   color-scheme: dark;
@@ -532,6 +532,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .cblk.back,.blk.back{z-index:1;box-shadow:none}.cblk.back b,.blk.back b{opacity:.85}
 .cblk.infront,.blk.infront{z-index:3;box-shadow:0 2px 6px color-mix(in oklch,var(--ink) 18%,transparent)}
 .blk.gen,.wb.gen,.cblk.gen{background:oklch(var(--chipL) calc(var(--chipC) + 0.05) 55);border-left-color:oklch(0.7 0.17 50)}
+[style*="--sh"].cblk,[style*="--sh"].blk,[style*="--sh"].wb{background:oklch(calc(var(--chipL) + var(--sh) * var(--shD)) calc(var(--chipC) + var(--sh) * 0.09) var(--h));border-left-color:oklch(calc(var(--dotL) - var(--sh) * 0.14) 0.15 var(--h))}
+:root:not([data-theme="dark"]) [data-dk="1"].cblk,:root:not([data-theme="dark"]) [data-dk="1"].blk,:root:not([data-theme="dark"]) [data-dk="1"].wb{color:#fff}:root:not([data-theme="dark"]) [data-dk="1"] small{color:rgba(255,255,255,.85)}
 .blk.off,.wb.off,.cblk.off{filter:grayscale(1);opacity:.7}
 </style>
 
@@ -671,7 +673,7 @@ const dayKey = date => 'm:' + mkey(date);
 
 let localTimer;
 function saveLocal() { clearTimeout(localTimer); localTimer = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }, 250); }
-function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide, schedMode: UI.schedMode, wlFold: !!UI.wlFold })); } catch (e) {} }
+function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide, schedMode: UI.schedMode, wlFold: !!UI.wlFold, wkTray: !!UI.wkTray })); } catch (e) {} }
 function touch(...keys) {
   if (typeof tdSoon === 'function' && S.tasks && S.tasks.list.some(t => t.td)) tdSoon();
   const now = Date.now();
@@ -854,6 +856,8 @@ function skipTask(t, reason) {
 /* a block with a GAMSAT section takes that section's colour; otherwise its list's */
 const SEC_HUE = { S1: 300, S2: 355, S3: 245, All: 150, Other: 90 };
 /* task blocks take their task's section colour; tasks/blocks without a section keep the list colour */
+/* section blocks: one colour per section, a lighter or darker shade per task type */
+const blkSh = x => { if (x.taskId || x.off || !/^S[123]$/.test(x.sec || '')) return ''; const L = WTYPES[x.sec] || [], i = x.mtype ? L.findIndex(y => y.toLowerCase() === x.mtype.toLowerCase()) : -1, v = i < 0 ? 0 : (i + 1) / L.length; return `;--sh:${v.toFixed(2)}" data-dk="${v > 0.55 ? 1 : ''}`; };
 const blkH = (x, c) => { let k = x.sec; if (!k && x.taskId) { const t = S.tasks.list.find(y => y.id === x.taskId); k = t && secOf(t); } if (!k && !x.off && (!c || c.id === 'gamsat')) return 55; /* only section-less study blocks; lists like Planning keep their colour */ /* general study (no section): orange so it stands out */ return SEC_HUE[k] ?? (c ? c.h : 260); };
 function blocksOn(date) {
   const own = (day(date).blocks || []).map(b => ({ ...b, rec: false }));
@@ -1355,7 +1359,7 @@ function timeline(D) {
   for (let h = a; h <= b; h++) html += `<div class="hr" style="top:${(h - a) * PX}px"><span>${pad(h)}:00</span></div>`;
   bl.forEach((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const st = blkState(x, D), dn = st === 'done';
     const P = pos(x);
-    html += `<button class="blk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${st}" title="${{ done: 'Done', late: 'Time passed, not ticked off', past: 'Passed' }[st] || ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:${P.left};width:${P.width}" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
+    html += `<button class="blk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${st}" title="${{ done: 'Done', late: 'Time passed, not ticked off', past: 'Passed' }[st] || ''}" style="--h:${blkH(x, c)};top:${top(s) + 1}px;height:${Math.max(20, top(e) - top(s) - 2)}px;left:${P.left};width:${P.width}${blkSh(x)}" data-act="blockEdit" data-id="${x.id}" data-date="${D}" data-rec="${x.rec ? 1 : ''}"><b>${dn ? '✓ ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small></button>`; });
   if (D === today() && nm >= a * 60 && nm <= b * 60) html += `<div class="nowl" style="top:${top(nm)}px"></div>`;
   html += '</div>';
   return html;
@@ -1423,7 +1427,7 @@ function vTasks() {
 const WTYPES = {
   S1: ['Strategy course', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
   S2: ['Strategy course', 'Essay plans', 'Essays', 'Analysis', 'Drills', 'Past essay/plan review'],
-  S3: ['Science concept review', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review'],
+  S3: ['Strategy course', 'Science concept review', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
 };
 /* a task's type: the one you picked, else a guess from its name and list */
 function wtypeOf(t, sec) {
@@ -1539,7 +1543,7 @@ function vPlan() {
       return `<div class="wday ${d === T ? 'today' : ''}"><button class="wh" data-act="openDay" data-date="${d}"><b>${pd(d).getDate()}</b><span class="lab">${DOW[wd(d)]}</span></button>
         ${pd_.map(p => `<span class="due">Due: ${esc(p.title)}</span>`).join('')}
         ${(day(d).events || []).map(e => `<button class="ev" data-act="evDel" data-id="${e.id}" data-date="${d}" title="All day · tap to remove">${esc(e.t)}</button>`).join('')}
-        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb ${b.off ? 'off' : ''} ${blkH(b, c) === 55 ? 'gen' : ''} ${blkState(b, d)}" style="--h:${blkH(b, c)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
+        ${bl.map(b => { const c = catOf(b.cat); return `<button class="wb ${b.off ? 'off' : ''} ${blkH(b, c) === 55 ? 'gen' : ''} ${blkState(b, d)}" style="--h:${blkH(b, c)}${blkSh(b)}" data-act="blockEdit" data-id="${b.id}" data-date="${d}" data-rec="${b.rec ? 1 : ''}"><small>${b.s}</small> ${esc(b.t)}</button>`; }).join('')}
         <ul class="tasks">${ts.map(t => taskRow(t, { star: false })).join('')}</ul>
         <input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add" data-enter="addPlan" data-date="${d}"></div>`; }).join('')}</div></div>`;
   } else {
@@ -1602,7 +1606,7 @@ function vCalendar(days) {
     const bl = blocksOn(d);
     const pos = blkLayout(bl);
     return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const P = pos(x);
-      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}${blkSh(x)}" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(x.t)}</b><small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
@@ -1610,9 +1614,9 @@ function vCalendar(days) {
       <div class="cal-h gut"></div>${days.map(d => `<button class="cal-h ${d === T ? 'today' : ''}" style="--dc:${DAY_COL[(wd(d) + 6) % 7]}" data-act="openDay" data-date="${d}"><span class="chd"><i class="chic">${CUTE[DAY_IC[(wd(d) + 6) % 7]] || CUTE.flower}</i><span class="lab">${DOW[wd(d)]}</span></span><b class="chn">${pd(d).getDate()}</b>${(day(d).events || []).map(e => `<span class="ev" style="display:block;margin-top:3px">${esc(e.t)}</span>`).join('')}${S.core.projects.filter(p => p.due === d && !p.done).map(p => `<span class="due" style="display:block">Due: ${esc(p.title)}</span>`).join('')}</button>`).join('')}
       <div class="gut" style="height:${H}px">${Array.from({ length: b - a + 1 }, (_, i) => `<span style="top:${i * CAL_PX}px">${pad(a + i)}:00</span>`).join('')}</div>${days.map(col).join('')}
     </div></div>`;
-  if (UI.trayHide) return `<div class="cal-wrap notray"><aside class="tray slim"><button class="btn sm soft" data-act="trayTog" title="Show tasks not scheduled yet" aria-label="Show tasks not scheduled yet">☰<br>${tray.length}</button></aside>${grid}</div>`;
+  if (one ? UI.trayHide : !UI.wkTray) return `<div class="cal-wrap notray"><aside class="tray slim"><button class="btn sm soft" data-act="trayTog" data-one="${one ? 1 : ''}" title="${one ? 'Show tasks not scheduled yet' : 'Tasks to put on a time (fixed things like mocks)'}" aria-label="Show tasks not scheduled yet">☰<br>${tray.length}</button></aside>${grid}</div>`;
   return `<div class="cal-wrap${days.length === 1 ? ' one' : ''}">
-    <aside class="tray"><div class="chead"><b>${tf === 'wl' ? 'Pick a task' : 'To schedule'}</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
+    <aside class="tray"><div class="chead"><b>${tf === 'wl' ? 'Pick a task' : 'To schedule'}</b><span class="row" style="gap:8px"><span class="small muted">${tray.length}</span><button class="link small" data-act="trayTog" data-one="${one ? 1 : ''}" title="Hide this list to see just the calendar">Hide</button></span></div>${days.length === 1 ? `<input class="in" style="padding:6px 9px;font-size:13px" placeholder="+ Add a task, e.g. S3 chem 45m" data-enter="addPlan" data-date="${days[0]}" aria-label="Add a task">` : ''}
       <div class="chip-row">${[...(one ? [['wl', 'Week list']] : []), ['range', one ? 'This day' : 'This week'], ['overdue', 'Overdue'], ['nodate', 'No date']].map(([k, l]) => `<button class="fchip ${tf === k ? 'on' : ''}" data-act="trayF" data-v="${k}">${l}<span class="n">${counts[k]}</span></button>`).join('')}</div>
       ${tf === 'wl' ? trayWeekList(days[0], wlt) : `<div class="tchips">${tray.map(t => { const c = catOf(t.cat); return `<button class="tchip ${UI.pick === t.id ? 'picked' : ''}" style="--h:${SEC_HUE[secOf(t)] ?? (c ? c.h : 260)}" data-drag="task" data-id="${t.id}" data-dur="${taskEst(t) || 60}" data-act="pick" title="Drag onto the calendar"><span class="tt">${secPill(t.sec)} ${esc(t.title)}</span><span class="tinfo" data-act="edit" data-id="${t.id}" role="button" aria-label="Open task" title="Details, steps, edit or delete">⋯</span>${trayMeta(t, T, days)}</button>`; }).join('') || `<p class="empty small">Nothing left to schedule${tf === 'range' ? ' here' : ''}.</p>`}</div>`}
       ${(() => { const sc = S.tasks.list.filter(t => !t.done && sched.has(t.id) && t.date >= days[0] && t.date <= days[days.length - 1]).sort((x, y) => (sched.get(x.id).date + sched.get(x.id).s) < (sched.get(y.id).date + sched.get(y.id).s) ? -1 : 1);
@@ -3397,7 +3401,7 @@ async function tdPull() {
 const ROUTINE = [
   ['morning', 'Every morning', '5 min', 'day', [
     ['Open Daily view. <b>Today\'s schedule</b> is on the left; <b>Study aims</b> under it shows each section\'s hours for today and the week.', 'Daily view', 'go', 'today'],
-    ['Look at today\'s <b>time blocks</b> in the schedule (section + type, e.g. S3 Questions). No tasks to drag: you pick them from <b>This week\'s list</b> (under the schedule) when each block starts. Got retries due? They\'re in <b>Retries &amp; drills</b>.', 'Daily view', 'go', 'today'],
+    ['Look at today\'s <b>time blocks</b> in the schedule (section + type, e.g. S3 Questions). No tasks to drag: you pick them from <b>Pick a task</b> (next to the calendar, sorted by section, type and priority) when each block starts. Got retries due? They\'re in <b>Retries &amp; drills</b>.', 'Daily view', 'go', 'today'],
     ['Then start your first study session with the warm-up below (steps 2 and 3).', '', '', ''],
   ]],
   ['review', 'Start of your first session: review due topics', 'S3 · about 5 min per topic', 'day', [
@@ -4172,7 +4176,7 @@ const ACT = {
   tsec: el => { UI.taskSec = el.dataset.s; render(); },
   pm: el => { UI.planMode = el.dataset.m; saveUI(); render(); },
   schedMode: el => { UI.schedMode = el.dataset.v; saveUI(); render(); },
-  trayTog: () => { UI.trayHide = !UI.trayHide; saveUI(); render(); },
+  trayTog: el => { if (el.dataset.one) UI.trayHide = !UI.trayHide; else UI.wkTray = !UI.wkTray; saveUI(); render(); },
   planNav: el => { const d = +el.dataset.d; if (d === 0) UI.planDate = today(); else if (UI.planMode === 'day') UI.planDate = addDays(UI.planDate, d); else if (UI.planMode !== 'month') UI.planDate = addDays(UI.planDate, 7 * d); else { const x = pd(UI.planDate.slice(0, 8) + '01'); x.setMonth(x.getMonth() + d); UI.planDate = ymd(x); } render(); },
   hm: el => { const d = +el.dataset.d; if (d === 0) UI.habitMonth = mkey(today()); else { const x = pd(UI.habitMonth + '-01'); x.setMonth(x.getMonth() + d); UI.habitMonth = mkey(ymd(x)); } render(); },
   habit: el => toggleHabit(el.dataset.id, el.dataset.date),
@@ -4597,14 +4601,27 @@ function startApp(withEx) {
   if (withEx) seedExamples();
   booted = true; touch(...allKeys()); render();
 }
+/* one-off for the switch to time blocking: unticked tasks from today on lose their time slot but keep their day */
+function clearTaskTimes(quiet) {
+  const T = today(), snap = [['tasks', clone(S.tasks)]], keys = []; let n = 0;
+  for (const [mk, m] of Object.entries(S.months)) for (const [dk, dd] of Object.entries((m && m.days) || {})) {
+    const d = dk; if (d < T || !dd || !dd.blocks) continue;
+    const keep = dd.blocks.filter(b => { if (!b.taskId) return true; const t = S.tasks.list.find(x => x.id === b.taskId); return !!(t && t.done); });
+    if (keep.length !== dd.blocks.length) { if (!keys.includes(dayKey(d))) { snap.push([dayKey(d), clone(m)]); keys.push(dayKey(d)); } n += dd.blocks.length - keep.length; dd.blocks = keep; touch(dayKey(d)); }
+  }
+  if (!n) { if (!quiet) toast('No task times to clear'); return 0; }
+  render(); toast(`Took the time off ${n} task${n > 1 ? 's' : ''} from today on. They stay on their day.`, () => { for (const [k, v] of snap) setDoc(k, v); commit(...snap.map(x => x[0])); });
+  return n;
+}
+function clearTaskTimesOnce() { const st = S.core && S.core.settings; if (!st || st.clearTT1) return; st.clearTT1 = today(); touch('core'); clearTaskTimes(true); }
 async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
-  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold }); } catch (e) {}
+  try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); clearTaskTimesOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); clearTaskTimesOnce(); } else welcome();
 }
 boot();
 </script>
