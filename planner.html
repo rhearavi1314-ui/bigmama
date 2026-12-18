@@ -1414,6 +1414,40 @@ function vTasks() {
 
 /* ============================== PLAN (week / month) ============================== */
 /* Schedule ahead (Week / Week list): the week's day-by-day S1/S2/S3 table, same as in Hours goals on the Scaffold page */
+/* your task types for each section (from your Activity instructions); the weekly list and time blocks use these */
+const WTYPES = {
+  S1: ['Strategy course', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
+  S2: ['Strategy course', 'Essay plans', 'Essays', 'Analysis', 'Drills', 'Past essay/plan review'],
+  S3: ['Science concept review', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review'],
+};
+/* a task's type: the one you picked, else a guess from its name and list */
+function wtypeOf(t, sec) {
+  sec = sec || secOf(t); const L = WTYPES[sec]; if (!L) return '';
+  if (t.wty && L.includes(t.wty)) return t.wty;
+  const c = (catOf(t.cat) || {}).name || '', h = (t.title + ' ' + (t.ctx || '') + ' ' + c).toLowerCase(), has = x => L.includes(x) ? x : '';
+  if (/strateg|course|module|lesson/.test(h)) return has('Strategy course');
+  if (/hard skill/.test(h)) return has('Hard skills');
+  if (/redo|incorrect|wrong q|past (q|incorrect)|retr(y|ies)|re-?attempt/.test(h)) return has('Past incorrect Q review');
+  if (sec === 'S2' && /(re-?write|re-?plan|past (essay|plan)|review)/.test(h)) return has('Past essay/plan review');
+  if (/check-?in|mock|practice test|prep test|evaluation/.test(h)) return has('Check-ins / mocks') || has('Practice Qs & analysis');
+  if (/drill/.test(h)) return has('Drills');
+  if (sec === 'S2') { if (/analy|reflect|log /.test(h)) return 'Analysis'; if (/plan/.test(h)) return 'Essay plans'; if (/essay|task a|task b|write/.test(h)) return 'Essays'; return ''; }
+  if (sec === 'S3' && /math/.test(h)) return /concept|content|video|notes|learn|review/.test(h) && !/practice|worksheet|skill/.test(h) ? 'Maths concept review' : 'Maths skill practice';
+  if (/\bqs?\b|question|\bdes\b|acer|passage|set\b|analy|practice/.test(h)) return has('Practice Qs & analysis');
+  if (sec === 'S3' && /content|concept|syllabus|notes|bio|chem|phys|\bch\b|chapter|literacy|review/.test(h)) return 'Science concept review';
+  return '';
+}
+/* the Task mix row (with its hour goal) that matches one of your types, if the calculator has one */
+const wnorm = x => [...new Set(String(x).toLowerCase().replace(/&/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).map(w => ({ qs: 'questions', q: 'questions', question: 'questions', essays: 'essay', plans: 'plan', drill: 'drills', maths: 'math', concepts: 'concept', mock: 'mocks', reviews: 'review' })[w] || w).filter(w => w.length > 1 && !['and', 'the', 'of', 'for', 'in'].includes(w)))];
+const wjac = (a, b) => { const A = wnorm(a), B = wnorm(b); if (!A.length || !B.length) return 0; const i = A.filter(w => B.includes(w)).length; return i / (A.length + B.length - i); };
+/* each calculator row goes to the one type it matches best (so "Concept review" doesn't count twice) */
+function wtypeRow(sec, ty, rows) {
+  if (!rows || !ty || !WTYPES[sec]) return null;
+  for (const r of rows.filter(r => r.sec === sec)) { let best = '', bs = 0; for (const x of WTYPES[sec]) { const sc = r.name.toLowerCase() === x.toLowerCase() ? 2 : wjac(r.name, x); if (sc > bs) { bs = sc; best = x; } } if (best === ty && bs >= 0.3) return r; }
+  return null;
+}
+/* minutes of time blocks this week for a section + type */
+function wtypeBlk(ws, sec, ty) { let m = 0; for (let i = 0; i < 7; i++) for (const b of blocksOn(addDays(ws, i))) if (!b.taskId && b.sec === sec && b.mtype && b.mtype.toLowerCase() === ty.toLowerCase()) m += Math.max(0, toMin(b.e) - toMin(b.s)); return m; }
 /* ===== this week's list: tasks for the week, by section then task type. Time blocks hold the hours; you pick from here. ===== */
 function weekListTasks(ws) {
   const we = addDays(ws, 6), cur = ws === mondayOf(today());
@@ -1427,9 +1461,9 @@ function weekListTasks(ws) {
 const WL_SEC = { S1: 'Humanities', S2: 'Writing', S3: 'Sciences', Other: 'Other' };
 function weekGroups(ws, tasks) {
   const mx = mixFor(ws), rows = mx ? mx.rows : [], g = {};
-  for (const t of tasks) { const r = rows.length ? mixRowOf(t, rows) : null; const sec = (r && r.sec) || (/^S[123]$/.test(secOf(t)) ? secOf(t) : 'Other');
-    const ty = r ? r.name : ((catOf(t.cat) || {}).name || 'Other'); ((g[sec] = g[sec] || {})[ty] = g[sec][ty] || []).push(t); }
-  const order = sec => { const names = rows.filter(r => r.sec === sec).map(r => r.name); return Object.keys(g[sec] || {}).sort((a, b) => ((names.indexOf(a) + 1) || 99) - ((names.indexOf(b) + 1) || 99) || a.localeCompare(b)); };
+  for (const t of tasks) { const s0 = secOf(t), r = !/^S[123]$/.test(s0) && rows.length ? mixRowOf(t, rows) : null; const sec = /^S[123]$/.test(s0) ? s0 : (r && r.sec) || 'Other';
+    const ty = sec === 'Other' ? ((catOf(t.cat) || {}).name || 'Other') : (wtypeOf(t, sec) || 'Other'); ((g[sec] = g[sec] || {})[ty] = g[sec][ty] || []).push(t); }
+  const order = sec => { const names = WTYPES[sec] || []; return Object.keys(g[sec] || {}).sort((a, b) => ((names.indexOf(a) + 1) || 99) - ((names.indexOf(b) + 1) || 99) || a.localeCompare(b)); };
   return { g, order, rows };
 }
 const WL_PRI = { 3: ['High', 'H'], 2: ['Medium', 'M'], 1: ['Low', 'L'], 0: ['No priority', '·'] };
@@ -1455,9 +1489,9 @@ function weekListCard(ws, D) {
   const secs = ['S1', 'S2', 'S3', 'Other'].filter(k => g[k]);
   const left = all.filter(t => !t.done).length;
   const chips = `<div class="chip-row">${['all', ...secs].map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="wlSec" data-k="${k}">${k === 'all' ? 'All' : k}${k !== 'all' ? ` <small>${Object.values(g[k]).flat().filter(t => !t.done).length}</small>` : ''}</button>`).join('')}</div>`;
-  const typeHead = (sec, ty) => { const r = rows.find(x => x.sec === sec && x.name === ty), x = r && TL ? TL.get(r) : null, ts = g[sec][ty], open = ts.filter(t => !t.done).length;
+  const typeHead = (sec, ty) => { const r = wtypeRow(sec, ty, rows), bm = sec !== 'Other' ? wtypeBlk(ws, sec, ty) : 0, ts = g[sec][ty], open = ts.filter(t => !t.done).length;
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
-    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time in your calendar blocks for this type this week / its goal">${fmtMin((x && x.blk) || 0)} in calendar / ${fmtMin(r.min)} goal</span>` : ''}</span></div>`; };
+    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time in your calendar blocks for this type this week / its goal">${fmtMin(bm)} in calendar / ${fmtMin(r.min)} goal</span>` : bm ? ` · ${fmtMin(bm)} in calendar` : ''}</span></div>`; };
   const body = secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
     ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
   return `<section class="card flat wlcard" id="card-week"><div class="chead"><h3>This week's list</h3><span class="row" style="gap:6px"><span class="lab">${left} to do</span><button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></span></div>
@@ -2071,7 +2105,7 @@ function dayAims(D) {
 }
 function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
-  if (t.blk) return t.mtype ? rows.find(r => r.sec === t.sec && r.name.toLowerCase() === String(t.mtype).toLowerCase()) || null : null;
+  if (t.blk) return t.mtype ? wtypeRow(t.sec, t.mtype, rows) : null;
   if (t.mtype) { const r = rows.find(x => x.name.toLowerCase() === t.mtype.toLowerCase()); if (r) return r; }
   const lc = cats().find(c => c.id === t.cat); const mathList = !!(lc && /math/i.test(lc.name));
   const sec = secOf(t) || (mathList ? 'S3' : ''); const rs = rows.filter(r => r.sec === sec);
@@ -3315,8 +3349,7 @@ async function tdBlocksImport(ws) {
       seen[xid] = xd; const labs = (x.labels || []).map(String);
       const sec = (labs.find(l => /^S[123]$/i.test(l)) || ((String(x.content).match(/\bS([123])\b/) || [])[1] ? 'S' + String(x.content).match(/\bS([123])\b/)[1] : '') || '').toUpperCase();
       const off = labs.some(l => /unavail|busy|work|placement/i.test(l)) || /^unavailable$/i.test(String(x.content).trim());
-      const mxr = sec && mixFor(ws) ? mixFor(ws).rows.filter(r => r.sec === sec) : [], hay = (String(x.content) + ' ' + labs.join(' ')).toLowerCase();
-      const ty = mxr.find(r => hay.includes(r.name.toLowerCase())) || mxr.find(r => r.name.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3).some(w => hay.includes(w)));
+      const tyN = sec && String(x.content).replace(/\bS[123]\b/i, '').trim() ? wtypeOf({ title: String(x.content) + ' ' + labs.join(' '), cat: '' }, sec) : '', ty = tyN ? { name: tyN } : null;
       timed.push({ date: w.slice(0, 10), b: { id: uid(), s: toTime(s0), e: toTime(Math.min(s0 + dur, 23 * 60 + 59)), t: String(x.content).trim() || 'Block', cat: off ? '' : G, ...(sec ? { sec } : {}), ...(ty ? { mtype: ty.name } : {}), ...(off ? { off: true } : {}), tdb: String(x.id) } }); }
     for (let i = 0; i < 7; i++) { const d = addDays(ws, i), dd = day(d); if (dd.blocks && dd.blocks.some(b => b.tdb)) { dd.blocks = dd.blocks.filter(b => !b.tdb); touch(dayKey(d)); } }
     for (const { date, b } of timed) { const dd = day(date, true); (dd.blocks = dd.blocks || []).push(b); touch(dayKey(date)); }
@@ -3801,6 +3834,7 @@ function taskSheet(id) {
     <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     ${!t.done && !t.skipped ? `<div class="field"><span class="lab">Progress (optional)</span><div class="addrow"><button class="btn sm ${t.started ? 'soft' : ''}" data-act="tStart" data-id="${t.id}">${t.started ? '▶ Started ✓' : 'Mark as started'}</button><input class="in" data-ch="tf" data-f="prog" data-id="${t.id}" value="${esc(t.prog || '')}" placeholder="Where you're up to, e.g. done Q1–14"></div><span class="small muted">Keep one task for the whole set and give it another time slot for the next session. Every slot's time still counts.</span></div>` : ''}
     <div class="field"><span class="lab">Priority</span><select class="in" data-ch="tf" data-f="pri" data-id="${id}">${opt({ 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }, t.pri || 0)}</select></div>
+    ${WTYPES[secOf(t)] ? `<div class="field"><span class="lab">Task type (weekly list)</span><select class="in" data-ch="tf" data-f="wty" data-id="${id}"><option value="">Guess: ${esc(wtypeOf({ ...t, wty: '' }) || 'Other')}</option>${WTYPES[secOf(t)].map(ty => `<option value="${esc(ty)}" ${t.wty === ty ? 'selected' : ''}>${esc(ty)}</option>`).join('')}</select></div>` : ''}
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
     </div>
@@ -3828,8 +3862,8 @@ function blockSheet(date, id, rec, at) {
     <div class="grid2"><div class="field"><span class="lab">From</span><input type="time" class="in" id="bk-s" value="${b.s}"></div><div class="field"><span class="lab">To</span><input type="time" class="in" id="bk-e" value="${b.e}"></div>
     <div class="field"><span class="lab">List</span>${catSelect(b.cat, 'id="bk-c"')}</div><div class="field"><span class="lab">Date</span><input type="date" class="in" id="bk-d" value="${date}" ${rec ? 'disabled' : ''}></div></div>
     ${b.taskId ? '' : `<div class="field"><span class="lab">GAMSAT section</span><select class="in" id="bk-sec">${Object.entries({ '': 'None (use the list colour)', All: 'All / general GAMSAT (green)', S1: 'S1 · Humanities (purple)', S2: 'S2 · Writing (pink)', S3: 'S3 · Sciences (blue)', Other: 'Personal / other (yellow)' }).map(([k, l]) => `<option value="${k}" ${(b.sec || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="small muted">Sets the block's colour. S1, S2 and S3 blocks also count towards that section's hours for the day.</span></div>`}
-    ${(() => { if (b.taskId) return ''; const mx = mixFor(mondayOf(date)); if (!mx || !mx.rows.length) return '';
-      return `<div class="field"><span class="lab">Task type</span><select class="in" id="bk-ty"><option value="">Any type (counts to the section only)</option>${mx.rows.map((r, i) => `<option value="${i}" ${b.mtype && r.name.toLowerCase() === b.mtype.toLowerCase() && (!b.sec || b.sec === r.sec) ? 'selected' : ''}>${r.sec} · ${esc(r.name)}</option>`).join('')}</select><span class="small muted">Pick one and this block also counts towards that type's goal in Task mix and Study aims.</span></div>`; })()}
+    ${(() => { if (b.taskId) return '';
+      return `<div class="field"><span class="lab">Task type</span><select class="in" id="bk-ty"><option value="">Any type (counts to the section only)</option>${['S1', 'S2', 'S3'].map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}" ${b.mtype && b.sec === k && ty.toLowerCase() === b.mtype.toLowerCase() ? 'selected' : ''}>${k} · ${esc(ty)}</option>`).join('')}</optgroup>`).join('')}</select><span class="small muted">Pick one and this block counts towards that type in This week's list (and its goal in Task mix, if the calculator has one).</span></div>`; })()}
     ${blkPickList(b, date)}
     <div class="field"><span class="lab">Repeat weekly on</span><div class="chip-row" id="bk-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button class="fchip ${recDays.includes(d) ? 'on' : ''}" data-act="chipToggle" data-v="${d}">${DOW[d]}</button>`).join('')}</div><span class="small muted">Pick days to make this repeat, like a weekly lecture. Leave empty for a one-off.</span></div>
     <div class="row" style="justify-content:space-between">${isNew ? '<span></span>' : `<div class="row">${rec ? `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="one">Skip this day</button><button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}" data-rec="1" data-scope="all">Delete series</button>` : `<button class="btn danger" data-act="blockDel" data-id="${id}" data-date="${date}">${b.taskId ? 'Remove time slot' : 'Delete'}</button>`}</div>`}
@@ -4154,7 +4188,7 @@ const ACT = {
   blkDone: el => { const t = S.tasks.list.find(x => x.id === el.dataset.tid); if (!t) return; closeSheet(); toggleTask(t.id); toast(t.done ? `Done: ${t.title}` : 'Marked not done'); askActual(t.id); },
   blockSave: el => {
     const s = val('bk-s'), e = val('bk-e'), cat = val('bk-c'), d = val('bk-d') || el.dataset.date; let sec = ($('#bk-sec') || {}).value || '', mtype = '';
-    { const ty = ($('#bk-ty') || {}).value, mx = mixFor(mondayOf(d)), r = ty !== '' && ty != null && mx ? mx.rows[+ty] : null; if (r) { mtype = r.name; if (!/^S[123]$/.test(sec) || sec !== r.sec) sec = r.sec; } }
+    { const ty = ($('#bk-ty') || {}).value || ''; const i = ty.indexOf('|'); if (i > 0) { const k = ty.slice(0, i); mtype = ty.slice(i + 1); sec = k; } }
     const auto = (k, ty) => ty ? `${k} ${ty}` : /^S[123]$/.test(k || '') ? k : '';
     const ob0 = el.dataset.rec ? S.core.recBlocks.find(x => x.id === el.dataset.id) : el.dataset.id ? (day(el.dataset.date).blocks || []).find(x => x.id === el.dataset.id) : null;
     let t = val('bk-t').trim(); if (!t || (ob0 && t === auto(ob0.sec, ob0.mtype))) t = auto(sec, mtype) || t || 'Busy'; /* an auto name follows the section/type you pick */
@@ -4519,7 +4553,7 @@ document.addEventListener('drop', e => { const ul = wlDrag && e.target.closest &
   const t = S.tasks.list.find(x => x.id === wlDrag); wlDrag = null; if (!t) return;
   const before = e.target.closest('.wlt[data-wl]'), ids = [...ul.querySelectorAll('.wlt[data-wl]')].map(x => x.dataset.wl).filter(id => id !== t.id);
   let at = before && before.dataset.wl !== t.id ? ids.indexOf(before.dataset.wl) : ids.length; if (before && before.dataset.wl !== t.id) { const r = before.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) at++; }
-  ids.splice(at < 0 ? ids.length : at, 0, t.id); t.pri = +ul.dataset.wlpri;
+  ids.splice(at < 0 ? ids.length : at, 0, t.id); t.pri = +ul.dataset.wlpri; { const ty = ul.dataset.wlty, k = ul.dataset.wlsec; if (WTYPES[k] && WTYPES[k].includes(ty) && secOf(t) === k) t.wty = ty; }
   ids.forEach((id, i) => { const x = S.tasks.list.find(y => y.id === id); if (x) x.wlo = i; }); commit('tasks'); });
 document.addEventListener('dragstart', e => { const li = e.target.closest && e.target.closest('#daylist li'); if (!li) return; dragI = +li.dataset.i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
 document.addEventListener('dragover', e => { if (dragI != null && e.target.closest && e.target.closest('#daylist li')) e.preventDefault(); });
