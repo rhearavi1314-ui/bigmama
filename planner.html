@@ -1457,7 +1457,7 @@ function weekListCard(ws, D) {
   const chips = `<div class="chip-row">${['all', ...secs].map(k => `<button class="fchip ${f === k ? 'on' : ''}" data-act="wlSec" data-k="${k}">${k === 'all' ? 'All' : k}${k !== 'all' ? ` <small>${Object.values(g[k]).flat().filter(t => !t.done).length}</small>` : ''}</button>`).join('')}</div>`;
   const typeHead = (sec, ty) => { const r = rows.find(x => x.sec === sec && x.name === ty), x = r && TL ? TL.get(r) : null, ts = g[sec][ty], open = ts.filter(t => !t.done).length;
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
-    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time blocked this week / goal">${fmtMin((x && x.blk) || 0)} blocked / ${fmtMin(r.min)}</span>` : ''}</span></div>`; };
+    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time in your calendar blocks for this type this week / its goal">${fmtMin((x && x.blk) || 0)} in calendar / ${fmtMin(r.min)} goal</span>` : ''}</span></div>`; };
   const body = secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
     ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
   return `<section class="card flat wlcard" id="card-week"><div class="chead"><h3>This week's list</h3><span class="row" style="gap:6px"><span class="lab">${left} to do</span><button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button></span></div>
@@ -3339,7 +3339,7 @@ async function tdPull() {
 const ROUTINE = [
   ['morning', 'Every morning', '5 min', 'day', [
     ['Open Daily view. <b>Today\'s schedule</b> is on the left; <b>Study aims</b> under it shows each section\'s hours for today and the week.', 'Daily view', 'go', 'today'],
-    ['Anything in <b>Carried over</b> (right column)? Tap Move all to today (or Remove dates), then drag them from <b>To schedule</b> onto a time. Got retries due? They\'re in <b>Retries &amp; drills</b> just below.', 'Daily view', 'go', 'today'],
+    ['Look at today\'s <b>time blocks</b> in the schedule (section + type, e.g. S3 Questions). No tasks to drag: you pick them from <b>This week\'s list</b> (under the schedule) when each block starts. Got retries due? They\'re in <b>Retries &amp; drills</b>.', 'Daily view', 'go', 'today'],
     ['Then start your first study session with the warm-up below (steps 2 and 3).', '', '', ''],
   ]],
   ['review', 'Start of your first session: review due topics', 'S3 · about 5 min per topic', 'day', [
@@ -3357,7 +3357,7 @@ const ROUTINE = [
   ]],
   ['during', 'During a GAMSAT session', 'as you go', 'day', [
     ['Start the stopwatch when you sit down: tap <b>▶ Start</b> on that section\'s Study aims tile (or open the Focus timer). Press Stop & log when you finish. This is what counts your study hours.', 'Focus timer', 'focus', ''],
-    ['Finished a task? Tick the little square on its block in Today\'s schedule, or tap the block to tick off steps and see the full task.', '', '', ''],
+    ['When a block starts, <b>This week\'s list</b> says “Now: S3 Questions” and jumps to it. Take the top task in <b>High</b> (or tap the block to see just its tasks), press ▶ Start, and tick it off in the list when it\'s done. Not finished when the block ends? Leave it unticked: it stays on the list for the next block.', 'Daily view', 'go', 'today'],
     ['<b>Untimed questions:</b> mark each one as you go. Wrong? Try it again with a different approach before moving on.', '', '', ''],
     ['<b>Timed sets and essays/plans:</b> mark as soon as the timer ends, then re-attempt the wrong ones.', '', '', ''],
     ['Stopping partway? Open the task → More options → Mark as started, and note where you\'re up to.', '', '', ''],
@@ -3375,7 +3375,7 @@ const ROUTINE = [
     ['Log any study you didn\'t time (Results tracker → + Log time studied without the timer).', 'Results tracker', 'go', 'gpractice'],
     ['Tap <b>Plan tomorrow</b> on Daily view (that\'s “I\'m done for today”). It closes today, rebalances your section goals from what you actually logged and opens tomorrow.', 'Daily view', 'go', 'today'],
     ['Check <b>Follow-through</b> under Study aims: what you did vs what you planned, per section. Under 70% means you over-planned, so plan tomorrow lighter instead of copying today\'s plan.', 'Daily view', 'go', 'today'],
-    ['<b>Carried over</b> now shows what\'s left from today: tap Move all to tomorrow. Then drag tasks from <b>To schedule</b> onto tomorrow\'s schedule until each section in <b>Study aims</b> (under the schedule) shows ✓ all planned. It also splits each section into task types (e.g. S3 Questions 5h, Content 2h 30m), so you know what kind of task to add.', '', '', ''],
+    ['Check <b>tomorrow\'s blocks</b>: in <b>Study aims</b> each section should show its aim as planned (blocks count as planned time). Short? Add or stretch a block (+ Block time, pick the section and <b>Task type</b>). No need to schedule individual tasks. Anything unfinished just stays on This week\'s list.', 'Daily view', 'go', 'today'],
     ['<i>Optional, 1 min:</i> fill the Reflection card at the bottom of Daily view (a win, what got in the way). It\'s a personal journal, not part of your GAMSAT marking: session reflections go in Notion (step 5) and the weekly one on Sunday. Skim these on Sunday to spot what keeps getting in the way.', 'Daily view', 'go', 'today'],
   ]],
   ['sunday', 'Every Sunday', '45–60 min · Weekly Scaffold', 'some', [
@@ -3383,7 +3383,7 @@ const ROUTINE = [
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
     ['<b>Before you type section hours:</b> look at <b>Follow-through last week</b> at the top of Hours goals. If a section was under ~80%, set its hours closer to what you actually did, not what the calculator wishes.', 'Scaffold', 'go', 'gamsat'],
-    ['<b>Planner:</b> open the Scaffold page and work down “Then back here”: section hours, task-type hours, pull in tasks, study sessions in Todoist, a section for each session, review sessions, tasks onto days and times (Week calendar opens <b>Week view</b>: all 7 days, drag between them), your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
+    ['<b>Planner:</b> on the Scaffold page set section hours and task-type hours. Then fill <b>This week\'s list</b>: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Set H / M / L priorities inside each type. Then block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type) until every type\'s “in calendar” reaches its goal. Only fixed things like mocks and the next Scaffold get their own time slot. Write your top 3.', 'Open Scaffold', 'scaffoldGo', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
