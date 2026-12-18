@@ -543,6 +543,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .merow{padding:4px 6px 4px 8px;border-radius:12px;border-left:4px solid var(--sc);background:color-mix(in srgb,var(--sc) 8%,transparent)}
 .wlp.wlsel{background:var(--surface);border:1.5px solid color-mix(in srgb,var(--sc,var(--accent)) 55%,transparent);color:#fff}.wlp.wlsel.on{color:#fff;background:var(--sc,var(--accent));border-color:var(--sc,var(--accent))}
 .wlselbar{position:sticky;bottom:10px;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:14px;background:var(--surface);box-shadow:0 6px 20px rgba(0,0,0,.12);border:1.5px solid var(--line)}.wlselbar .wlp{width:30px;height:28px}.wlselbar .wlp:disabled{opacity:.4;cursor:default}
+.wlt:has(.wltyp){grid-template-columns:auto auto 1fr auto auto}
+.wltyp{font:inherit;font-size:12px;padding:2px 6px;border-radius:8px;border:1.5px dashed color-mix(in srgb,var(--sc,var(--accent)) 50%,transparent);background:var(--surface);color:var(--ink);max-width:150px}
 .wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .wlt{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--line)}.wlt:last-child{border-bottom:0}
 .wln{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.wlt.done .wln{text-decoration:line-through;color:var(--muted)}
@@ -1465,8 +1467,15 @@ const WTYPES = {
   S2: ['Strategy course', 'Essay plans', 'Essays', 'Analysis', 'Drills', 'Past essay/plan review'],
   S3: ['Strategy course', 'Science concept review', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
 };
-/* a task's type: the one you picked, else a guess from its name and list */
+/* a task's type is the one you picked (or the hours type you picked for it); nothing is guessed */
+function wtyFromM(sec, m) { const L = WTYPES[sec]; if (!L || !m || m === '-') return ''; const x = L.find(ty => ty.toLowerCase() === String(m).toLowerCase()); if (x) return x; return L.find(ty => wtypeRow(sec, ty, [{ sec, name: m }])) || ''; }
 function wtypeOf(t, sec) {
+  sec = sec || secOf(t); const L = WTYPES[sec]; if (!L) return '';
+  if (t.wty && L.includes(t.wty)) return t.wty;
+  return wtyFromM(sec, t.mtype);
+}
+/* a guess from the words, only for blocks coming in from Todoist and the one-off keep-what-you-had step */
+function wtypeGuess(t, sec) {
   sec = sec || secOf(t); const L = WTYPES[sec]; if (!L) return '';
   if (t.wty && L.includes(t.wty)) return t.wty;
   const c = (catOf(t.cat) || {}).name || '', h = (t.title + ' ' + (t.ctx || '') + ' ' + c).toLowerCase(), has = x => L.includes(x) ? x : '';
@@ -1512,15 +1521,18 @@ function weekListTasks(ws) {
 }
 const WL_SEC = { S1: 'S1', S2: 'S2', S3: 'S3', Other: 'Other' };
 const wtSec = (t, rows) => { const s0 = secOf(t); if (/^S[123]$/.test(s0)) return s0; const r = rows && rows.length ? mixRowOf(t, rows) : null; return (r && r.sec) || 'Other'; };
+const PICK_TY = 'Pick a type';
 function weekGroups(ws, tasks) {
   const mx = mixFor(ws), rows = mx ? mx.rows : [], g = {};
   for (const t of tasks) { const s0 = secOf(t), r = !/^S[123]$/.test(s0) && rows.length ? mixRowOf(t, rows) : null; const sec = /^S[123]$/.test(s0) ? s0 : (r && r.sec) || 'Other';
-    const ty = sec === 'Other' ? ((catOf(t.cat) || {}).name || 'Other') : (wtypeOf(t, sec) || 'Other'); ((g[sec] = g[sec] || {})[ty] = g[sec][ty] || []).push(t); }
-  const order = sec => { const names = WTYPES[sec] || []; return Object.keys(g[sec] || {}).sort((a, b) => ((names.indexOf(a) + 1) || 99) - ((names.indexOf(b) + 1) || 99) || a.localeCompare(b)); };
+    const ty = sec === 'Other' ? ((catOf(t.cat) || {}).name || 'Other') : (wtypeOf(t, sec) || PICK_TY); ((g[sec] = g[sec] || {})[ty] = g[sec][ty] || []).push(t); }
+  const order = sec => { const names = [PICK_TY, ...(WTYPES[sec] || [])]; return Object.keys(g[sec] || {}).sort((a, b) => ((names.indexOf(a) + 1) || 99) - ((names.indexOf(b) + 1) || 99) || a.localeCompare(b)); };
   return { g, order, rows };
 }
 const WL_PRI = { 3: ['High', 'H'], 2: ['Medium', 'M'], 1: ['Low', 'L'], 0: ['No priority', '·'] };
-const wlRow = t => `<li class="wlt ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${t.done ? '' : `draggable="true" data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>`;
+function tyPick(t, cls = 'in') { const sec = secOf(t), cur = wtypeOf(t), ks = WTYPES[sec] ? [sec] : ['S1', 'S2', 'S3'];
+  return `<select class="${cls}" data-ch="wlTyPick" data-id="${t.id}" aria-label="Task type"><option value="" ${!cur && t.mtype !== '-' ? 'selected' : ''}>${PICK_TY}…</option>${ks.map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}" ${cur === ty && sec === k ? 'selected' : ''}>${esc(ty)}</option>`).join('')}</optgroup>`).join('')}<option value="-" ${t.mtype === '-' ? 'selected' : ''}>Don't count in my hours</option></select>`; }
+const wlRow = (t, pick) => `<li class="wlt ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${t.done ? '' : `draggable="true" data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button>${pick && !t.done ? tyPick(t, 'wltyp') : ''}<span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>`;
 /* the block happening now (or next) today, if it's a section block */
 function nowBlock(D) {
   if (D !== today()) return null; const n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
@@ -1531,8 +1543,9 @@ function nowBlock(D) {
 const wlSort = a => a.slice().sort((x, y) => ((x.wlo ?? 1e9) - (y.wlo ?? 1e9)) || x.title.localeCompare(y.title));
 function wlPriGroups(od, sec, ty) {
   if (!od.length) return '';
+  if (ty === PICK_TY) return `<ul class="wll">${wlSort(od).map(t => wlRow(t, true)).join('')}</ul>`;
   return [3, 2, 1, 0].map(p => { const ts = od.filter(t => (t.pri || 0) === p); if (!ts.length && p === 0) return '';
-    return `<div class="wlpg p${p}"><span class="wlpl">${WL_PRI[p][0]}${ts.length ? '' : ' · drag here'}</span><ul class="wll" data-wlsec="${sec}" data-wlty="${esc(ty)}" data-wlpri="${p}">${wlSort(ts).map(wlRow).join('')}</ul></div>`; }).join('');
+    return `<div class="wlpg p${p}"><span class="wlpl">${WL_PRI[p][0]}${ts.length ? '' : ' · drag here'}</span><ul class="wll" data-wlsec="${sec}" data-wlty="${esc(ty)}" data-wlpri="${p}">${wlSort(ts).map(t => wlRow(t, ty === PICK_TY)).join('')}</ul></div>`; }).join('');
 }
 function weekListCard(ws, D) {
   const all = weekListTasks(ws), { g, order, rows } = weekGroups(ws, all), mx = mixFor(ws), TL = mx ? mixTally(ws, mx).out : null;
@@ -3439,7 +3452,7 @@ async function tdBlocksImport(ws) {
       seen[xid] = xd; const labs = (x.labels || []).map(String);
       const sec = (labs.find(l => /^S[123]$/i.test(l)) || ((String(x.content).match(/\bS([123])\b/) || [])[1] ? 'S' + String(x.content).match(/\bS([123])\b/)[1] : '') || '').toUpperCase();
       const off = labs.some(l => /unavail|busy|work|placement/i.test(l)) || /^unavailable$/i.test(String(x.content).trim());
-      const tyN = sec && String(x.content).replace(/\bS[123]\b/i, '').trim() ? wtypeOf({ title: String(x.content) + ' ' + labs.join(' '), cat: '' }, sec) : '', ty = tyN ? { name: tyN } : null;
+      const tyN = sec && String(x.content).replace(/\bS[123]\b/i, '').trim() ? wtypeGuess({ title: String(x.content) + ' ' + labs.join(' '), cat: '' }, sec) : '', ty = tyN ? { name: tyN } : null;
       timed.push({ date: w.slice(0, 10), b: { id: uid(), s: toTime(s0), e: toTime(Math.min(s0 + dur, 23 * 60 + 59)), t: String(x.content).trim() || 'Block', cat: off ? '' : G, ...(sec ? { sec } : {}), ...(ty ? { mtype: ty.name } : {}), ...(off ? { off: true } : {}), tdb: String(x.id) } }); }
     for (let i = 0; i < 7; i++) { const d = addDays(ws, i), dd = day(d); if (dd.blocks && dd.blocks.some(b => b.tdb)) { dd.blocks = dd.blocks.filter(b => !b.tdb); touch(dayKey(d)); } }
     for (const { date, b } of timed) { const dd = day(date, true); (dd.blocks = dd.blocks || []).push(b); touch(dayKey(date)); }
@@ -3918,23 +3931,21 @@ function taskSheet(id) {
     ${(() => { const b = bigOf(t); return b ? `<div class="row small" style="gap:6px;background:var(--sunk);border-radius:12px;padding:8px 12px"><span class="muted">Part of</span><button class="link" data-act="edit" data-id="${b.p.id}" style="text-align:left">${esc(b.p.title)}</button><span class="muted">· ${b.n}/${b.of} steps done</span></div>` : ''; })()}
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1', S2: 'S2', S3: 'S3' }, t.sec)}</select></div>
-    <div class="field"><span class="lab">Type</span>${kindSel(t, mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())))}<span class="small muted">Sets what it counts towards in your hours, and its list.</span></div>
+    <div class="field"><span class="lab">Task type</span>${tyPick(t)}<span class="small muted">Sets where it sits in This week's list and which type's hours it counts towards.</span></div>
     <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>${t.done && isGamsat(t) ? `<div class="field"><span class="lab">How long it really took (min)</span><input type="number" min="0" step="5" class="in" value="${t.actual || ''}" placeholder="blank = use the planned time" data-ch="tf" data-f="actual" data-id="${id}"></div>` : ''}
     </div>
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
       return UI.schedOpen === id ? `<div class="field"><span class="lab">Schedule a time (optional)</span><div class="row"><input type="time" class="in" id="tb-at" style="flex:0 1 130px"><span class="small muted">for ${fmtMin(taskEst(t) || 60)} on ${t.date ? fmtShort(t.date) : 'today'}</span><button class="btn sm" data-act="taskBlock" data-id="${id}">Add</button><button class="link" data-act="schedToggle" data-id="${id}">Cancel</button></div></div>` : `<button class="link" data-act="schedToggle" data-id="${id}" style="align-self:flex-start">+ Schedule a time (optional)</button>`; })()}
-    <details class="tmore" ${UI.tMore ? 'open' : ''}><summary class="small" style="cursor:pointer;color:var(--ink-2)">More options (due date, priority, repeat, steps, notes, Todoist…)</summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:12px"><div class="grid2">
+    <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><input type="number" min="0" step="5" class="in" style="width:72px;padding:3px 6px;flex:none" value="${s.est || ''}" placeholder="min" data-ch="subEst" data-id="${id}" data-s="${s.id}" aria-label="Minutes for this step"><button class="link" style="flex:none;font-size:12px" data-act="subOut" data-id="${id}" data-s="${s.id}" title="Make this step its own task, so you can give it its own day">→ task</button><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
+      <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>${t.subs.length > 1 ? `<button class="link" style="align-self:flex-start" data-act="subSplit" data-id="${id}">Split into ${t.subs.length} separate tasks, to schedule each on its own day</button>` : ''}</div>
+    <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
+    <details class="tmore" ${UI.tMore ? 'open' : ''}><summary class="small" style="cursor:pointer;color:var(--ink-2)">More options (due date, priority, repeat, Todoist…)</summary><div style="display:flex;flex-direction:column;gap:14px;margin-top:12px"><div class="grid2">
     <div class="field" style="grid-column:1/-1"><span class="lab">Due by (optional)</span><div class="row"><input type="date" class="in" style="flex:0 1 170px" value="${t.due || ''}" data-ch="tf" data-f="due" data-id="${id}"><label class="row small"><input type="checkbox" ${t.due && t.due === addDays(mondayOf(today()), 6) ? 'checked' : ''} data-ch="dueWeek" data-id="${id}"> End of this week</label></div><span class="small muted">The deadline, separate from the day you plan to do it. With no date set, it turns overdue once this passes.</span></div>
     ${!t.done && !t.skipped ? `<div class="field"><span class="lab">Progress (optional)</span><div class="addrow"><button class="btn sm ${t.started ? 'soft' : ''}" data-act="tStart" data-id="${t.id}">${t.started ? '▶ Started ✓' : 'Mark as started'}</button><input class="in" data-ch="tf" data-f="prog" data-id="${t.id}" value="${esc(t.prog || '')}" placeholder="Where you're up to, e.g. done Q1–14"></div><span class="small muted">Keep one task for the whole set and give it another time slot for the next session. Every slot's time still counts.</span></div>` : ''}
     <div class="field"><span class="lab">Priority</span><select class="in" data-ch="tf" data-f="pri" data-id="${id}">${opt({ 0: 'None', 1: 'Low', 2: 'Medium', 3: 'High' }, t.pri || 0)}</select></div>
-    ${WTYPES[secOf(t)] ? `<div class="field"><span class="lab">Task type (weekly list)</span><select class="in" data-ch="tf" data-f="wty" data-id="${id}"><option value="">Guess: ${esc(wtypeOf({ ...t, wty: '' }) || 'Other')}</option>${WTYPES[secOf(t)].map(ty => `<option value="${esc(ty)}" ${t.wty === ty ? 'selected' : ''}>${esc(ty)}</option>`).join('')}</select></div>` : ''}
     <div class="field"><span class="lab">Repeat</span><select class="in" data-ch="tf" data-f="repeat" data-id="${id}">${opt(REPEATS, parseEvery(t.repeat) ? '' : t.repeat || '')}<option value="custom" ${parseEvery(t.repeat) ? 'selected' : ''}>${parseEvery(t.repeat) ? repLabel(t.repeat) : 'Custom…'}</option></select>
       ${parseEvery(t.repeat) ? `<div class="row small" style="margin-top:6px">Every <input type="number" min="1" max="365" class="in" style="width:70px;padding:4px 8px" value="${parseEvery(t.repeat).n}" data-ch="repN" data-id="${id}" aria-label="Repeat every"><select class="in" style="width:auto;padding:4px 26px 4px 8px" data-ch="repU" data-id="${id}">${['day', 'week', 'month'].map(u => `<option value="${u}" ${parseEvery(t.repeat).u === u ? 'selected' : ''}>${u}s</option>`).join('')}</select></div>` : ''}</div>
     </div>
-    <div class="field"><span class="lab">Break it into steps</span><ul class="tasks" id="subs">${t.subs.map(s => `<li class="task ${s.done ? 'done' : ''}"><button class="chk" data-act="subToggle" data-id="${id}" data-s="${s.id}" aria-label="Step done"></button><span class="tmain"><span class="ttitle">${esc(s.t)}</span></span><input type="number" min="0" step="5" class="in" style="width:72px;padding:3px 6px;flex:none" value="${s.est || ''}" placeholder="min" data-ch="subEst" data-id="${id}" data-s="${s.id}" aria-label="Minutes for this step"><button class="link" style="flex:none;font-size:12px" data-act="subOut" data-id="${id}" data-s="${s.id}" title="Make this step its own task, so you can give it its own day">→ task</button><button class="star" data-act="subDel" data-id="${id}" data-s="${s.id}" aria-label="Remove step">×</button></li>`).join('')}</ul>
-      <div class="addrow"><input class="in" id="sub-add" placeholder="Add a step" data-enter="addSub" data-id="${id}"><button class="btn sm" data-act="addSub" data-id="${id}">Add</button></div>${t.subs.length > 1 ? `<button class="link" style="align-self:flex-start" data-act="subSplit" data-id="${id}">Split into ${t.subs.length} separate tasks, to schedule each on its own day</button>` : ''}
-      
-    <div class="field"><span class="lab">Notes</span><textarea class="in" rows="3" data-inp="tnotes" data-id="${id}">${esc(t.notes || '')}</textarea></div>
     ${t.skipped ? `<div class="carry" style="background:var(--sunk)"><div class="chead"><span class="small"><b>Skipped</b> ${t.skippedAt ? fmtShort(ymd(new Date(t.skippedAt))) : ''}${t.skipReason ? ` · ${esc(t.skipReason)}` : ''}</span><button class="link" data-act="taskRestore" data-id="${id}">Restore</button></div></div>`
       : !t.done ? `<div class="field"><span class="lab">Not going to do it?</span><div class="addrow"><input class="in" id="sk-r" list="sk-rs" placeholder="Why? (optional)"><datalist id="sk-rs">${['No time', 'Not needed any more', 'Done another way', 'Too tired / unwell', 'Plans changed'].map(r => `<option value="${r}">`).join('')}</datalist><button class="btn sm" data-act="taskSkip" data-id="${id}">Skip it</button></div><span class="small muted">Closes it without deleting. It's kept under Tasks → Skipped and counted in your weekly review.</span></div>` : ''}
     ${t.td ? `<div class="row small" style="justify-content:space-between"><span>✓ In Todoist${t.date ? ` for ${fmtShort(t.date)}${taskSlot(t) && tdTimes() ? ' at ' + taskSlot(t) : ''}` : ''}. Ticks sync both ways; change the time here.</span><button class="link" data-act="tdRemove" data-id="${id}" ${TDX.busy ? 'disabled' : ''}>Unlink</button></div>`
@@ -4598,6 +4609,12 @@ const ACT = {
 };
 
 const CH = {
+  wlTyPick(el) { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const v = el.value;
+    if (v === '-') { t.wty = ''; t.mtype = '-'; }
+    else if (!v) { t.wty = ''; if (t.mtype === '-') t.mtype = ''; }
+    else { const k = v.slice(0, 2), ty = v.slice(3); if (secOf(t) !== k) t.sec = k; if (!t.cat && gamsatCat()) t.cat = gamsatCat().id; t.wty = ty;
+      const mix = mixFor(t.date ? mondayOf(t.date) : mixWeek()) || mixFor(mondayOf(today())), r = mix && wtypeRow(k, ty, mix.rows); t.mtype = r ? r.name : ''; }
+    if (el.closest('#sheet')) { touch('tasks'); pendingRender = true; } else commit('tasks'); },
   bkSec(el) { const k = el.value, S3 = /^S[123]$/.test(k), w = $('#bk-mtw'), m = $('#bk-mt'); if (w) w.hidden = !S3; if (m) m.innerHTML = S3 ? blkTypeOpts(k, '') : ''; },
   sessMin: el => { const f = sessFind(el.dataset.d, el.dataset.id), m = Math.round(+el.value); if (!f || !(m > 0)) return; f.min = m; commit(dayKey(el.dataset.d)); toast(`Changed to ${fmtMin(m)}`); },
   resDir: el => { const fs = [...(el.files || [])].filter(f => !/(^|\/)\./.test(f.webkitRelativePath || f.name)); if (!fs.length) { toast('No files found in that folder'); return; }
@@ -4745,6 +4762,9 @@ function clearTaskTimes(quiet) {
   return n;
 }
 /* one-off: the short-lived S3 type "Diagnostics & quizzes" goes back into Check-ins / mocks (quizzes: Science concept review) */
+function wtyFreezeOnce() { const st = S.core && S.core.settings; if (!st || st.wtyFreeze1) return; st.wtyFreeze1 = 1; let n = 0;
+  for (const t of (S.tasks && S.tasks.list) || []) { if (t.done || t.wty) continue; const sec = secOf(t); if (!WTYPES[sec]) continue; const ty = wtyFromM(sec, t.mtype) || wtypeGuess(t, sec); if (ty) { t.wty = ty; n++; } }
+  if (n) touch('tasks'); touch('core'); }
 function diagTypeOnce() { const st = S.core && S.core.settings; if (!st || st.diag1) return; st.diag1 = 1; const D = 'diagnostics & quizzes';
   const to = x => /quiz/i.test(x || '') && !/diagnos/i.test(x || '') ? 'Science concept review' : 'Check-ins / mocks', fixB = b => { if (!b || String(b.mtype || '').toLowerCase() !== D) return false; const was = 'S3 ' + b.mtype; b.mtype = to(b.t); if (!b.t || b.t === was) b.t = 'S3 ' + b.mtype; return true; };
   for (const t of (S.tasks && S.tasks.list) || []) if (String(t.wty || '').toLowerCase() === D) { t.wty = to(t.title); touch('tasks'); }
@@ -4756,10 +4776,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); } else welcome();
 }
 boot();
 </script>
