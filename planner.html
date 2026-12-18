@@ -1447,7 +1447,7 @@ function vTasks() {
 const WTYPES = {
   S1: ['Strategy course', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
   S2: ['Strategy course', 'Essay plans', 'Essays', 'Analysis', 'Drills', 'Past essay/plan review'],
-  S3: ['Strategy course', 'Science concept review', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
+  S3: ['Strategy course', 'Science concept review', 'Diagnostics & quizzes', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
 };
 /* a task's type: the one you picked, else a guess from its name and list */
 function wtypeOf(t, sec) {
@@ -1458,6 +1458,7 @@ function wtypeOf(t, sec) {
   if (/hard skill/.test(h)) return has('Hard skills');
   if (/redo|incorrect|wrong q|past (q|incorrect)|retr(y|ies)|re-?attempt/.test(h)) return has('Past incorrect Q review');
   if (sec === 'S2' && /(re-?write|re-?plan|past (essay|plan)|review)/.test(h)) return has('Past essay/plan review');
+  if (/diagnos|quiz/.test(h) && has('Diagnostics & quizzes')) return 'Diagnostics & quizzes';
   if (/check-?in|mock|practice test|prep test|evaluation/.test(h)) return has('Check-ins / mocks') || has('Practice Qs & analysis');
   if (/drill/.test(h)) return has('Drills');
   if (sec === 'S2') { if (/analy|reflect|log /.test(h)) return 'Analysis'; if (/plan/.test(h)) return 'Essay plans'; if (/essay|task a|task b|write/.test(h)) return 'Essays'; return ''; }
