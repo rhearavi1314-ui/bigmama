@@ -3434,7 +3434,7 @@ async function tdPull() {
 /* ============================== my routine (plain-English guide) ============================== */
 const ROUTINE = [
   ['morning', 'Every morning', '5 min', 'day', [
-    ['Open Daily view. <b>Today\'s schedule</b> shows your time blocks (switch Day / Week at the top of it); <b>Study aims</b> shows each section\'s hours for today and the week.', 'Daily view', 'go', 'today'],
+    ['Open Daily view. <b>Today\'s schedule</b> shows your time blocks (switch Day / Week / Month at the top of it; tap a day to open it); <b>Study aims</b> shows each section\'s hours for today and the week.', 'Daily view', 'go', 'today'],
     ['Look at today\'s <b>time blocks</b> in the schedule (section + type, e.g. S3 Questions). No tasks to drag: when each block starts, open that section in <b>This week\'s list</b> (under the calendar, or All tasks → This week\'s list) and take the top task in that type. Got retries due? They\'re in <b>Retries &amp; drills</b>.', 'Daily view', 'go', 'today'],
     ['Then start your first study session with the warm-up below (steps 2 and 3).', '', '', ''],
   ]],
@@ -3479,7 +3479,10 @@ const ROUTINE = [
     ['<b>Notion:</b> open Weekly Scaffold Activity, tap the button for your study phase to copy that week\'s template, and label it with the week.', '', '', ''],
     ['<b>Notion:</b> do the whole scaffold there: reflection, goals check-in and the calculator. Skip the “label it in your Game Plan” bits; you do those in the planner next. (Taper weeks: just the reflection and goals check-in, then fill the time with low-intensity study.)', '', '', ''],
     ['<b>Before you type section hours:</b> look at <b>Follow-through last week</b> at the top of Hours goals. If a section was under ~80%, set its hours closer to what you actually did, not what the calculator wishes.', 'Scaffold', 'go', 'gamsat'],
-    ['<b>Planner:</b> on the Scaffold page set section hours and task-type hours. Then fill <b>This week\'s list</b>: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Set H / M / L priorities inside each type. Then block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type) until every type shows planned = goal (check it in the Week calendar on Daily view). Then All tasks → <b>Unscheduled</b>: tap + Next week on any extra tasks you\'ll do. Only fixed things like mocks and the next Scaffold get their own time slot (open the task → Schedule a time).', 'Open Scaffold', 'scaffoldGo', ''],
+    ['<b>Planner, hours:</b> on the Scaffold page type in section hours and task-type hours (from the calculator).', 'Open Scaffold', 'scaffoldGo', ''],
+    ['<b>Planner, the list:</b> fill next week\'s list: From Todoist, or Plan my week with “Pick days &amp; times for me” off. Then All tasks → <b>Unscheduled</b>: tap <b>+ Next week</b> on any extra tasks you\'ll do. Anything sitting there 3+ weeks: give it a week or delete it.', 'Unscheduled', 'scafLater', ''],
+    ['<b>Planner, the blocks:</b> in the <b>Week</b> calendar on Daily view, block time for each section + type (Time blocks from Todoist, or + Block time and pick the Task type). Keep going until every type in Study aims shows <b>Planned</b> = Goal. Only fixed things like mocks and the next Scaffold get a time of their own (open the task → Schedule a time).', 'Week calendar', 'scafCal', ''],
+    ['<b>Planner, priorities:</b> open each section in the week\'s list and set H / M / L inside each type (drag to reorder). “Behind last week” goes High.', 'Open Scaffold', 'scaffoldGo', ''],
     ['<b>Notion:</b> move the finished scaffold under “Past Weeks”.', '', '', ''],
   ]],
   ['mock', 'After a mock or evaluation', 'that day + next 2 days', 'some', [
@@ -3488,7 +3491,7 @@ const ROUTINE = [
   ]],
   ['month', 'Once a month', '15 min', 'some', [
     ['<b>Notion:</b> check each section\'s Accuracy dashboard (over time, by phase, stem type, timed vs untimed, subject).', '', '', ''],
-    ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and add tasks to drill them next week.', 'All tasks', 'go', 'tasks'],
+    ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and Quick add a drill task for each (no date). They wait in Unscheduled until your next Scaffold.', 'All tasks', 'go', 'tasks'],
     ['Check your pace targets. Are you on track for timing?', 'Pace targets', 'goTab', 'practice'],
   ]],
 ];
@@ -4352,7 +4355,7 @@ const ACT = {
   scafTick: el => { const g = S.core.settings.gamsat; g.scaffold = g.scaffold || {}; const st = g.scaffold[el.dataset.ws] = g.scaffold[el.dataset.ws] || {}; st[el.dataset.k] = !st[el.dataset.k]; commit('core'); },
   scafReflect: el => { UI.view = 'reflect'; UI.date = el.dataset.date; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
   scafLater: () => { UI.view = 'tasks'; UI.taskFilter = 'later'; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
-  scafCal: el => { UI.view = 'today'; UI.schedMode = 'week'; UI.date = el.dataset.date; UI.fromScaf = true; render(); window.scrollTo(0, 0); },
+  scafCal: el => { UI.view = 'today'; UI.schedMode = 'week'; UI.date = (el && el.dataset.date) || scafWeek(); UI.fromScaf = true; render(); window.scrollTo(0, 0); },
   mockNew: () => mockSheet(),
   mockCreate: () => mockCreate(),
   ideaF: el => { UI.ideaTheme = el.dataset.v; render(); },
