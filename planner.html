@@ -547,7 +547,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .wltyp{font:inherit;font-size:12px;padding:2px 6px;border-radius:8px;border:1.5px dashed color-mix(in srgb,var(--sc,var(--accent)) 50%,transparent);background:var(--surface);color:var(--ink);max-width:150px}
 .wlt[data-wl]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .wlsel{touch-action:none}.wlsall{display:block;align-self:flex-start;margin:2px auto 4px 8px;text-align:left;font-size:12px}.wlh .wlsall{display:inline;margin:0}
-.wlsub{padding-left:26px!important}.wlgrp .wlgt{border:0;background:none;color:var(--muted);width:16px;padding:0;cursor:pointer;font-size:11px}.wlgrp .wln b{font-weight:700}.wlgrp .wlcnt{font-size:10px}
+.wlsub{padding-left:26px!important}.wlgrp .wlgt{display:inline-block;color:var(--muted);width:14px;font-size:11px}.wlgrp .wln b{font-weight:700}.wlgrp .wlcnt{font-size:10px}
 .chk{border:0!important;background:none!important;border-radius:0!important;width:22px;height:22px}.wlt>.chk{width:24px;height:24px;margin-top:-1px}li.subs .chk,.wday .chk{width:19px;height:19px}.chk::before{content:"";position:absolute;inset:0;background:var(--faint);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:background .15s,transform .15s}.chk:hover::before{background:var(--s2)}.done>.chk::before,.chk.on::before{background:var(--s2);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}.done>.chk::after,.chk.on::after{display:none}.skipped>.chk::after{display:block!important}.chk:active::before{transform:scale(1.2)}
 .wlof{color:var(--muted);font-weight:500;font-size:.85em}
 .wlpg.over{background:color-mix(in srgb,var(--pc) 14%,transparent);border-radius:0 10px 10px 0}.wlghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;background:var(--surface);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 8px}
@@ -1562,12 +1562,18 @@ function nowBlock(D) {
 }
 /* inside a task type: High / Medium / Low sections, each in your own order (drag to reorder or to move between sections) */
 const wlSort = a => a.slice().sort((x, y) => ((x.wlo ?? 1e9) - (y.wlo ?? 1e9)) || x.title.localeCompare(y.title));
+/* the main task a set of smaller tasks belongs to: the task they were split from, or an open task with the main-task name */
+function wlMain(k, kids) { const L = S.tasks.list; if (k[0] === 'o') return L.find(x => x.id === k.slice(1)) || null;
+  const nm = normTask(wlParent(kids[0])), sj = normTask(wlSubj(kids[0])); return L.find(x => !x.done && !x.skipped && !kids.includes(x) && wlParKey(x) !== k && normTask(x.title) === nm && (!sj || !x.ctx || normTask(x.ctx.split(' · ')[0]) === sj)) || null; }
 function wlFold(ts, p) {
   const by = {}; for (const t of ts) { const k = wlParKey(t); if (k) (by[k] = by[k] || []).push(t); }
+  const mains = new Map(); for (const k in by) { const m = wlMain(k, by[k]); if (m) mains.set(k, m); }
+  const isMain = new Set([...mains.values()].filter(m => ts.includes(m)).map(m => m.id));
+  const dupN = {}; for (const k in by) if (by[k].length > 1 || mains.has(k)) { const n = normTask(wlParent(by[k][0])); dupN[n] = (dupN[n] || 0) + 1; } /* two main tasks with the same name: show their Todoist label to tell them apart */
   const seen = new Set(); let h = '';
-  for (const t of ts) { const k = wlParKey(t), kids = k && by[k]; if (!kids || kids.length < 2) { h += wlRow(t); continue; } if (seen.has(k)) continue; seen.add(k);
+  for (const t of ts) { if (isMain.has(t.id)) continue; const k = wlParKey(t), kids = k && by[k]; if (!kids || (kids.length < 2 && !mains.has(k))) { h += wlRow(t); continue; } if (seen.has(k)) continue; seen.add(k); const mt = mains.get(k);
     const gk = k, open = !!(UI.wlGrp && UI.wlGrp[gk]), ids = kids.map(x => x.id).join(','), est = kids.reduce((m, x) => m + (taskEst(x) || 0), 0);
-    h += `<li class="wlt wlgrp ${open ? 'open' : ''}" ${UI.wlSel ? '' : 'draggable="true" '}data-wl="${kids[0].id}" data-wlg="${ids}"><button class="wlgt" data-act="wlGrp" data-k="${esc(gk)}" aria-expanded="${open}" aria-label="${open ? 'Hide' : 'Show'} sub-tasks">${open ? '▾' : '▸'}</button>${UI.wlSel ? selAllBtn('wlSelAll', kids, UI.wlSel).replace('link small wlsall', 'wlp wlsel wlgsel').replace(/>[^<]*<\/button>$/, `>${kids.every(x => UI.wlSel.includes(x.id)) ? '✓' : ''}</button>`) : `<button class="wlp p${p}" data-act="wlGrpPri" data-ids="${ids}" title="Priority for all ${kids.length}: ${WL_PRI[p][0]}. Tap to change">${WL_PRI[p][1]}</button>`}<button class="wln" data-act="wlGrp" data-k="${esc(gk)}"><b>${esc(wlParent(t))}</b> <span class="wlcnt">${kids.length}</span></button><span class="wlm">${est ? fmtMin(est) : ''}</span></li>${kids.map(x => wlRow(x, false, { hide: !open })).join('')}`; }
+    h += `<li class="wlt wlgrp ${open ? 'open' : ''}" ${UI.wlSel ? '' : 'draggable="true" '}data-wl="${kids[0].id}" data-wlg="${ids}"><button class="chk" data-act="wlGrpDone" data-ids="${ids}" data-main="${mt ? mt.id : ''}" aria-label="Mark ${esc(wlParent(t))} and all its smaller tasks done"></button>${UI.wlSel ? selAllBtn('wlSelAll', kids, UI.wlSel).replace('link small wlsall', 'wlp wlsel wlgsel').replace(/>[^<]*<\/button>$/, `>${kids.every(x => UI.wlSel.includes(x.id)) ? '✓' : ''}</button>`) : `<button class="wlp p${p}" data-act="wlGrpPri" data-ids="${ids}" title="Priority for all ${kids.length}: ${WL_PRI[p][0]}. Tap to change">${WL_PRI[p][1]}</button>`}<button class="wln" data-act="wlGrp" data-k="${esc(gk)}" aria-expanded="${open}"><span class="wlgt">${open ? '▾' : '▸'}</span><b>${esc(mt ? mt.title : wlParent(t))}</b>${dupN[normTask(wlParent(t))] > 1 && wlSubj(t) ? ` <small class="wlof">${esc(wlSubj(t))}</small>` : ''} <span class="wlcnt">${kids.length}</span></button><span class="wlm">${est ? fmtMin(est) : ''}${mt ? ` <button class="wldo" data-act="edit" data-id="${mt.id}" title="Open the main task" aria-label="Open ${esc(mt.title)}">⋯</button>` : ''}</span></li>${kids.map(x => wlRow(x, false, { hide: !open })).join('')}`; }
   return h;
 }
 function wlPriGroups(od, sec, ty) {
@@ -1596,7 +1602,7 @@ function weekListCard(ws, D) {
   const cheer = all.length && pc >= 100 ? `<div class="wlcheer"><i class="b">${CUTE.bunny}</i><span><b>Week's list cleared!</b> All ${all.length} tasks done.</span><i class="s1">${CUTE.sparkle}</i><i class="s2">${CUTE.star}</i><i class="s3">${CUTE.sparkle}</i></div>` : '';
   return `<section class="card flat wlcard" id="card-week">${head}${prog}${cheer}
     ${nb ? `<p class="wlnow" style="--sc:var(--${nb.sec.toLowerCase()})"><b>Now:</b> ${esc(nb.t)} until ${nb.e}. Pick one below.${D === today() ? ` <button class="astart" data-act="focusSec" data-sec="${nb.sec}">▶ Start ${nb.sec}</button>` : ''}</p>` : ''}
-    ${all.length ? chips + body + (f === 'none' ? '' : `<button class="link small" data-act="wlDone">${UI.wlDone ? 'Hide done' : 'Show done'}</button>`) : `<p class="small muted" style="margin:0">Nothing on this week's list yet. In Scaffold, add this week's tasks (From Todoist, or Plan my week with “Pick days & times for me” off) and they land here by section and type.</p>`}${UI.wlSel ? `<div class="wlselbar"><b>${UI.wlSel.length} selected</b><span class="small muted">Move to</span>${[3, 2, 1, 0].map(p => `<button class="wlp p${p}" data-act="wlSelMove" data-p="${p}" ${UI.wlSel.length ? '' : 'disabled'} title="${WL_PRI[p][0]}">${WL_PRI[p][1]}</button>`).join('')}<button class="btn soft sm" data-act="wlSelGrp" ${UI.wlSel.length ? '' : 'disabled'}>Group…</button><select class="wltyp" data-ch="wlSelTy" aria-label="Change type of selected tasks" ${UI.wlSel.length ? '' : 'disabled'}><option value="">Type…</option>${['S1', 'S2', 'S3'].map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}">${esc(ty)}</option>`).join('')}</optgroup>`).join('')}</select><button class="link small" data-act="wlSelMode">Cancel</button></div>` : ''}</section>`;
+    ${all.length ? chips + body + (f === 'none' ? '' : `<button class="link small" data-act="wlDone">${UI.wlDone ? 'Hide done' : 'Show done'}</button>`) : `<p class="small muted" style="margin:0">Nothing on this week's list yet. In Scaffold, add this week's tasks (From Todoist, or Plan my week with “Pick days & times for me” off) and they land here by section and type.</p>`}${UI.wlSel ? `<div class="wlselbar"><b>${UI.wlSel.length} selected</b><span class="small muted">Move to</span>${[3, 2, 1, 0].map(p => `<button class="wlp p${p}" data-act="wlSelMove" data-p="${p}" ${UI.wlSel.length ? '' : 'disabled'} title="${WL_PRI[p][0]}">${WL_PRI[p][1]}</button>`).join('')}<button class="btn soft sm" data-act="wlSelGrp" ${UI.wlSel.length ? '' : 'disabled'}>Put under…</button><select class="wltyp" data-ch="wlSelTy" aria-label="Change type of selected tasks" ${UI.wlSel.length ? '' : 'disabled'}><option value="">Type…</option>${['S1', 'S2', 'S3'].map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}">${esc(ty)}</option>`).join('')}</optgroup>`).join('')}</select><button class="link small" data-act="wlSelMode">Cancel</button></div>` : ''}</section>`;
 }
 /* inside a section block: the matching tasks from this week's list, to pick one */
 function blkPickList(b, date) {
@@ -3495,18 +3501,13 @@ async function tdBlocksImport(ws) {
   finally { TDB_BUSY = false; }
 }
 async function tdPull() {
-  const T = today(), linked = S.tasks.list.filter(t => t.td && (!t.date || t.date >= addDays(T, -14))).sort((a, b) => (a.par == null ? 0 : 1) - (b.par == null ? 0 : 1)).slice(0, 25), parN = {};
+  const T = today(), linked = S.tasks.list.filter(t => t.td && (!t.date || t.date >= addDays(T, -14))).slice(0, 25);
   if (!linked.length || TDX.busy || Date.now() - TDX.pulled < 60000) return;
   TDX.busy = true; TDX.pulled = Date.now(); let changed = false;
   for (const t of linked) {
     try {
       const p = await tdCall('fetch-object', { type: 'task', id: t.td.id });
-      const x = tdItems(p)[0] || (p && (p.object || p.task || p)); if (!x || typeof x !== 'object') continue;
-      if (t.par == null && 'content' in x) { /* learn the Todoist parent task's name, so sub-items fold under it in the week list */
-        const pid = x.parentId || x.parent_id; if (!pid) { t.par = ''; changed = true; }
-        else { if (!(pid in parN)) { try { const q = await tdCall('fetch-object', { type: 'task', id: String(pid) }), y = tdItems(q)[0] || (q && (q.object || q.task || q)); parN[pid] = (y && y.content) || null; } catch (e2) { parN[pid] = null; } }
-          if (parN[pid]) { t.par = parN[pid]; t.parId = String(pid); changed = true; } } }
-      if (!('checked' in x || 'isCompleted' in x || 'completedAt' in x)) continue;
+      const x = tdItems(p)[0] || (p && (p.task || p)); if (!x || typeof x !== 'object' || !('checked' in x || 'isCompleted' in x || 'completedAt' in x)) continue;
       const remote = !!(x.checked || x.isCompleted || x.completedAt);
       if (remote !== t.td.done) { t.td.done = remote; if (t.done !== remote) { t.done = remote; t.doneAt = remote ? Date.now() : null; if (!remote) { t.skipped = false; t.skippedAt = null; } syncStepsFrom(t); } changed = true; }
     } catch (e) { if (e && ['not_granted', 'capability_disabled', 'not_in_manifest', 'server_not_connected', 'needs_reauth'].includes(e.code)) break; }
@@ -3967,7 +3968,7 @@ function taskSheet(id) {
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1', S2: 'S2', S3: 'S3' }, t.sec)}</select></div>
     <div class="field"><span class="lab">Task type</span>${tyPick(t)}<span class="small muted">Sets where it sits in This week's list and which type's hours it counts towards.</span></div>
-    <div class="field"><span class="lab">Group under</span><input class="in" list="grp-names" data-ch="tGrp" data-id="${t.id}" value="${esc(wlParent(t))}" placeholder="e.g. Kuhn textbook">${grpList()}<span class="small muted">Tasks with the same group name fold together under it in This week's list. Clear it to show this task on its own.</span></div>
+    <div class="field"><span class="lab">Part of (main task)</span><input class="in" list="grp-names" data-ch="tGrp" data-id="${t.id}" value="${esc(wlParent(t))}" placeholder="e.g. Kuhn textbook">${grpList()}<span class="small muted">This task shows inside that main task in This week's list. Clear it to show it on its own.</span></div>
     <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>${t.done && isGamsat(t) ? `<div class="field"><span class="lab">How long it really took (min)</span><input type="number" min="0" step="5" class="in" value="${t.actual || ''}" placeholder="blank = use the planned time" data-ch="tf" data-f="actual" data-id="${id}"></div>` : ''}
     </div>
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
@@ -4324,16 +4325,18 @@ const ACT = {
   moveAllTmr: () => withUndo('Pushed to tomorrow', ['tasks'], () => { const tm = addDays(today(), 1); for (const t of overdue()) t.date = tm; commit('tasks'); }),
   moveAllG: () => withUndo('Moved to today', ['tasks'], () => { for (const t of overdue().filter(isGamsat)) t.date = today(); commit('tasks'); }),
   tf: el => { UI.taskFilter = el.dataset.f; UI.ltSel = null; UI.wlSel = null; saveUI(); render(); },
+  wlGrpDone: el => { const ids = el.dataset.ids.split(','), m = el.dataset.main, ts = S.tasks.list.filter(t => (ids.includes(t.id) || t.id === m) && !t.done);
+    withUndo(`${ts.length} task${ts.length > 1 ? 's' : ''} done`, ['tasks'], () => { for (const t of ts) toggleTask(t.id); }); },
   wlGrp: el => { UI.wlGrp = UI.wlGrp || {}; UI.wlGrp[el.dataset.k] = !UI.wlGrp[el.dataset.k]; render(); },
   wlGrpPri: el => { const ts = S.tasks.list.filter(t => el.dataset.ids.split(',').includes(t.id)); if (!ts.length) return; const np = ({ 0: 3, 3: 2, 2: 1, 1: 0 })[ts[0].pri || 0]; ts.forEach(t => { t.pri = np; }); commit('tasks'); },
   wlSelAll: el => selAll(el, 'wlSel'),
   wlSelGrp: () => { const ids = UI.wlSel || []; if (!ids.length) return; const ts = S.tasks.list.filter(t => ids.includes(t.id)), cur = [...new Set(ts.map(wlParent))];
-    openSheet(`<h3 style="margin:0">Group ${ts.length} task${ts.length > 1 ? 's' : ''}</h3><p class="small muted" style="margin:0">They fold together under this name in This week's list. Pick an existing group or type a new name.</p>
-      <input class="in" id="grp-name" list="grp-names" value="${cur.length === 1 ? esc(cur[0]) : ''}" placeholder="e.g. Khan academy physics" autofocus data-enter="wlGrpSave">${grpList()}
-      <div class="row" style="justify-content:space-between"><button class="btn sm" data-act="wlGrpClear">Ungroup them</button><span class="row"><button class="btn sm" data-act="close">Cancel</button><button class="btn pri sm" data-act="wlGrpSave">Group</button></span></div>`); },
+    openSheet(`<h3 style="margin:0">Put ${ts.length} task${ts.length > 1 ? 's' : ''} under a main task</h3><p class="small muted" style="margin:0">They show as smaller tasks inside it in This week's list. Type the main task's name (an existing task with that name becomes the main one) or pick one.</p>
+      <input class="in" id="grp-name" list="grp-names" value="${cur.length === 1 ? esc(cur[0]) : ''}" placeholder="e.g. Khan academy (HS) physics" autofocus data-enter="wlGrpSave">${grpList()}
+      <div class="row" style="justify-content:space-between"><button class="btn sm" data-act="wlGrpClear">Take them out</button><span class="row"><button class="btn sm" data-act="close">Cancel</button><button class="btn pri sm" data-act="wlGrpSave">Put under</button></span></div>`); },
   wlGrpSave: () => { const v = ($('#grp-name') || {}).value || ''; const name = v.trim(); if (!name) return; const ids = UI.wlSel || [];
-    withUndo(`Grouped ${ids.length} under ${name}`, ['tasks'], () => { S.tasks.list.forEach(t => { if (ids.includes(t.id)) t.grp = name; }); UI.wlSel = null; UI.wlGrp = Object.assign(UI.wlGrp || {}, { ['g' + normTask(name)]: true }); $('#sheet').innerHTML = ''; commit('tasks'); }); },
-  wlGrpClear: () => { const ids = UI.wlSel || []; withUndo(`Ungrouped ${ids.length}`, ['tasks'], () => { S.tasks.list.forEach(t => { if (ids.includes(t.id)) t.grp = ''; }); UI.wlSel = null; $('#sheet').innerHTML = ''; commit('tasks'); }); }, ltSelAll: el => selAll(el, 'ltSel'),
+    withUndo(`${ids.length} put under ${name}`, ['tasks'], () => { S.tasks.list.forEach(t => { if (ids.includes(t.id)) t.grp = name; }); UI.wlSel = null; UI.wlGrp = Object.assign(UI.wlGrp || {}, { ['g' + normTask(name)]: true }); $('#sheet').innerHTML = ''; commit('tasks'); }); },
+  wlGrpClear: () => { const ids = UI.wlSel || []; withUndo(`${ids.length} taken out`, ['tasks'], () => { S.tasks.list.forEach(t => { if (ids.includes(t.id)) t.grp = ''; }); UI.wlSel = null; $('#sheet').innerHTML = ''; commit('tasks'); }); }, ltSelAll: el => selAll(el, 'ltSel'),
   ltSelMode: () => { UI.ltSel = UI.ltSel ? null : []; render(); },
   ltSelT: el => { const id = el.dataset.id, a = UI.ltSel || (UI.ltSel = []), i = a.indexOf(id); if (i < 0) a.push(id); else a.splice(i, 1); render(); },
   ltSelWeek: () => { const ids = UI.ltSel || []; if (!ids.length) return; const ws = scafWeek(), we = addDays(ws, 6), ts = S.tasks.list.filter(t => ids.includes(t.id));
@@ -4850,6 +4853,9 @@ function clearTaskTimes(quiet) {
 function wtyFreezeOnce() { const st = S.core && S.core.settings; if (!st || st.wtyFreeze1) return; st.wtyFreeze1 = 1; let n = 0;
   for (const t of (S.tasks && S.tasks.list) || []) { if (t.done || t.wty) continue; const sec = secOf(t); if (!WTYPES[sec]) continue; const ty = wtyFromM(sec, t.mtype) || wtypeGuess(t, sec); if (ty) { t.wty = ty; n++; } }
   if (n) touch('tasks'); touch('core'); }
+function parForgetOnce() { const st = S.core && S.core.settings; if (!st || st.par0) return; st.par0 = 1; let n = 0;
+  for (const t of (S.tasks && S.tasks.list) || []) if ('par' in t || 'parId' in t) { delete t.par; delete t.parId; n++; }
+  if (n) touch('tasks'); touch('core'); }
 function splitTypeOnce() { const st = S.core && S.core.settings; if (!st || st.split2) return; st.split2 = 1; const L = (S.tasks && S.tasks.list) || [], cw = mondayOf(today()); let n = 0;
   for (const c of L) { if (!c.of || c.done || c.skipped) continue; const p = L.find(x => x.id === c.of); if (!p) continue; const ty = wtypeOf(p);
     if (ty && c.wty !== ty) { c.wty = ty; if (p.mtype && !c.mtype) c.mtype = p.mtype; if (p.sec) c.sec = p.sec; n++; }
@@ -4867,10 +4873,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); } else welcome();
 }
 boot();
 </script>
