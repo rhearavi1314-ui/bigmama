@@ -707,12 +707,16 @@ let localTimer;
 function saveLocal() { clearTimeout(localTimer); localTimer = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }, 250); }
 function saveUI() { try { localStorage.setItem(LSUI, JSON.stringify({ view: UI.view, taskFilter: UI.taskFilter, planMode: UI.planMode, gTab: UI.gTab, trayHide: !!UI.trayHide, schedMode: UI.schedMode, wlFold: !!UI.wlFold, wkTray: !!UI.wkTray, dayTray: !!UI.dayTray })); } catch (e) {} }
 function touch(...keys) {
+  if (keys.includes('tasks') && S.core && S.core.settings && S.core.settings.stepAt1 && S.tasks) stampSteps();
   if (typeof tdSoon === 'function' && S.tasks && S.tasks.list.some(t => t.td || (t.subs || []).some(s => s.tdId))) tdSoon();
   const now = Date.now();
   for (const k of keys) { const d = getDoc(k); if (!d) continue; d._u = now; dirty.add(k); }
   saveLocal(); schedRemote();
 }
 function commit(...keys) { touch(...keys); render(); }
+/* each step remembers when it was ticked, so a type's "Done" can count steps ticked this week */
+function stampSteps() { const now = Date.now(); for (const t of S.tasks.list) for (const x of nodesOf(t.subs)) { if (x.done && !x.doneAt) x.doneAt = now; else if (!x.done && x.doneAt) delete x.doneAt; } }
+function stepAtOnce() { const st = S.core && S.core.settings; if (!st || st.stepAt1 || !S.tasks) return; for (const t of S.tasks.list) for (const x of nodesOf(t.subs)) if (x.done && !x.doneAt) x.doneAt = 1; st.stepAt1 = 1; touch('core', 'tasks'); }
 
 /* ---- remote sync (private per-person documents) ---- */
 let flushTimer, flushing = false, failCount = 0;
@@ -1562,7 +1566,7 @@ function stepsInto(name, ids, td) { const L = S.tasks.list, ts = L.filter(t => i
     if (td && !tdLinked(td)) m.td = { id: td, at: '', done: false }; L.push(m); }
   else if (!m.wk && !m.date && !m.due) m.wk = ts[0].wk || mondayOf(today());
   const num = t => { const n = String(t.title).match(/\d+/); return n ? +n[0] : 1e9; };
-  for (const t of ts.slice().sort((a, b) => num(a) - num(b) || (a.wlo ?? 1e9) - (b.wlo ?? 1e9))) { const ex = m.subs.find(x => normTask(x.t) === normTask(t.title)); if (ex) { if (t.td && !ex.tdId) Object.assign(ex, { tdId: t.td.id, tdDone: !!t.td.done }); if (t.done) ex.done = true; } else m.subs.push({ id: uid(), t: t.title, done: !!t.done, est: taskEst(t) || 0, ...(t.td ? { tdId: t.td.id, tdDone: !!t.td.done } : {}), ...(t.subs && t.subs.length ? { parts: t.subs } : {}) }); m.spent = (m.spent || 0) + (t.spent || 0); }
+  for (const t of ts.slice().sort((a, b) => num(a) - num(b) || (a.wlo ?? 1e9) - (b.wlo ?? 1e9))) { const ex = m.subs.find(x => normTask(x.t) === normTask(t.title)); if (ex) { if (t.td && !ex.tdId) Object.assign(ex, { tdId: t.td.id, tdDone: !!t.td.done }); if (t.done) { ex.done = true; ex.doneAt = ex.doneAt || t.doneAt || 1; } } else m.subs.push({ id: uid(), t: t.title, done: !!t.done, ...(t.done ? { doneAt: t.doneAt || 1 } : {}), est: taskEst(t) || 0, ...(t.td ? { tdId: t.td.id, tdDone: !!t.td.done } : {}), ...(t.subs && t.subs.length ? { parts: t.subs } : {}) }); m.spent = (m.spent || 0) + (t.spent || 0); }
   const gone = new Set(ts.map(t => t.id)); S.tasks.list = L.filter(t => !gone.has(t.id)); reTaskBlocks(gone, m.id); return m; }
 function reTaskBlocks(gone, to) { for (const [, mo] of Object.entries(S.months || {})) for (const [dk, dd] of Object.entries((mo && mo.days) || {})) for (const b of (dd && dd.blocks) || []) if (gone.has(b.taskId)) { b.taskId = to; touch(dayKey(dk)); } }
 const grpList = () => `<datalist id="grp-names">${grpNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
@@ -2264,9 +2268,18 @@ function mixRowOf(t, rows) {
   if (t.mtype === '-') return null;
   if (t.blk) return t.mtype ? wtypeRow(t.sec, t.mtype, rows) : null;
   if (t.mtype) { const r = rows.find(x => x.name.toLowerCase() === t.mtype.toLowerCase()); if (r) return r; }
+  { const sc = secOf(t), wt = t.wty && wtypeOf(t, sc), r = wt && wtypeRow(sc, wt, rows); if (r) return r; } /* typed in the task sheet / Select menu: the type picks the row even if its stored row name is missing or stale */
   const lc = cats().find(c => c.id === t.cat); const mathList = !!(lc && /math/i.test(lc.name));
   const sec = secOf(t) || (mathList ? 'S3' : ''); const rs = rows.filter(r => r.sec === sec);
   return rs.find(r => r.match === 'math' && (mathList || /math/i.test(t.title + ' ' + (t.ctx || '')))) || rs.find(r => r.match !== 'math' && r.match === t.cat) || null;
+}
+function weekProgress(t, ws) {
+  const we = addDays(ws, 6), inWk = ts => ts > 1 && ymd(new Date(ts)) >= ws && ymd(new Date(ts)) <= we, wl = (t.wlog || []).filter(e => e.d >= ws && e.d <= we);
+  const estWk = x => x.parts && nodesOf(x.parts).some(p => p.est) ? x.parts.reduce((m, p) => m + (p.done && !inWk(p.doneAt) ? 0 : estWk(p)), 0) : +x.est || 0;
+  const covered = new Set(); let m = 0;
+  const walk = a => { for (const x of a || []) { if (x.done && inWk(x.doneAt)) { const e = estWk(x); if (e) { m += e; nodesOf([x]).forEach(n => covered.add(n.id)); } } else walk(x.parts); } };
+  walk(t.subs);
+  return m + wl.filter(e => !covered.has(e.s)).reduce((a, e) => a + e.m, 0);
 }
 function mixTally(ws, mix) {
   const out = new Map(mix.rows.map(r => [r, { plan: 0, done: 0, n: 0 }])); const other = { S1: { plan: 0, done: 0 }, S2: { plan: 0, done: 0 }, S3: { plan: 0, done: 0 } };
@@ -2280,6 +2293,9 @@ function mixTally(ws, mix) {
     if (!m || (!r && !other[sec])) { miss.push({ t, why: !m ? 'no time estimate' : 'no type' }); continue; }
     const o = r ? out.get(r) : other[sec]; o.plan += m; if (t.done) o.done += m; if (r) o.n++;
   }
+  /* unfinished tasks still count what got done this week: steps ticked this week, and stopwatch time this week */
+  for (const t of S.tasks.list) { if (t.done || t.skipped || t.mtype === '-' || !isGamsat(t) || isShell(t)) continue; const r = mixRowOf(t, mix.rows); if (!r) continue;
+    const pm = weekProgress(t, ws); if (pm) { const o = out.get(r); o.done += pm; o.prog = (o.prog || 0) + pm; } }
   return { out, other, miss };
 }
 /* daily S1/S2/S3 goals (from Task mix's "Each day"), shown in Hours goals */
@@ -4274,7 +4290,7 @@ function doPause() { if (!DO.id) return; if (DO.running) { DO.acc = doEl(); DO.r
 function doStop(finish, quiet) {
   const t = doTask(), st = doStep(), nm = doName(), min = Math.round(doEl() / 60); clearInterval(DO.tick); Object.assign(DO, { id: null, s: null, startAt: 0, acc: 0, running: false }); doSave();
   if (!t) { render(); return; }
-  if (min >= 1) { t.spent = (t.spent || 0) + min; if (st) st.spent = (st.spent || 0) + min; const sec = /^S[123]$/.test(secOf(t)) ? secOf(t) : ''; if (!(F.running && F.mode === 'watch')) logFocus(today(), min, sec, nm); }
+  if (min >= 1) { t.spent = (t.spent || 0) + min; if (st) st.spent = (st.spent || 0) + min; (t.wlog = t.wlog || []).push({ d: today(), m: min, s: st ? st.id : '' }); const sec = /^S[123]$/.test(secOf(t)) ? secOf(t) : ''; if (!(F.running && F.mode === 'watch')) logFocus(today(), min, sec, nm); }
   if (finish && st) { if (!st.done) { allDone(st); syncTaskFrom(t, st); } commit('tasks'); }
   else if (finish) { if (t.spent) t.actual = t.spent; if (!t.done) toggleTask(t.id); else commit('tasks'); }
   else commit('tasks');
@@ -4977,9 +4993,9 @@ function nestOnce(flag = 'nest1') { const st = S.core && S.core.settings; if (!s
       if (isKhanP(g)) KHAN_U.forEach((id, i) => { const n = i + 1, ex = m.subs.find(x => x.tdId === id || new RegExp('^unit\\s*' + n + '$', 'i').test(String(x.t).trim())); if (ex) { if (!ex.tdId) Object.assign(ex, { tdId: id, tdDone: n <= 2, done: n <= 2 }); } else m.subs.push({ id: uid(), t: 'Unit ' + n, done: n <= 2, tdId: id, tdDone: n <= 2, est: 0 }); });
       for (const t of ts) { const p = parts(t).p, tdp = t.td ? { tdId: t.td.id, tdDone: !!t.td.done } : {};
         if (p.length > 1) { let sp = m.subs.find(x => normTask(x.t) === normTask(p[1])); if (!sp) { sp = { id: uid(), t: p[1], done: false, est: 0 }; m.subs.push(sp); } sp.parts = sp.parts || [];
-          const ex = sp.parts.find(x => (t.td && x.tdId === t.td.id) || normTask(x.t) === normTask(t.title)); if (ex) { if (t.done) ex.done = true; } else sp.parts.push({ id: uid(), t: t.title, done: !!t.done, est: taskEst(t) || 0, ...tdp }); }
+          const ex = sp.parts.find(x => (t.td && x.tdId === t.td.id) || normTask(x.t) === normTask(t.title)); if (ex) { if (t.done) { ex.done = true; ex.doneAt = ex.doneAt || t.doneAt || 1; } } else sp.parts.push({ id: uid(), t: t.title, done: !!t.done, est: taskEst(t) || 0, ...tdp }); }
         else { const ex = m.subs.find(x => (t.td && x.tdId === t.td.id) || normTask(x.t) === normTask(t.title)); if (ex) { if (t.done) ex.done = true; if (!ex.tdId && t.td) Object.assign(ex, tdp); if (t.subs && t.subs.length && !ex.parts) ex.parts = t.subs; }
-          else m.subs.push({ id: uid(), t: t.title, done: !!t.done, est: taskEst(t) || 0, ...tdp, ...(t.subs && t.subs.length ? { parts: t.subs } : {}) }); }
+          else m.subs.push({ id: uid(), t: t.title, done: !!t.done, ...(t.done ? { doneAt: t.doneAt || 1 } : {}), est: taskEst(t) || 0, ...tdp, ...(t.subs && t.subs.length ? { parts: t.subs } : {}) }); }
         m.spent = (m.spent || 0) + (t.spent || 0); }
       const num = x => { const n = String(x.t).match(/\d+/); return n ? +n[0] : 1e9; }; m.subs.sort((a, b) => num(a) - num(b));
       const gone = new Set(ts.map(t => t.id)); S.tasks.list = S.tasks.list.filter(t => !gone.has(t.id)); reTaskBlocks(gone, m.id); UI.wlStep = Object.assign(UI.wlStep || {}, { [m.id]: true }); }
@@ -5031,10 +5047,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(stepAtOnce); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(stepAtOnce); } else welcome();
 }
 boot();
 </script>
