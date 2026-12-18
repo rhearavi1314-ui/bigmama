@@ -550,7 +550,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .wlsel{touch-action:none}.wlsall{display:block;align-self:flex-start;margin:2px auto 4px 8px;text-align:left;font-size:12px}.wlh .wlsall{display:inline;margin:0}
 .wlsub{padding-left:26px!important}.wlgrp .wlgt{display:inline-block;color:var(--muted);width:14px;font-size:11px}.wlgrp .wln b{font-weight:700}.wlgrp .wlcnt{font-size:10px}
 .chk{border:0!important;background:none!important;border-radius:0!important;width:22px;height:22px}.wlt>.chk{width:24px;height:24px;margin-top:-1px}li.subs .chk,.wday .chk{width:19px;height:19px}.chk::before{content:"";position:absolute;inset:0;background:var(--faint);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;transition:background .15s,transform .15s}.chk:hover::before{background:var(--s2)}.done>.chk::before,.chk.on::before{background:var(--s2);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z' fill='black' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}.done>.chk::after,.chk.on::after{display:none}.skipped>.chk::after{display:block!important}.chk:active::before{transform:scale(1.2)}
-.wlstep{padding-left:26px!important}.wlstep.deep{padding-left:52px!important}.wlstep .wln{cursor:default;font-size:.95em}.wlstep.done .wln{text-decoration:line-through;color:var(--muted)}.wlstt{border:0;background:var(--sunk);border-radius:8px;padding:1px 7px;font:inherit;font-size:11px;color:var(--ink);cursor:pointer}.wlstt.open{background:color-mix(in srgb,var(--s2) 25%,transparent)}
+.wlstep{padding-left:26px!important}.wlstep.deep{padding-left:52px!important}.wlstep .wln{cursor:default;font-size:.95em}.wlstep.done .wln{text-decoration:line-through;color:var(--muted)}.wlstt{border:0;background:none;padding:2px 4px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}.wlstt.open{color:var(--ink)}
 .wlof{color:var(--muted);font-weight:500;font-size:.85em}
 .wlpg.over{background:color-mix(in srgb,var(--pc) 14%,transparent);border-radius:0 10px 10px 0}.wlghost{position:fixed;z-index:99;pointer-events:none;opacity:.9;background:var(--surface);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px 8px}
 .wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
@@ -1429,7 +1429,7 @@ function vTasks() {
   groups.sched = all.filter(t => !t.done && !t.skipped && t.date);
   groups.week = weekListTasks(mondayOf(T)).filter(t => !t.done);
   const tw = scafWeek(T), inWk = new Set([...weekListTasks(mondayOf(T)), ...weekListTasks(tw)].map(t => t.id)), twl = tw !== mondayOf(T) ? '+ Next week' : '+ This week';
-  groups.later = all.filter(t => !t.done && !t.skipped && !t.auto && !inWk.has(t.id) && !isLate(t, T));
+  groups.later = all.filter(t => !t.done && !t.skipped && !t.auto && !isShell(t) && !inWk.has(t.id) && !isLate(t, T));
   const labels = { week: "This week's list", later: 'Unscheduled' }, extra = { overdue: 'Overdue', today: 'Left today', upcoming: 'Upcoming', skipped: 'Skipped' };
   if (extra[f]) labels[f] = extra[f]; /* opened from the counts at the top */
   if (!labels[f] && !(f === 'orphans' && groups.orphans.length)) { UI.taskFilter = 'week'; return vTasks(); }
@@ -1548,17 +1548,27 @@ function weekGroups(ws, tasks) {
 const WL_PRI = { 3: ['High', 'H'], 2: ['Medium', 'M'], 1: ['Low', 'L'], 0: ['No priority', '·'] };
 function tyPick(t, cls = 'in') { const sec = secOf(t), cur = wtypeOf(t), ks = WTYPES[sec] ? [sec] : ['S1', 'S2', 'S3'];
   return `<select class="${cls}" data-ch="wlTyPick" data-id="${t.id}" aria-label="Task type"><option value="" ${!cur && t.mtype !== '-' ? 'selected' : ''}>${PICK_TY}…</option>${ks.map(k => `<optgroup label="${k}">${WTYPES[k].map(ty => `<option value="${k}|${esc(ty)}" ${cur === ty && sec === k ? 'selected' : ''}>${esc(ty)}</option>`).join('')}</optgroup>`).join('')}<option value="-" ${t.mtype === '-' ? 'selected' : ''}>Don't count in my hours</option></select>`; }
-const grpNames = () => [...new Set(S.tasks.list.filter(t => !t.done && !t.skipped).map(wlParent).filter(Boolean))].sort();
+const grpNames = () => [...new Set(S.tasks.list.filter(t => !t.done && !t.skipped && !t.auto && isGamsat(t)).map(t => t.title))].sort();
+/* turn tasks into steps of one main task: an open task with that name, or a new one. Their Todoist links move onto the steps. */
+function stepsInto(name, ids, td) { const L = S.tasks.list, ts = L.filter(t => ids.includes(t.id) && !t.auto); if (!ts.length) return null;
+  let m = L.find(x => !x.done && !x.skipped && !ids.includes(x.id) && normTask(x.title) === normTask(name));
+  if (!m) { const f = ts.find(t => !t.done) || ts[0], ty = wtypeOf(f); m = newTask({ title: name, ctx: wlSubj(f), sec: f.sec, cat: f.cat, pri: Math.max(...ts.map(t => t.pri || 0)), wk: f.wk || mondayOf(today()), ...(ty ? { wty: ty } : {}), ...(f.mtype ? { mtype: f.mtype } : {}) });
+    if (td && !tdLinked(td)) m.td = { id: td, at: '', done: false }; L.push(m); }
+  else if (!m.wk && !m.date && !m.due) m.wk = ts[0].wk || mondayOf(today());
+  const num = t => { const n = String(t.title).match(/\d+/); return n ? +n[0] : 1e9; };
+  for (const t of ts.slice().sort((a, b) => num(a) - num(b) || (a.wlo ?? 1e9) - (b.wlo ?? 1e9))) { const ex = m.subs.find(x => normTask(x.t) === normTask(t.title)); if (ex) { if (t.td && !ex.tdId) Object.assign(ex, { tdId: t.td.id, tdDone: !!t.td.done }); if (t.done) ex.done = true; } else m.subs.push({ id: uid(), t: t.title, done: !!t.done, est: taskEst(t) || 0, ...(t.td ? { tdId: t.td.id, tdDone: !!t.td.done } : {}), ...(t.subs && t.subs.length ? { parts: t.subs } : {}) }); m.spent = (m.spent || 0) + (t.spent || 0); }
+  const gone = new Set(ts.map(t => t.id)); S.tasks.list = L.filter(t => !gone.has(t.id)); reTaskBlocks(gone, m.id); return m; }
+function reTaskBlocks(gone, to) { for (const [, mo] of Object.entries(S.months || {})) for (const [dk, dd] of Object.entries((mo && mo.days) || {})) for (const b of (dd && dd.blocks) || []) if (gone.has(b.taskId)) { b.taskId = to; touch(dayKey(dk)); } }
 const grpList = () => `<datalist id="grp-names">${grpNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 const selAllBtn = (act, ts, sel) => { const all = ts.every(t => sel.includes(t.id)); return `<button class="link small wlsall" data-act="${act}" data-ids="${ts.map(t => t.id).join(',')}">${all ? 'Unselect all' : `Select all ${ts.length}`}</button>`; };
-const wlParent = t => { if (t.grp != null) return t.grp; const p = t.of && S.tasks.list.find(x => x.id === t.of); if (p) return p.title; let c = t.par; if (c == null) { const x = t.ctx || ''; c = / · | › /.test(x) ? (x.includes(' · ') ? x.split(' · ').pop() : x) : /\s/.test(x.trim()) ? x : ''; } /* a lone word is a Todoist label (Physics), not a parent task */
+const wlParent = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); if (p) return p.title; let c = t.par; if (c == null) { const x = t.ctx || ''; c = / · | › /.test(x) ? (x.includes(' · ') ? x.split(' · ').pop() : x) : /\s/.test(x.trim()) ? x : ''; } /* a lone word is a Todoist label (Physics), not a parent task */
   return (c || '').split(' › ').pop().trim(); };
-const wlParKey = t => { if (t.grp != null) return t.grp ? 'g' + normTask(t.grp) : ''; const p = t.of && S.tasks.list.find(x => x.id === t.of); return p ? 'o' + p.id : t.parId ? 'p' + t.parId : wlParent(t) ? 'c' + normTask(wlParent(t)) + '|' + normTask(wlSubj(t)) : ''; };
+const wlParKey = t => { const p = t.of && S.tasks.list.find(x => x.id === t.of); return p ? 'o' + p.id : ''; };
 /* the Todoist label in front of the path (Physics · Khan academy (HS)), to tell same-named courses apart */
 const wlSubj = t => { const x = t.ctx || ''; return x.includes(' · ') ? x.split(' · ')[0] : ''; };
 /* a task's steps, listed under it (open or closed with its "steps" button), each ticked off on its own */
 const wlSteps = (t, sub) => !t.done && t.subs && t.subs.length ? t.subs.map(x => `<li class="wlt wlstep ${sub ? 'deep' : ''} ${x.done ? 'done' : ''}" ${UI.wlStep && UI.wlStep[t.id] && !(sub && sub.hide) ? '' : 'hidden'}><button class="chk" data-act="wlStepTog" data-id="${t.id}" data-s="${x.id}" aria-label="${x.done ? 'Mark step not done' : 'Mark step done'}"></button><span></span><span class="wln">${esc(x.t)}</span><span class="wlm">${x.est ? fmtMin(x.est) : ''}</span></li>`).join('') : '';
-const wlRow = (t, pick, sub) => `<li class="wlt ${sub ? 'wlsub' : ''} ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${sub && sub.hide ? 'hidden' : ''} ${t.done ? '' : `${UI.wlSel ? '' : 'draggable="true" '}data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : sub ? '<span></span>' : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${!sub && wlParent(t) ? `<small class="wlof">${esc(wlParent(t))} ›</small> ` : ''}${esc(t.title)}</button>${pick && !t.done ? tyPick(t, 'wltyp') : ''}<span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${!t.done && t.subs && t.subs.length ? ` <button class="wlstt ${UI.wlStep && UI.wlStep[t.id] ? 'open' : ''}" data-act="wlStep" data-id="${t.id}" aria-expanded="${!!(UI.wlStep && UI.wlStep[t.id])}" title="Show or hide its steps">${UI.wlStep && UI.wlStep[t.id] ? '▾' : '▸'} ${t.subs.filter(x => x.done).length}/${t.subs.length} steps</button> ` : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>${wlSteps(t, sub)}`;
+const wlRow = (t, pick, sub) => `<li class="wlt ${sub ? 'wlsub' : ''} ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${sub && sub.hide ? 'hidden' : ''} ${t.done ? '' : `${UI.wlSel ? '' : 'draggable="true" '}data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : UI.wlSel ? `<button class="wlp wlsel ${UI.wlSel.includes(t.id) ? 'on' : ''}" data-act="wlSelT" data-id="${t.id}" aria-pressed="${UI.wlSel.includes(t.id)}" aria-label="Select ${esc(t.title)}">${UI.wlSel.includes(t.id) ? '✓' : ''}</button>` : sub ? '<span></span>' : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${!sub && wlParent(t) ? `<small class="wlof">${wlSubj(t) && S.tasks.list.some(x => x !== t && !x.done && normTask(x.title) === normTask(t.title)) ? esc(wlSubj(t)) + ' · ' : ''}${esc(wlParent(t))} ›</small> ` : ''}${esc(t.title)}</button>${pick && !t.done ? tyPick(t, 'wltyp') : ''}<span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${!t.done && t.subs && t.subs.length ? ` <button class="wlstt ${UI.wlStep && UI.wlStep[t.id] ? 'open' : ''}" data-act="wlStep" data-id="${t.id}" aria-expanded="${!!(UI.wlStep && UI.wlStep[t.id])}" title="Show or hide its steps">${UI.wlStep && UI.wlStep[t.id] ? '▾' : '▸'} ${t.subs.filter(x => x.done).length}/${t.subs.length} steps</button> ` : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>${wlSteps(t, sub)}`;
 /* the block happening now (or next) today, if it's a section block */
 function nowBlock(D) {
   if (D !== today()) return null; const n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
@@ -1568,8 +1578,7 @@ function nowBlock(D) {
 /* inside a task type: High / Medium / Low sections, each in your own order (drag to reorder or to move between sections) */
 const wlSort = a => a.slice().sort((x, y) => ((x.wlo ?? 1e9) - (y.wlo ?? 1e9)) || x.title.localeCompare(y.title));
 /* the main task a set of smaller tasks belongs to: the task they were split from, or an open task with the main-task name */
-function wlMain(k, kids) { const L = S.tasks.list; if (k[0] === 'o') return L.find(x => x.id === k.slice(1)) || null;
-  const nm = normTask(wlParent(kids[0])), sj = normTask(wlSubj(kids[0])); return L.find(x => !x.done && !x.skipped && !kids.includes(x) && wlParKey(x) !== k && normTask(x.title) === nm && (!sj || !x.ctx || normTask(x.ctx.split(' · ')[0]) === sj)) || null; }
+function wlMain(k) { return k[0] === 'o' ? S.tasks.list.find(x => x.id === k.slice(1)) || null : null; }
 function wlFold(ts, p) {
   const by = {}; for (const t of ts) { const k = wlParKey(t); if (k) (by[k] = by[k] || []).push(t); }
   const mains = new Map(); for (const k in by) { const m = wlMain(k, by[k]); if (m) mains.set(k, m); }
@@ -1600,7 +1609,7 @@ function weekListCard(ws, D) {
     return `<button class="wlh ${hit ? 'now' : ''} ${isOpen ? 'open' : ''}" ${sec === 'Other' && /^planning/i.test(ty) ? 'style="--sc:var(--good)"' : ''} data-act="wlTy" data-k="${esc(k)}" aria-expanded="${isOpen}"><span class="wlhn"><span class="chev">${isOpen ? '▾' : '▸'}</span><b>${esc(ty)}</b>${open ? `<span class="wlcnt">${open}</span>` : ts.length ? `<span class="wlall"><i>${CUTE.sparkle}</i>all done</span>` : ''}${hit ? '<span class="wlnowtag">now</span>' : ''}</span><span>${r && r.min ? `<span title="time blocked in your calendar for this type this week / its goal">${fmtMin(bm)} planned / ${fmtMin(r.min)} goal</span>` : bm ? `${fmtMin(bm)} planned` : ''}</span></button>`; };
   const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b></div>
     ${tys(sec).filter(ty => sec !== 'Other' || ((g[sec] || {})[ty] || []).some(t => !t.done)).map(ty => { const ts = (g[sec] || {})[ty] || [], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); const k = sec + '|' + ty, nbh = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase()), isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : nbh; if (!isOpen) return typeHead(sec, ty); return `${typeHead(sec, ty)}${UI.wlSel && od.length ? selAllBtn('wlSelAll', od, UI.wlSel) : ''}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(t => wlRow(t)).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
-  const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><h3 data-ic="1" style="--hc:var(--s2)"><i class="hico">${CUTE.cloud}</i>This week's list</h3><span class="chev">${fold ? '▸' : '▾'}</span></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `${left ? `<button class="btn soft sm ${UI.wlSel ? 'on' : ''}" data-act="wlSelMode">${UI.wlSel ? 'Done selecting' : 'Select'}</button>` : ''}<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
+  const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><h3 data-ic="1" style="--hc:var(--s2)"><i class="hico">${CUTE.cloud}</i>This week's list</h3><span class="chev">${fold ? '▸' : '▾'}</span></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `${left ? `<button class="btn soft sm ${UI.wlSel ? 'on' : ''}" data-act="wlSelMode">${UI.wlSel ? 'Done selecting' : 'Select'}</button>` : ''}<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button><button class="btn soft sm" data-act="wlHelp" aria-label="How this list works">?</button>`}</span></div>`;
   if (fold) return `<section class="card flat wlcard folded" id="card-week">${head}</section>`;
   const dnN = all.filter(t => t.done).length, pc = all.length ? Math.round(dnN / all.length * 100) : 0;
   const prog = all.length ? `<div class="wlprog"><div class="wlbar"><i style="width:${pc}%"></i></div><span>${dnN} of ${all.length} done</span></div>` : '';
@@ -3385,7 +3394,7 @@ async function tdOpenPicker(mode, ws) {
     for (const x of all) { const pid = x.parentId && byId.has(String(x.parentId)) ? String(x.parentId) : ''; if (!kids.has(pid)) kids.set(pid, []); kids.get(pid).push(x); }
     const secName = new Map([...(L.parent.sections || []), ...Object.values(L.subs).flatMap(s => s.sections)].map(s => [s.id, s.name]));
     Object.assign(TDP, { all, byId, kids, secName, busy: false, status: '' });
-    const we = addDays(ws, 6), linked = new Set(S.tasks.list.filter(t => t.td).map(t => t.td.id));
+    const we = addDays(ws, 6), linked = new Set(tdIdsOf(S.tasks.list));
     for (const x of all) { const d = tdDue(x); if (d >= ws && d <= we && !linked.has(String(x.id)) && !tdAncestorIn(x, id => tdDue(byId.get(id) || {}) >= ws && tdDue(byId.get(id) || {}) <= we)) { TDP.picked.add(String(x.id)); tdOpenPath(x); } }
     if (!all.length) TDP.status = 'Your GAMSAT project in Todoist has no open tasks.';
   } catch (e) { TDP.busy = false; TDP.status = tdErr(e); }
@@ -3396,7 +3405,7 @@ function tdOpenPath(x) { for (let p = x.parentId && String(x.parentId); p && TDP
 function tdDesc(id) { const out = []; const walk = pid => { for (const c of TDP.kids.get(pid) || []) { out.push(c); walk(String(c.id)); } }; walk(id); return out; }
 /* what each tick becomes in the planner */
 function tdPicksToItems() {
-  const items = [], linked = new Set(S.tasks.list.filter(t => t.td && !(TDP.mode === 'imp' && IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done)).map(t => t.td.id));
+  const items = [], linked = new Set(tdIdsOf(S.tasks.list.filter(t => !(TDP.mode === 'imp' && IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done))));
   const split = S.core.settings.tdSplit !== false;
   const make = (x, steps) => {
     const id = String(x.id), path = []; for (let p = x.parentId && TDP.byId.get(String(x.parentId)); p; p = p.parentId && TDP.byId.get(String(p.parentId))) path.unshift(p.content);
@@ -3462,7 +3471,8 @@ function tdSoloAdd() {
   let linkedN = 0; for (const it of items) { const same = S.tasks.list.find(x => !x.td && !x.done && !x.skipped && normTask(x.title) === normTask(it.title) && (!x.ctx || !it.ctx || normTask(x.ctx) === normTask(it.ctx))); if (same) { same.td = { id: it.tdId, at: it.tdAt || '', done: false }; if (same.par == null && it.par != null) same.par = it.par; linkedN++; continue; } n++; S.tasks.list.push(newTask({ title: it.title, ctx: it.ctx, par: it.par || '', parId: it.parId || '', date: it.date, sec: it.sec, est: it.est, cat: it.cat || (gamsatCat() ? gamsatCat().id : ''), td: { id: it.tdId, at: it.tdAt || '', done: false }, subs: it.steps.map(s => ({ id: uid(), t: s.t, done: false, tdId: s.tdId, est: s.est || 0 })) })); if (it.steps.some(s => s.est)) S.tasks.list[S.tasks.list.length - 1].est = 0; }
   touch('tasks'); closeSheet(); toast(`${n} added from Todoist${linkedN ? `, ${linkedN} already in your planner (linked, not copied)` : ''}${items.some(i => !i.date) ? '. Undated ones are under “No date”' : ''}`);
 }
-const tdLinked = id => S.tasks.list.some(t => t.td && t.td.id === id && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
+const tdIdsOf = ts => ts.flatMap(t => [...(t.td ? [t.td.id] : []), ...(t.subs || []).filter(x => x.tdId).map(x => x.tdId)]);
+const tdLinked = id => S.tasks.list.some(t => (t.td && t.td.id === id || (t.subs || []).some(x => x.tdId === id)) && !(IMP && IMP.replace && IMP.week && t.imp === IMP.week.start && !t.done));
 /* pull: ticks made in Todoist, read when the planner opens or comes back to the front (at most once a minute) */
 /* your Todoist "Time blocking" project → this week's blocks in the planner. Read-only: nothing is written to Todoist.
    Each import replaces the blocks it brought in before for that week, so moving a block in Todoist and importing again just moves it here. */
@@ -3973,7 +3983,7 @@ function taskSheet(id) {
     <div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" value="${t.date || ''}" data-ch="tf" data-f="date" data-id="${id}">${t.date ? `<button class="link" style="align-self:flex-start" data-act="taskUndate" data-id="${id}">Remove date (move to No date)</button>` : '<span class="small muted">No date. It waits in “No date” until you pick one.</span>'}</div>
     <div class="field"><span class="lab">GAMSAT section</span><select class="in" data-ch="tf" data-f="sec" data-id="${id}">${opt({ '': 'None', All: 'All sections', S1: 'S1', S2: 'S2', S3: 'S3' }, t.sec)}</select></div>
     <div class="field"><span class="lab">Task type</span>${tyPick(t)}<span class="small muted">Sets where it sits in This week's list and which type's hours it counts towards.</span></div>
-    <div class="field"><span class="lab">Part of (main task)</span><input class="in" list="grp-names" data-ch="tGrp" data-id="${t.id}" value="${esc(wlParent(t))}" placeholder="e.g. Kuhn textbook">${grpList()}<span class="small muted">This task shows inside that main task in This week's list. Clear it to show it on its own.</span></div>
+    ${t.subs.length || t.auto ? '' : `<div class="field"><span class="lab">Make it a step of another task</span><div class="row"><input class="in" id="tstep-name" list="grp-names" placeholder="e.g. Kuhn textbook" style="flex:1" data-enter="tStepInto" data-id="${t.id}">${grpList()}<button class="btn sm" data-act="tStepInto" data-id="${t.id}">Move</button></div><span class="small muted">Type the main task's name (a new one is made if none has it). This task becomes a step inside it.</span></div>`}
     <div class="field"><span class="lab">Time estimate (min, optional)</span><input type="number" min="0" step="5" class="in" value="${t.est || ''}" placeholder="${t.subs.some(x => x.est) ? 'steps: ' + fmtMin(t.subs.filter(x => !x.done).reduce((m, x) => m + (+x.est || 0), 0)) + ' left' : ''}" data-ch="tf" data-f="est" data-id="${id}"></div>${t.done && isGamsat(t) ? `<div class="field"><span class="lab">How long it really took (min)</span><input type="number" min="0" step="5" class="in" value="${t.actual || ''}" placeholder="blank = use the planned time" data-ch="tf" data-f="actual" data-id="${id}"></div>` : ''}
     </div>
     ${(() => { const slot = taskSlot(t); if (slot) return `<div class="row small"><span>⏱ Scheduled ${slot} on ${fmtShort(t.date)}</span><button class="link" data-act="taskUnblock" data-id="${id}">Unschedule</button></div>`;
@@ -4332,18 +4342,27 @@ const ACT = {
   tf: el => { UI.taskFilter = el.dataset.f; UI.ltSel = null; UI.wlSel = null; saveUI(); render(); },
   wlGrpDone: el => { const ids = el.dataset.ids.split(','), m = el.dataset.main, ts = S.tasks.list.filter(t => (ids.includes(t.id) || t.id === m) && !t.done);
     withUndo(`${ts.length} task${ts.length > 1 ? 's' : ''} done`, ['tasks'], () => { for (const t of ts) toggleTask(t.id); }); },
+  wlHelp: () => openSheet(`<div class="chead" style="margin:0"><h3 style="margin:0">How this list works</h3><button class="icon-btn" data-act="close" aria-label="Close">×</button></div>
+    <div class="small" style="display:flex;flex-direction:column;gap:10px;line-height:1.45">
+    <div><b>A task with smaller parts (e.g. Khan academy, a textbook)</b><br>The parts are its steps. Tap the ▸ next to the task to open or close them, and tap a step's heart to tick it off.<br>Add steps: open the task, type each one under “Break it into steps”.<br>Already have the parts as separate tasks (e.g. units that came from Todoist one by one)? Tap <b>Select</b>, tick them, tap <b>Put under…</b> and type the main task's name. They become its steps. For a single task: open it and use “Make it a step of another task”.<br>Changed your mind: open the main task, and under “Break it into steps” make a step its own task again.</div>
+    <div><b>Priority</b><br>Tap the H / M / L square to change it, or drag a task (on a phone: hold, then drag) into High, Medium or Low. Inside a type, the order you drag them into is kept.</div>
+    <div><b>Several at once</b><br>Select, then tick squares (slide your finger over them, or use “Select all”). The bar at the bottom moves them to a priority, a type, or under a main task.</div>
+    <div><b>Type</b><br>Open the task and set Task type, or use Select and the “Type…” menu. Every type is listed; the one matching your current block opens by itself.</div>
+    <div><b>Done</b><br>Tap the heart. “Show done” at the bottom brings back finished ones, so you can untick a task you ticked by mistake.</div></div>`),
   wlStep: el => { UI.wlStep = UI.wlStep || {}; UI.wlStep[el.dataset.id] = !UI.wlStep[el.dataset.id]; render(); },
   wlStepTog: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id), st = t && t.subs.find(x => x.id === el.dataset.s); if (!st) return; st.done = !st.done; syncTaskFrom(t, st); commit('tasks'); if (t.subs.every(x => x.done) && !t.done) toast(`All steps of “${t.title}” done. Tick the task too if it's finished.`); },
   wlGrp: el => { UI.wlGrp = UI.wlGrp || {}; UI.wlGrp[el.dataset.k] = !UI.wlGrp[el.dataset.k]; render(); },
   wlGrpPri: el => { const ts = S.tasks.list.filter(t => el.dataset.ids.split(',').includes(t.id)); if (!ts.length) return; const np = ({ 0: 3, 3: 2, 2: 1, 1: 0 })[ts[0].pri || 0]; ts.forEach(t => { t.pri = np; }); commit('tasks'); },
   wlSelAll: el => selAll(el, 'wlSel'),
-  wlSelGrp: () => { const ids = UI.wlSel || []; if (!ids.length) return; const ts = S.tasks.list.filter(t => ids.includes(t.id)), cur = [...new Set(ts.map(wlParent))];
-    openSheet(`<h3 style="margin:0">Put ${ts.length} task${ts.length > 1 ? 's' : ''} under a main task</h3><p class="small muted" style="margin:0">They show as smaller tasks inside it in This week's list. Type the main task's name (an existing task with that name becomes the main one) or pick one.</p>
-      <input class="in" id="grp-name" list="grp-names" value="${cur.length === 1 ? esc(cur[0]) : ''}" placeholder="e.g. Khan academy (HS) physics" autofocus data-enter="wlGrpSave">${grpList()}
-      <div class="row" style="justify-content:space-between"><button class="btn sm" data-act="wlGrpClear">Take them out</button><span class="row"><button class="btn sm" data-act="close">Cancel</button><button class="btn pri sm" data-act="wlGrpSave">Put under</button></span></div>`); },
-  wlGrpSave: () => { const v = ($('#grp-name') || {}).value || ''; const name = v.trim(); if (!name) return; const ids = UI.wlSel || [];
-    withUndo(`${ids.length} put under ${name}`, ['tasks'], () => { S.tasks.list.forEach(t => { if (ids.includes(t.id)) t.grp = name; }); UI.wlSel = null; UI.wlGrp = Object.assign(UI.wlGrp || {}, { ['g' + normTask(name)]: true }); $('#sheet').innerHTML = ''; commit('tasks'); }); },
-  wlGrpClear: () => { const ids = UI.wlSel || []; withUndo(`${ids.length} taken out`, ['tasks'], () => { S.tasks.list.forEach(t => { if (ids.includes(t.id)) t.grp = ''; }); UI.wlSel = null; $('#sheet').innerHTML = ''; commit('tasks'); }); }, ltSelAll: el => selAll(el, 'ltSel'),
+  wlSelGrp: () => { const ids = UI.wlSel || []; if (!ids.length) return; const ts = S.tasks.list.filter(t => ids.includes(t.id));
+    openSheet(`<h3 style="margin:0">Make ${ts.length} task${ts.length > 1 ? 's' : ''} steps of one task</h3><p class="small muted" style="margin:0">Type the main task's name. If a task with that name exists they become its steps; if not, it's made for you. In the list, tap the ▸ next to it to open its steps and tick them off.</p>
+      <input class="in" id="grp-name" list="grp-names" placeholder="e.g. Khan academy (HS) physics" autofocus data-enter="wlGrpSave">${grpList()}
+      <div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="close">Cancel</button><button class="btn pri sm" data-act="wlGrpSave">Make them steps</button></div>`); },
+  wlGrpSave: () => { const name = (($('#grp-name') || {}).value || '').trim(); if (!name) return; const ids = UI.wlSel || [];
+    withUndo(`${ids.length} now steps of ${name}`, ['tasks'], () => { const m = stepsInto(name, ids); UI.wlSel = null; if (m) { UI.wlStep = Object.assign(UI.wlStep || {}, { [m.id]: true }); } $('#sheet').innerHTML = ''; commit('tasks'); }); },
+  tStepInto: el => { const name = (($('#tstep-name') || {}).value || '').trim(), id = el.dataset.id; if (!name) { toast("Type the main task's name"); return; }
+    withUndo(`Now a step of ${name}`, ['tasks'], () => { const m = stepsInto(name, [id]); closeSheet(); if (m) UI.wlStep = Object.assign(UI.wlStep || {}, { [m.id]: true }); commit('tasks'); }); },
+  ltSelAll: el => selAll(el, 'ltSel'),
   ltSelMode: () => { UI.ltSel = UI.ltSel ? null : []; render(); },
   ltSelT: el => { const id = el.dataset.id, a = UI.ltSel || (UI.ltSel = []), i = a.indexOf(id); if (i < 0) a.push(id); else a.splice(i, 1); render(); },
   ltSelWeek: () => { const ids = UI.ltSel || []; if (!ids.length) return; const ws = scafWeek(), we = addDays(ws, 6), ts = S.tasks.list.filter(t => ids.includes(t.id));
@@ -4669,7 +4688,6 @@ const ACT = {
 };
 
 const CH = {
-  tGrp(el) { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.grp = el.value.trim(); touch('tasks'); pendingRender = true; },
   wlSelTy(el) { const v = el.value, ids = UI.wlSel || []; if (!v || !ids.length) return; const n = ids.length;
     withUndo(`${n} task${n > 1 ? 's' : ''} moved to ${v.slice(3)}`, ['tasks'], () => { for (const id of ids) CH.wlTyPick({ dataset: { id }, value: v, closest: () => true }); pendingRender = false; UI.wlSel = null; commit('tasks'); }); },
   wlTyPick(el) { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; const v = el.value;
@@ -4860,6 +4878,31 @@ function clearTaskTimes(quiet) {
 function wtyFreezeOnce() { const st = S.core && S.core.settings; if (!st || st.wtyFreeze1) return; st.wtyFreeze1 = 1; let n = 0;
   for (const t of (S.tasks && S.tasks.list) || []) { if (t.done || t.wty) continue; const sec = secOf(t); if (!WTYPES[sec]) continue; const ty = wtyFromM(sec, t.mtype) || wtypeGuess(t, sec); if (ty) { t.wty = ty; n++; } }
   if (n) touch('tasks'); touch('core'); }
+/* one-off repair: the Khan academy (HS) physics units go back inside one task as steps (Units 1-8, ticks as in Todoist),
+   grouped tasks become steps of their main task, and Kuhn textbook chapters become steps of Kuhn textbook. Planner only: Todoist is not touched.
+   Undo on the toast reverses it; a copy of what was changed is kept in settings.khanBak. */
+function khanFixOnce() { const st = S.core && S.core.settings; if (!st || st.khan1 || !S.tasks) return; st.khan1 = 1; touch('core');
+  const KID = '6j9wP56XvHpMHwhq', KUHN = '6j9wP57C7j7w7CxH', U = ['6j9wP6P49VcxJjhq', '6j9wP6RHQMhRRJ2q', '6j9wP6RM858cX4xH', '6j9wP6Wwg3p3xMgq', '6j9wP6W5xXq78Qvq', '6j9wP6X3MqWh2cgH', '6j9wP6X2FCx8RcQq', '6j9wP6Wxmc34RXjq'], UE = [0, 90, 105, 75, 105, 0, 0, 0];
+  const ws = mondayOf(today()), recent = t => !t.done || (t.doneAt && ymd(new Date(t.doneAt)) >= ws), txt = t => [t.ctx, t.grp, t.par].filter(Boolean).join(' ');
+  const isU = t => /^unit\s*\d+$/i.test(String(t.title || '').trim()) && !t.auto && ((t.td && U.includes(t.td.id)) || (/khan|physics/i.test(txt(t)) && !/chem|\(oc\)|organic/i.test(txt(t))));
+  const L0 = S.tasks.list, us = L0.filter(t => isU(t) && recent(t)), grps = L0.filter(t => t.grp && !isU(t) && recent(t)), kuhn = L0.filter(t => !t.grp && !isU(t) && !t.auto && recent(t) && /kuhn/i.test(t.ctx || '') && !/kuhn/i.test(t.title || '') && !t.subs.length);
+  let km = L0.find(x => !x.done && !x.skipped && x.td && x.td.id === KID) || L0.find(x => !x.done && !x.skipped && /^khan academy/i.test(x.title) && /physics/i.test(x.title + ' ' + (x.ctx || '')));
+  const doKhan = us.length || (km && !km.subs.length);
+  if (!doKhan && !grps.length && !kuhn.length) { if (L0.some(t => 'grp' in t)) { L0.forEach(t => delete t.grp); touch('tasks'); } return; }
+  st.khanBak = clone({ at: Date.now(), units: us, main: km || null, grouped: grps, kuhn }); 
+  withUndo('Fixed: Khan units and grouped tasks are now steps inside their main task', ['tasks'], () => {
+    for (const n of [...new Set(grps.map(t => t.grp))]) stepsInto(n, grps.filter(t => t.grp === n).map(t => t.id));
+    const kl = kuhn.filter(t => S.tasks.list.includes(t)); if (kl.length) stepsInto('Kuhn textbook', kl.map(t => t.id), KUHN);
+    if (doKhan) { const L = S.tasks.list, uz = us.filter(t => L.includes(t)), ty = {}; uz.forEach(t => { const w = wtypeOf(t); if (w) ty[w] = (ty[w] || 0) + 1; }); const wty = Object.keys(ty).sort((a, b) => ty[b] - ty[a])[0];
+      if (!km || !L.includes(km)) { km = newTask({ title: 'Khan academy (HS) physics', ctx: 'Physics', sec: 'S3', cat: gamsatCat() ? gamsatCat().id : '', wk: ws, pri: Math.max(0, ...uz.map(t => t.pri || 0)), ...(wty ? { wty } : {}), ...(uz[0] && uz[0].mtype ? { mtype: uz[0].mtype } : {}) }); if (!tdLinked(KID)) km.td = { id: KID, at: '', done: false }; L.push(km); }
+      else if (!km.wk && !km.date && !km.due) km.wk = ws;
+      U.forEach((id, i) => { const n = i + 1, done = n <= 2, ex = km.subs.find(x => x.tdId === id || new RegExp('^unit\\s*' + n + '$', 'i').test(String(x.t).trim()));
+        if (ex) Object.assign(ex, { tdId: id, tdDone: done, done, est: ex.est || UE[i] }); else km.subs.push({ id: uid(), t: 'Unit ' + n, done, tdId: id, tdDone: done, est: UE[i] }); });
+      uz.forEach(t => { const n = +String(t.title).match(/\d+/)[0], x = km.subs.find(y => y.tdId === U[n - 1] || new RegExp('^unit\\s*' + n + '$', 'i').test(String(y.t).trim())); if (x && t.subs && t.subs.length && !x.parts) x.parts = t.subs; });
+      const un = x => { const m = String(x.t).match(/^unit\s*(\d+)$/i); return m ? +m[1] : 1e9; }; km.subs.sort((a, b) => un(a) - un(b));
+      km.spent = (km.spent || 0) + uz.reduce((m, t) => m + (t.spent || 0), 0); const gone = new Set(uz.map(t => t.id)); S.tasks.list = L.filter(t => !gone.has(t.id)); reTaskBlocks(gone, km.id); UI.wlStep = Object.assign(UI.wlStep || {}, { [km.id]: true }); }
+    S.tasks.list.forEach(t => delete t.grp); commit('tasks'); });
+}
 function parForgetOnce() { const st = S.core && S.core.settings; if (!st || st.par0) return; st.par0 = 1; let n = 0;
   for (const t of (S.tasks && S.tasks.list) || []) if ('par' in t || 'parId' in t) { delete t.par; delete t.parId; n++; }
   if (n) touch('tasks'); touch('core'); }
@@ -4880,10 +4923,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); khanFixOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); khanFixOnce(); } else welcome();
 }
 boot();
 </script>
