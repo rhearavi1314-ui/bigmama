@@ -517,6 +517,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .twl{display:flex;flex-direction:column;gap:10px}.twl .wls{padding-left:8px;border-left-width:3px}.twl .wlsh{font-size:14px}.twnow{margin-left:auto;font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;background:var(--sc);color:#fff}
 .twty{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);margin-top:4px}.twty.now{color:var(--sc)}
 .twr{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:6px;padding:3px 0;cursor:grab;user-select:none}.twr .wlp{width:19px;height:19px;font-size:10px;display:inline-grid;place-items:center;cursor:default}.twn{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.twr .chk{width:18px;height:18px}
+.dobar{position:sticky;top:8px;z-index:20;box-shadow:0 4px 14px color-mix(in oklch,var(--ink) 10%,transparent);flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap;border:2px solid var(--sc);background:color-mix(in srgb,var(--sc) 9%,var(--surface))}.dol{display:flex;flex-direction:column;gap:2px;flex:1 1 220px;min-width:0}.dol b{font-size:17px;overflow-wrap:anywhere}.dobig{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--sc)}
+.wldo{border:0;background:color-mix(in srgb,var(--sc,var(--accent)) 16%,transparent);color:var(--sc,var(--accent));width:24px;height:24px;border-radius:99px;font-size:11px;cursor:pointer;margin-left:4px;vertical-align:middle}.wlt.doing{background:color-mix(in srgb,var(--sc,var(--accent)) 12%,transparent);border-radius:8px}.wlt.doing .wln{font-weight:700}.wlt.doing .do-t{font-weight:800;color:var(--sc,var(--accent))}
+.dop{gap:8px;max-width:min(320px,80vw)}.dopn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dodot{width:8px;height:8px;border-radius:99px;background:var(--muted);flex:none}.dodot.on{background:oklch(0.7 0.18 145);box-shadow:0 0 0 3px oklch(0.7 0.18 145 / .3)}
 .wlcard{gap:10px}.card .wlcard{border:0;padding:0;box-shadow:none;background:none}.wlcard.folded{gap:0}.wlfold{display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}.wlfold .chev{font-size:13px;color:var(--muted);width:12px}
 .wlchips{gap:6px}.wlchip{--sc:var(--accent);display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--sc) 40%,transparent);background:color-mix(in srgb,var(--sc) 12%,var(--surface));color:color-mix(in srgb,var(--sc) 80%,var(--ink));font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}.wlchip i{display:inline-flex;width:15px;height:15px}.wlchip i svg{width:15px;height:15px}.wlchip small{font-weight:600;opacity:.75}.wlchip.on{background:var(--sc);border-color:var(--sc);color:#fff}
 .wlchip.Other{--sc:var(--muted)}.wlchip.all{border-color:transparent;background:linear-gradient(90deg,color-mix(in srgb,var(--s1) 16%,var(--surface)),color-mix(in srgb,var(--s2) 16%,var(--surface)),color-mix(in srgb,var(--s3) 16%,var(--surface)));color:var(--ink)}.wlchip.all.on{background:linear-gradient(90deg,var(--s1),var(--s2),var(--s3));color:#fff}.wlnow{margin:0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--sc) 16%,var(--tb,var(--surface)));font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1202,7 +1205,7 @@ function vToday() {
     ${(() => { const k = upcomingKeys(21)[0]; return k ? `<button class="gl ${diffDays(T, k.date) <= 7 ? 'alert' : ''}" data-act="${k.kind === 'app' ? 'go' : 'goWeek'}" data-v="med"><i class="glic" style="--glc:var(--s1)">${CUTE.bow}</i><b>${diffDays(T, k.date)}d</b><span>${esc(k.title)}</span></button>` : ''; })()}
   </div>`;
   return header(esc(fmtLong(D)) + (isT ? '' : ` · <button class="link" data-act="day" data-d="0">back to today</button>`), title, sub,
-    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${dayReopenable() && (isT || D === addDays(T, 1) || D === today()) ? `<button class="btn sm soft" data-act="dayReopen" title="Undo Plan tomorrow: today counts as still going until you press it again"><i class="segic">${CUTE.sun}</i>Reopen today</button>` : isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button><button class="btn sm soft" data-act="tdWeek" data-ws="${mondayOf(D)}">${ICON.plus}From Todoist</button>`) + (duo ? planBanner + ex + dayOrder().filter(k => !dayHidden(k)).map(k => ({
+    `${dateNav('day')}<input type="date" class="in" style="width:auto" value="${D}" data-ch="pickDay" aria-label="Pick a date">${dayReopenable() && (isT || D === addDays(T, 1) || D === today()) ? `<button class="btn sm soft" data-act="dayReopen" title="Undo Plan tomorrow: today counts as still going until you press it again"><i class="segic">${CUTE.sun}</i>Reopen today</button>` : isT ? `<button class="btn sm soft" data-act="planTomorrow" title="Closes today, rebalances your goals and opens tomorrow so you can schedule it"><i class="segic">${CUTE.moon}</i>Plan tomorrow</button>` : ''}<button class="btn sm soft" data-act="go" data-v="routine">What do I do now?</button><button class="btn sm soft" data-act="tdWeek" data-ws="${mondayOf(D)}">${ICON.plus}From Todoist</button>`) + (duo ? (D === today() ? doingBar() : '') + planBanner + ex + dayOrder().filter(k => !dayHidden(k)).map(k => ({
       top: () => rest.some(c => c.id === 'top3') ? `<div class="toprow">${CARD.top3(D)}${glance}</div>` : glance,
       schedule: () => CARD.schedule(D),
       week: () => weekListCard(mondayOf(D), D),
@@ -1495,7 +1498,7 @@ function weekGroups(ws, tasks) {
   return { g, order, rows };
 }
 const WL_PRI = { 3: ['High', 'H'], 2: ['Medium', 'M'], 1: ['Low', 'L'], 0: ['No priority', '·'] };
-const wlRow = t => `<li class="wlt ${t.done ? 'done' : ''}" ${t.done ? '' : `draggable="true" data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}</span></li>`;
+const wlRow = t => `<li class="wlt ${t.done ? 'done' : ''} ${DO.id === t.id ? 'doing' : ''}" ${t.done ? '' : `draggable="true" data-wl="${t.id}"`}><button class="chk" data-act="toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}"></button>${t.done ? '' : `<button class="wlp p${t.pri || 0}" data-act="wlPri" data-id="${t.id}" title="Priority: ${WL_PRI[t.pri || 0][0]}. Tap to change">${WL_PRI[t.pri || 0][1]}</button>`}<button class="wln" data-act="edit" data-id="${t.id}">${esc(t.title)}</button><span class="wlm">${t.done ? (t.actual || t.spent ? `took ${fmtMin(t.actual || t.spent)}` : '') : DO.id === t.id ? `<span class="do-t">${hClock(doEl())}</span> ` : t.spent ? `${fmtMin(t.spent)} so far · ` : ''}${!t.done && taskEst(t) ? fmtMin(taskEst(t)) : ''}${t.date && !t.done ? ` · ${fmt(t.date, { weekday: 'short' })}${taskSlot(t) ? ' ' + taskSlot(t) : ''}` : ''}${t.done ? '' : DO.id === t.id ? '' : ` <button class="wldo" data-act="doStart" data-id="${t.id}" title="Doing this now: starts a stopwatch on it" aria-label="Start doing ${esc(t.title)}">▶</button>`}</span></li>`;
 /* the block happening now (or next) today, if it's a section block */
 function nowBlock(D) {
   if (D !== today()) return null; const n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
@@ -3456,8 +3459,8 @@ const ROUTINE = [
     ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
   ]],
   ['during', 'During a GAMSAT session', 'as you go', 'day', [
-    ['Start the stopwatch when you sit down: tap <b>▶ Start</b> on that section\'s Study aims tile (or open the Focus timer). Press Stop & log when you finish. This is what counts your study hours.', 'Focus timer', 'focus', ''],
-    ['When a block starts, <b>This week\'s list</b> says “Now: S3 Questions” and jumps to it. Take the top task in <b>High</b> (or tap the block to see just its tasks), press ▶ Start, and tick it off in the list when it\'s done. Not finished when the block ends? Leave it unticked: it stays on the list for the next block.', 'Daily view', 'go', 'today'],
+    ['Your study hours count from <b>Doing</b> (the ▶ on each task, next step). For study that isn\'t a task on your list, use the section stopwatch instead: <b>▶ Start</b> on that section\'s Study aims tile (or the Focus timer), then Stop &amp; log. If both are running, the time only counts once.', 'Focus timer', 'focus', ''],
+    ['When a block starts, <b>This week\'s list</b> says “Now: S3 Questions” and jumps to it. Take the top task in <b>High</b> (or tap the block to see just its tasks) and tap its <b>▶</b>: that\'s <b>Doing</b>, a stopwatch on that one task (it shows at the top of Daily view). Tick it off when it\'s done and the time it took is saved on the task and in your study hours. Not finished when the block ends? Leave it unticked: it stays on the list for the next block.', 'Daily view', 'go', 'today'],
     ['<b>Untimed questions:</b> mark each one as you go. Wrong? Try it again with a different approach before moving on.', '', '', ''],
     ['<b>Timed sets and essays/plans:</b> mark as soon as the timer ends, then re-attempt the wrong ones.', '', '', ''],
     ['Stopping partway? Open the task → More options → Mark as started, and note where you\'re up to.', '', '', ''],
@@ -4123,7 +4126,39 @@ function fComplete(min, date, how) {
   if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
 }
 function chime() { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [523, 659, 784].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; o.connect(g); g.connect(ac.destination); const t = ac.currentTime + i * .18; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.2, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.start(t); o.stop(t + .65); }); } catch (e) {} }
-function renderPill() { $('#fpill').innerHTML = !fIdle() ? `<button class="fpill" data-act="focus">${ICON.timer.replace('<svg', '<svg width="16" height="16"')}<span id="fp-t">${hClock(fShown())}</span>${F.sec ? `<span class="secpill ${F.sec}">${F.sec}</span>` : ''}</button>` : ''; }
+/* ===== Doing: a stopwatch on the one task you're on. Tick it off and its time is saved on the task (and in your study hours). ===== */
+const LSD = 'bloom-planner-doing';
+let DO = { id: null, startAt: 0, acc: 0, running: false, tick: null };
+const doEl = () => DO.acc + (DO.running ? (Date.now() - DO.startAt) / 1000 : 0);
+const doTask = () => DO.id ? S.tasks.list.find(t => t.id === DO.id) : null;
+function doSave() { try { localStorage.setItem(LSD, JSON.stringify({ id: DO.id, startAt: DO.startAt, acc: DO.acc, running: DO.running })); } catch (e) {} }
+function doTickStart() { clearInterval(DO.tick); if (DO.id) DO.tick = setInterval(() => { const v = hClock(doEl()); document.querySelectorAll('.do-t').forEach(e => { e.textContent = v; }); }, 1000); }
+function doRestore() { try { const j = JSON.parse(localStorage.getItem(LSD) || 'null'); if (j && j.id) Object.assign(DO, { id: j.id, startAt: j.startAt || Date.now(), acc: j.acc || 0, running: !!j.running }); } catch (e) {} if (DO.id && !doTask()) DO.id = null; doTickStart(); renderPill(); }
+function doStart(id) {
+  const t = S.tasks.list.find(x => x.id === id); if (!t || t.done) return;
+  if (DO.id === id) { if (!DO.running) { DO.startAt = Date.now(); DO.running = true; doSave(); render(); } return; }
+  if (DO.id) doStop(false, true);
+  Object.assign(DO, { id, startAt: Date.now(), acc: 0, running: true }); t.started = true; touch('tasks');
+  doSave(); doTickStart(); render(); toast(`Doing: ${t.title}`);
+}
+function doPause() { if (!DO.id) return; if (DO.running) { DO.acc = doEl(); DO.running = false; } else { DO.startAt = Date.now(); DO.running = true; } doSave(); render(); }
+/* finish = ticked off. Otherwise the time so far is kept on the task and it stays on your list. */
+function doStop(finish, quiet) {
+  const t = doTask(), min = Math.round(doEl() / 60); clearInterval(DO.tick); Object.assign(DO, { id: null, startAt: 0, acc: 0, running: false }); doSave();
+  if (!t) { render(); return; }
+  if (min >= 1) { t.spent = (t.spent || 0) + min; const sec = /^S[123]$/.test(secOf(t)) ? secOf(t) : ''; if (!(F.running && F.mode === 'watch')) logFocus(today(), min, sec, t.title); }
+  if (finish) { if (t.spent) t.actual = t.spent; if (!t.done) toggleTask(t.id); else commit('tasks'); }
+  else commit('tasks');
+  if (!quiet) toast(finish ? `Done: ${t.title}${t.spent ? ` · took ${fmtMin(t.spent)}` : ''}` : min >= 1 ? `${fmtMin(min)} on ${t.title} saved. It stays on your list.` : 'Stopped (under a minute, nothing logged)');
+}
+/* the bar on Daily view while you're doing a task */
+function doingBar() {
+  const t = doTask(); if (!t) return '';
+  const sec = secOf(t), ty = /^S[123]$/.test(sec) ? wtypeOf(t, sec) : '';
+  return `<div class="card flat dobar" style="--sc:${/^S[123]$/.test(sec) ? `var(--${sec.toLowerCase()})` : 'var(--accent)'}"><div class="dol"><span class="lab">Doing now${DO.running ? '' : ' · paused'}</span><b>${esc(t.title)}</b><span class="small muted">${sec ? sec + (ty ? ' · ' + esc(ty) : '') : ''}${t.spent ? ` · ${fmtMin(t.spent)} before this` : ''}${taskEst(t) ? ` · estimate ${fmtMin(taskEst(t))}` : ''}</span></div>
+    <span class="do-t dobig">${hClock(doEl())}</span><span class="row" style="gap:6px"><button class="btn sm soft" data-act="doPause">${DO.running ? 'Pause' : 'Resume'}</button><button class="btn sm" data-act="doStop" title="Keep the time, leave it on your list">Stop</button><button class="btn sm pri" data-act="doDone">✓ Done</button></span></div>`;
+}
+function renderPill() { const dt = doTask(); $('#fpill').innerHTML = (dt && UI.view !== 'today' ? `<button class="fpill dop" style="${!fIdle() ? 'transform:translateY(-52px)' : ''}" data-act="go" data-v="today" title="Doing: ${esc(dt.title)}"><span class="dodot ${DO.running ? 'on' : ''}"></span><span class="dopn">${esc(dt.title.slice(0, 28))}</span><span class="do-t">${hClock(doEl())}</span></button>` : '') + (!fIdle() ? `<button class="fpill" data-act="focus">${ICON.timer.replace('<svg', '<svg width="16" height="16"')}<span id="fp-t">${hClock(fShown())}</span>${F.sec ? `<span class="secpill ${F.sec}">${F.sec}</span>` : ''}</button>` : ''); }
 
 /* ---- toast ---- */
 function toast(msg, undo) {
@@ -4157,7 +4192,11 @@ const ACT = {
   day: el => { const d = +el.dataset.d; UI.date = d === 0 ? today() : addDays(UI.date, d); render(); },
   openDay: el => { const stay = UI.view === 'today'; UI.date = el.dataset.date; UI.view = 'today'; UI.schedMode = 'cal'; saveUI(); render(); if (!stay) window.scrollTo(0, 0); },
   openRefl: el => { UI.date = el.dataset.date; UI.view = 'reflect'; if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
-  toggle: el => { toggleTask(el.dataset.id); askActual(el.dataset.id); },
+  toggle: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (t && DO.id === t.id && !t.done) { doStop(true); return; } toggleTask(el.dataset.id); if (!(t && t.done && t.spent)) askActual(el.dataset.id); else if (t.done) { t.actual = t.actual || t.spent; commit('tasks'); } },
+  doStart: el => doStart(el.dataset.id),
+  doPause: () => doPause(),
+  doStop: () => doStop(false),
+  doDone: () => doStop(true),
   star: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; if (!t.top) { const d = t.date || UI.date; const n = S.tasks.list.filter(x => x.top && x.date === d && !x.done).length; if (n >= 3) { toast('Top 3 is full. Unstar one first.'); return; } t.date = t.date || d; } t.top = !t.top; commit('tasks'); },
   edit: el => taskSheet(el.dataset.id),
   addTop: () => addTaskFrom('top-add', UI.date, { force: { top: true } }),
@@ -4662,10 +4701,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); clearTaskTimesOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); clearTaskTimesOnce(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); } else welcome();
 }
 boot();
 </script>
