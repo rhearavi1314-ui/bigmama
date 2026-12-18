@@ -527,6 +527,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .wlsh{display:flex;align-items:center;gap:6px;color:var(--sc);font-size:15px}.wlsh i{width:18px;height:18px;display:inline-flex}.wlsh i svg{width:18px;height:18px}.wlsh small{opacity:.75;font-weight:600}
 .wlh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13.5px;margin-top:4px;padding:3px 8px;border-radius:8px;background:color-mix(in srgb,var(--sc) 10%,transparent)}.wlh span{color:var(--muted);font-size:12.5px}
 .wlh.now{background:color-mix(in srgb,var(--sc) 26%,transparent);outline:2px solid color-mix(in srgb,var(--sc) 55%,transparent)}
+.wlh{width:100%;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;align-items:center;padding:6px 10px;border-radius:12px;transition:background .15s}.wlh:hover{background:color-mix(in srgb,var(--sc) 18%,transparent)}
+.wlh .wlhn{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-size:14px}.wlh .wlhn .chev{color:var(--sc);font-size:11px;width:10px}.wlcnt{min-width:20px;height:20px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;background:var(--sc);color:#fff !important;font-size:11.5px !important;font-weight:700}.wlall{font-size:11.5px !important;color:var(--good) !important;font-weight:600}.wlnowtag{font-size:10.5px !important;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--sc) !important;background:var(--surface);padding:1px 7px;border-radius:99px}
+.wls{border-left:0;padding:10px 10px 8px;border-radius:16px;background:color-mix(in srgb,var(--sc) 6%,var(--surface));border:1.5px solid color-mix(in srgb,var(--sc) 22%,transparent)}
+.wlsh i{width:26px;height:26px;border-radius:9px;align-items:center;justify-content:center;background:color-mix(in srgb,var(--sc) 16%,transparent)}
+.wlprog{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}.wlbar{flex:1;height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}.wlbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s3))}
+.wlfold .chev{order:2;margin-left:4px;color:var(--muted)}.wlfold h3{display:flex;align-items:center}
 .wll{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .wlt{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:8px;padding:4px 2px;border-bottom:1px dashed var(--line)}.wlt:last-child{border-bottom:0}
 .wln{background:none;border:0;padding:0;text-align:left;font:inherit;font-size:14.5px;color:var(--ink);cursor:pointer;min-width:0;overflow-wrap:anywhere}.wlt.done .wln{text-decoration:line-through;color:var(--muted)}
@@ -1447,7 +1453,7 @@ function vTasks() {
 const WTYPES = {
   S1: ['Strategy course', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
   S2: ['Strategy course', 'Essay plans', 'Essays', 'Analysis', 'Drills', 'Past essay/plan review'],
-  S3: ['Strategy course', 'Science concept review', 'Diagnostics & quizzes', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
+  S3: ['Strategy course', 'Science concept review', 'Maths concept review', 'Maths skill practice', 'Practice Qs & analysis', 'Drills', 'Hard skills', 'Past incorrect Q review', 'Check-ins / mocks'],
 };
 /* a task's type: the one you picked, else a guess from its name and list */
 function wtypeOf(t, sec) {
@@ -1458,7 +1464,8 @@ function wtypeOf(t, sec) {
   if (/hard skill/.test(h)) return has('Hard skills');
   if (/redo|incorrect|wrong q|past (q|incorrect)|retr(y|ies)|re-?attempt/.test(h)) return has('Past incorrect Q review');
   if (sec === 'S2' && /(re-?write|re-?plan|past (essay|plan)|review)/.test(h)) return has('Past essay/plan review');
-  if (/diagnos|quiz/.test(h) && has('Diagnostics & quizzes')) return 'Diagnostics & quizzes';
+  if (/diagnos/.test(h)) return has('Check-ins / mocks') || has('Practice Qs & analysis');
+  if (sec === 'S3' && /quiz/.test(h)) return 'Science concept review';
   if (/check-?in|mock|practice test|prep test|evaluation/.test(h)) return has('Check-ins / mocks') || has('Practice Qs & analysis');
   if (/drill/.test(h)) return has('Drills');
   if (sec === 'S2') { if (/analy|reflect|log /.test(h)) return 'Analysis'; if (/plan/.test(h)) return 'Essay plans'; if (/essay|task a|task b|write/.test(h)) return 'Essays'; return ''; }
@@ -1523,12 +1530,15 @@ function weekListCard(ws, D) {
   const chips = `<div class="chip-row wlchips">${[...secs, 'all'].map(k => `<button class="wlchip ${k} ${f === k ? 'on' : ''}" ${/^S/.test(k) ? `style="--sc:var(--${k.toLowerCase()})"` : ''} data-act="wlSec" data-k="${k}" data-cur="${f}" aria-pressed="${f === k}">${k === 'all' ? 'All' : k === 'Other' ? 'Other' : `<i>${AICON[k]}</i>${k}`}${k !== 'all' ? ` <small>${Object.values(g[k]).flat().filter(t => !t.done).length}</small>` : ''}</button>`).join('')}</div>`;
   const typeHead = (sec, ty) => { const r = wtypeRow(sec, ty, rows), bm = sec !== 'Other' ? wtypeBlk(ws, sec, ty) : 0, ts = g[sec][ty], open = ts.filter(t => !t.done).length;
     const hit = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase());
-    return `<div class="wlh ${hit ? 'now' : ''}"><b>${esc(ty)}</b><span>${open} to do${r && r.min ? ` · <span title="time blocked in your calendar for this type this week / its goal">${fmtMin(bm)} planned / ${fmtMin(r.min)} goal</span>` : bm ? ` · ${fmtMin(bm)} planned` : ''}</span></div>`; };
+    const k = sec + '|' + ty, isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : hit;
+    return `<button class="wlh ${hit ? 'now' : ''} ${isOpen ? 'open' : ''}" data-act="wlTy" data-k="${esc(k)}" aria-expanded="${isOpen}"><span class="wlhn"><span class="chev">${isOpen ? '▾' : '▸'}</span><b>${esc(ty)}</b>${open ? `<span class="wlcnt">${open}</span>` : `<span class="wlall">all done</span>`}${hit ? '<span class="wlnowtag">now</span>' : ''}</span><span>${r && r.min ? `<span title="time blocked in your calendar for this type this week / its goal">${fmtMin(bm)} planned / ${fmtMin(r.min)} goal</span>` : bm ? `${fmtMin(bm)} planned` : ''}</span></button>`; };
   const body = f === 'none' ? `<p class="small muted" style="margin:0">Tap a section to open it.</p>` : secs.filter(k => f === 'all' || f === k).map(sec => `<div class="wls" style="--sc:${sec === 'Other' ? 'var(--muted)' : `var(--${sec.toLowerCase()})`}"><div class="wlsh">${sec !== 'Other' ? `<i>${AICON[sec]}</i>` : ''}<b>${WL_SEC[sec]}</b>${sec !== 'Other' ? `<small>${sec}</small>` : ''}</div>
-    ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
-  const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><span class="chev">${fold ? '▸' : '▾'}</span><h3>This week's list</h3></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
+    ${order(sec).map(ty => { const ts = g[sec][ty], od = ts.filter(t => !t.done), dn = ts.filter(t => t.done); const k = sec + '|' + ty, nbh = nb && nb.sec === sec && (!nb.mtype || nb.mtype.toLowerCase() === ty.toLowerCase()), isOpen = UI.wlTy && k in UI.wlTy ? UI.wlTy[k] : nbh; if (!isOpen) return typeHead(sec, ty); return `${typeHead(sec, ty)}${wlPriGroups(od, sec, ty)}<ul class="wll">${dn.length ? `<li class="wldn">${dn.length} done${UI.wlDone ? '' : ''}</li>${UI.wlDone ? dn.map(wlRow).join('') : ''}` : ''}</ul>`; }).join('')}</div>`).join('');
+  const fold = !!UI.wlFold, head = `<div class="chead"><button class="wlfold" data-act="wlFold" aria-expanded="${!fold}"><h3 data-ic="1" style="--hc:var(--s2)"><i class="hico">${CUTE.cloud}</i>This week's list</h3><span class="chev">${fold ? '▸' : '▾'}</span></button><span class="row" style="gap:6px"><span class="lab">${left} to do</span>${fold ? '' : `<button class="btn soft sm" data-act="tdWeek" data-ws="${ws}">${ICON.plus}From Todoist</button>`}</span></div>`;
   if (fold) return `<section class="card flat wlcard folded" id="card-week">${head}</section>`;
-  return `<section class="card flat wlcard" id="card-week">${head}
+  const dnN = all.filter(t => t.done).length, pc = all.length ? Math.round(dnN / all.length * 100) : 0;
+  const prog = all.length ? `<div class="wlprog"><div class="wlbar"><i style="width:${pc}%"></i></div><span>${dnN} of ${all.length} done${pc >= 100 ? ' · all done!' : ''}</span></div>` : '';
+  return `<section class="card flat wlcard" id="card-week">${head}${prog}
     ${nb ? `<p class="wlnow" style="--sc:var(--${nb.sec.toLowerCase()})"><b>Now:</b> ${esc(nb.t)} until ${nb.e}. Pick one below.${D === today() ? ` <button class="astart" data-act="focusSec" data-sec="${nb.sec}">▶ Start ${nb.sec}</button>` : ''}</p>` : ''}
     ${all.length ? chips + body + (f === 'none' ? '' : `<button class="link small" data-act="wlDone">${UI.wlDone ? 'Hide done' : 'Show done'}</button>`) : `<p class="small muted" style="margin:0">Nothing on this week's list yet. In Scaffold, add this week's tasks (From Todoist, or Plan my week with “Pick days & times for me” off) and they land here by section and type.</p>`}</section>`;
 }
@@ -4216,6 +4226,7 @@ const ACT = {
   tdWeek: el => tdOpenPicker('solo', el.dataset.ws),
   wlSec: el => { UI.wlSec = el.dataset.cur === el.dataset.k ? 'none' : el.dataset.k; render(); },
   wlFold: () => { UI.wlFold = !UI.wlFold; saveUI(); render(); },
+  wlTy: el => { UI.wlTy = UI.wlTy || {}; UI.wlTy[el.dataset.k] = el.getAttribute('aria-expanded') !== 'true'; render(); },
   wlDone: () => { UI.wlDone = !UI.wlDone; render(); },
   wlPri: el => { const t = S.tasks.list.find(x => x.id === el.dataset.id); if (!t) return; t.pri = ({ 0: 3, 3: 2, 2: 1, 1: 0 })[t.pri || 0]; commit('tasks'); },
   tdBlocks: el => tdBlocksImport(el.dataset.ws || mondayOf(today())),
@@ -4709,15 +4720,22 @@ function clearTaskTimes(quiet) {
   render(); toast(`Took the time off ${n} task${n > 1 ? 's' : ''} from today on. They stay on their day.`, () => { for (const [k, v] of snap) setDoc(k, v); commit(...snap.map(x => x[0])); });
   return n;
 }
+/* one-off: the short-lived S3 type "Diagnostics & quizzes" goes back into Check-ins / mocks (quizzes: Science concept review) */
+function diagTypeOnce() { const st = S.core && S.core.settings; if (!st || st.diag1) return; st.diag1 = 1; const D = 'diagnostics & quizzes';
+  const to = x => /quiz/i.test(x || '') && !/diagnos/i.test(x || '') ? 'Science concept review' : 'Check-ins / mocks', fixB = b => { if (!b || String(b.mtype || '').toLowerCase() !== D) return false; const was = 'S3 ' + b.mtype; b.mtype = to(b.t); if (!b.t || b.t === was) b.t = 'S3 ' + b.mtype; return true; };
+  for (const t of (S.tasks && S.tasks.list) || []) if (String(t.wty || '').toLowerCase() === D) { t.wty = to(t.title); touch('tasks'); }
+  for (const r of S.core.recBlocks || []) fixB(r);
+  for (const [mk, m] of Object.entries(S.months || {})) for (const [dk, dd] of Object.entries((m && m.days) || {})) if (dd && dd.blocks && dd.blocks.map(fixB).some(Boolean)) touch(dayKey(dk));
+  touch('core'); }
 function clearTaskTimesOnce() { const st = S.core && S.core.settings; if (!st || st.clearTT1) return; st.clearTT1 = today(); touch('core'); clearTaskTimes(true); }
 async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); } else welcome();
 }
 boot();
 </script>
