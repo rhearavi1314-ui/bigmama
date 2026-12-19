@@ -2217,14 +2217,18 @@ function adjDays(ws, mix) {
 }
 /* top of Today: the viewed day's S1/S2/S3 aims (rebalanced) and how each splits into task types, vs what's planned that day */
 /* follow-through: time you put in the calendar for a section (task blocks) vs time you actually logged that day. Catches over-planning. */
-function calPlanned(d, k) {
-  const mix = mixFor(mondayOf(d)); let m = 0;
-  for (const b of (day(d).blocks || [])) { if (!b.taskId) continue; const t = S.tasks.list.find(x => x.id === b.taskId); if (!t || t.mtype === '-') continue;
-    if ((((mix && mixRowOf(t, mix.rows)) || {}).sec || secOf(t)) === k) m += Math.max(0, toMin(b.e) - toMin(b.s)); }
-  return m;
+/* planned study time in a section on a day: task blocks, plus plain S1/S2/S3 blocks (repeating ones too) where no task block already covers that time; upto = only count time before this minute (for today so far) */
+function calPlanned(d, k, upto = 24 * 60) {
+  const mix = mixFor(mondayOf(d)), bl = blocksOn(d), tb = bl.filter(b => b.taskId), mins = new Set();
+  for (const b of tb) { const t = S.tasks.list.find(x => x.id === b.taskId); if (!t || t.mtype === '-') continue;
+    if ((((mix && mixRowOf(t, mix.rows)) || {}).sec || secOf(t)) === k) for (let m = toMin(b.s); m < Math.min(toMin(b.e), upto); m++) mins.add(m); }
+  for (const b of bl) { if (b.taskId || b.sec !== k || b.off || b.mtype === '-') continue;
+    for (let m = toMin(b.s); m < Math.min(toMin(b.e), upto); m++) if (!tb.some(x => toMin(x.s) <= m && m < toMin(x.e))) mins.add(m); }
+  return mins.size;
 }
 const dayClosed = d => d < today() || (d === today() && S.core.settings.gamsat.dayDone === today());
-function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[k] = { pl: 0, dn: 0, days: 0 }; for (let i = 0; i < 7; i++) { const d = addDays(ws, i); if (!dayClosed(d)) continue; const pl = calPlanned(d, k); if (!pl) continue; o[k].pl += pl; o[k].dn += loggedOn(d, k); o[k].days++; } } return o; }
+function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[k] = { pl: 0, dn: 0, days: 0 }; for (let i = 0; i < 7; i++) { const d = addDays(ws, i), T = today(), cl = dayClosed(d); if (!cl && d !== T) continue; /* today counts as it goes: only the planned time that has already passed */
+      const n = new Date(), pl = calPlanned(d, k, cl || ymd(n) !== T ? 24 * 60 : n.getHours() * 60 + n.getMinutes()); /* after midnight the day isn't over yet in the planner: the whole day has passed */ if (!pl) continue; o[k].pl += pl; o[k].dn += loggedOn(d, k); o[k].days++; } } return o; }
 const pctCls = p => p >= 90 ? 'good-t' : p >= 70 ? '' : 'over';
 function followBox(ws, label) {
   const F = followWeek(ws), ks = ['S1', 'S2', 'S3'].filter(k => F[k].pl);
