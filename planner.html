@@ -235,7 +235,7 @@ div.gut span{position:absolute;right:6px;font-family:var(--f-mono);font-size:11p
 div.gut span:first-child{transform:none}
 .cal-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(color-mix(in oklch,var(--line) 70%,transparent) 1px,transparent 1px);background-size:100% 48px;cursor:cell}
 .cal-col.today{background-color:color-mix(in oklch,var(--accent-soft) 12%,transparent)}
-.cblk{position:absolute;border-radius:10px;padding:4px 8px 6px;font-size:13px;box-shadow:0 1px 2px color-mix(in oklch,var(--ink) 8%,transparent);overflow:hidden;text-align:left;background:oklch(var(--chipL) var(--chipC) var(--h));color:oklch(var(--chipTL) 0.1 var(--h));border-left:4px solid oklch(var(--dotL) 0.13 var(--h));line-height:1.25;cursor:grab;z-index:2}
+.cblk{position:absolute;border-radius:10px;padding:4px 8px 6px;font-size:13px;box-shadow:0 1px 2px color-mix(in oklch,var(--ink) 8%,transparent);overflow:hidden;text-align:left;background:oklch(var(--chipL) var(--chipC) var(--h));color:oklch(var(--chipTL) 0.1 var(--h));border-left:4px solid oklch(var(--dotL) 0.13 var(--h));line-height:1.25;cursor:grab;z-index:2;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .cblk.rec{cursor:pointer}
 .cblk b{font-weight:700;display:block;overflow:hidden;text-overflow:ellipsis}
 .cblk small{font-family:var(--f-mono);font-size:11.5px;font-weight:600;opacity:.8}
@@ -1749,7 +1749,7 @@ function vCalendar(days, o = {}) {
     const bl = blocksOn(d);
     const pos = blkLayout(bl);
     return `<div class="cal-col ${d === T ? 'today' : ''}" data-act="slot" data-date="${d}" data-a="${a}" style="height:${H}px">${bl.map((x, i) => { const c = catOf(x.cat); const s = toMin(x.s), e = Math.max(toMin(x.e), s + 15); const tk = x.taskId && S.tasks.list.find(t => t.id === x.taskId); const P = pos(x);
-      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}${blkSh(x)}" ${x.rec ? '' : `data-drag="block" data-dur="${e - s}"`} data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(blkBare(x, tk) ? (x.mtype || x.t) : x.t)}</b>${blkType(x, tk)}<small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
+      return `<div class="cblk ${P.cls} ${x.rec ? 'rec' : ''} ${x.off ? 'off' : ''} ${blkH(x, c) === 55 ? 'gen' : ''} ${blkState(x, d)}" style="--h:${blkH(x, c)};top:${(s - a * 60) / 60 * CAL_PX + 1}px;height:${Math.max(18, (e - s) / 60 * CAL_PX - 2)}px;left:${P.left};width:${P.width}${blkSh(x)}" data-drag="block" data-dur="${e - s}" data-act="blockEdit" data-id="${x.id}" data-date="${d}" data-rec="${x.rec ? 1 : ''}" title="${esc(x.t)} · ${x.s}–${x.e}${x.rec ? ' · repeats weekly · drag to move just this day' : ' · drag to move'}">${tk ? `<span class="cchk ${tk.done ? 'on' : ''}" data-act="calToggle" data-id="${tk.id}" role="checkbox" aria-checked="${tk.done}" aria-label="Done"></span>` : ''}<b>${x.sec && !tk ? secPill(x.sec) + ' ' : ''}${esc(blkBare(x, tk) ? (x.mtype || x.t) : x.t)}</b>${blkType(x, tk)}<small>${x.s}–${x.e}</small>${x.rec ? '' : '<i class="rsz" aria-hidden="true"></i>'}</div>`; }).join('')}
       ${d === T && nm >= a * 60 && nm <= b * 60 ? `<div class="nowl" style="top:${(nm - a * 60) / 60 * CAL_PX}px"></div>` : ''}</div>`;
   };
   const picked = UI.pick ? S.tasks.list.find(t => t.id === UI.pick) : null;
@@ -1793,13 +1793,23 @@ function calSlotAt(x, y) {
   return { col: c, date: c.dataset.date, min: a * 60 + (y - r.top) / CAL_PX * 60 };
 }
 const snap15 = m => Math.round(m / 15) * 15;
+let HOLD = null;
+const holdEnd = () => { if (HOLD) { clearTimeout(HOLD.timer); HOLD = null; } };
 document.addEventListener('pointerdown', e => {
-  if (e.pointerType !== 'mouse' || e.button !== 0) return;
+  if (e.pointerType !== 'mouse') { /* finger or pen: hold a calendar block still for a moment, then drag it */
+    const it = e.target.closest('[data-drag="block"]'); holdEnd(); if (!it || e.target.closest('.cchk')) return;
+    HOLD = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { HOLD = null;
+      DR = { it, x: e.clientX, y: e.clientY, started: false, touch: true, kind: 'block', id: it.dataset.id, date: it.dataset.date, dur: +it.dataset.dur || 60, resize: !!e.target.closest('.rsz') };
+      const s = calSlotAt(e.clientX, e.clientY); const b = blocksOn(DR.date).find(x => x.id === DR.id); DR.rec = !!(b && b.rec); DR.start = b ? toMin(b.s) : 0; DR.grab = s ? s.min - DR.start : 0;
+      it.classList.add('lifting'); if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {} }, 350) };
+    return; }
+  if (e.button !== 0) return;
   const it = e.target.closest('[data-drag]'); if (!it) return;
   DR = { it, x: e.clientX, y: e.clientY, started: false, kind: it.dataset.drag, id: it.dataset.id, date: it.dataset.date, dur: +it.dataset.dur || 60, resize: !!e.target.closest('.rsz') };
-  if (DR.kind === 'block') { const s = calSlotAt(e.clientX, e.clientY); const b = (day(DR.date).blocks || []).find(x => x.id === DR.id); DR.start = b ? toMin(b.s) : 0; DR.grab = s ? s.min - DR.start : 0; }
+  if (DR.kind === 'block') { const s = calSlotAt(e.clientX, e.clientY); const b = blocksOn(DR.date).find(x => x.id === DR.id); DR.rec = !!(b && b.rec); DR.start = b ? toMin(b.s) : 0; DR.grab = s ? s.min - DR.start : 0; }
 });
 document.addEventListener('pointermove', e => {
+  if (HOLD && Math.hypot(e.clientX - HOLD.x, e.clientY - HOLD.y) > 8) holdEnd();
   if (!DR) return;
   if (!DR.started) { if (Math.hypot(e.clientX - DR.x, e.clientY - DR.y) < 5) return; DR.started = true; document.body.classList.add('dragging');
     if (!DR.resize) { DR.ghost = document.createElement('div'); DR.ghost.className = 'ghost'; DR.ghost.textContent = DR.it.querySelector('b') ? DR.it.querySelector('b').textContent : DR.it.textContent.trim().slice(0, 40); document.body.appendChild(DR.ghost); }
@@ -1815,15 +1825,27 @@ document.addEventListener('pointermove', e => {
   if (!DR.prev) { DR.prev = document.createElement('div'); DR.prev.className = 'preview'; s.col.appendChild(DR.prev); }
   const a = +s.col.dataset.a; DR.prev.style.top = (st - a * 60) / 60 * CAL_PX + 'px'; DR.prev.style.height = Math.max(16, (en - st) / 60 * CAL_PX) + 'px'; DR.prev.textContent = `${toTime(st)}–${toTime(en)}`;
 });
+document.addEventListener('touchmove', e => { if (DR && DR.touch) e.preventDefault(); }, { passive: false }); /* while dragging a block with a finger, don't scroll the page */
+document.addEventListener('pointercancel', () => { holdEnd(); if (DR && DR.touch) { const d = DR; DR = null; document.body.classList.remove('dragging'); if (d.ghost) d.ghost.remove(); if (d.prev) d.prev.remove(); d.it.classList.remove('lifting'); } });
 document.addEventListener('pointerup', () => {
-  if (!DR) return; const d = DR; DR = null;
+  holdEnd(); if (!DR) return; const d = DR; DR = null;
   document.body.classList.remove('dragging'); if (d.ghost) d.ghost.remove(); if (d.prev) d.prev.remove(); d.it.classList.remove('lifting');
   if (!d.started) return;
   suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
   if (!d.target) return;
   if (d.kind === 'task') scheduleTask(d.id, d.target.date, d.target.st);
+  else if (d.rec) { if (!d.resize) moveRecOnce(d.date, d.id, d.target.date, d.target.st, d.target.en); }
   else moveBlock(d.date, d.id, d.target.date, d.target.st, d.target.en);
 });
+/* a repeating block dragged somewhere else: only that day changes (it becomes a one-off there), the weekly series stays as it is */
+function moveRecOnce(fromDate, id, toDate, startMin, endMin) {
+  const r = S.core.recBlocks.find(x => x.id === id); if (!r) return;
+  const snap = [['core', clone(S.core)], [dayKey(toDate), clone(S.months[mkey(toDate)] || { _u: 0, days: {} })]];
+  (r.skip = r.skip || []).push(fromDate); touch('core');
+  const { days, from, until, skip, id: _i, ...rest } = r, b = { ...clone(rest), id: uid(), s: toTime(startMin), e: toTime(Math.min(endMin, 23 * 60 + 59)) };
+  const dst = day(toDate, true); (dst.blocks = dst.blocks || []).push(b); touch(dayKey(toDate));
+  render(); toast(`${b.t}: ${b.s}–${b.e}, just this day`, () => { for (const [k, v] of snap) setDoc(k, v); commit(...snap.map(x => x[0])); });
+}
 
 /* ============================== PROJECTS ============================== */
 function vProjects() {
