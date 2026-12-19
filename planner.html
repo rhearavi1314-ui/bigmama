@@ -2227,8 +2227,7 @@ function calPlanned(d, k, upto = 24 * 60) {
   return mins.size;
 }
 const dayClosed = d => d < today() || (d === today() && S.core.settings.gamsat.dayDone === today());
-function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[k] = { pl: 0, dn: 0, days: 0 }; for (let i = 0; i < 7; i++) { const d = addDays(ws, i), T = today(), cl = dayClosed(d); if (!cl && d !== T) continue; /* today counts as it goes: only the planned time that has already passed */
-      const n = new Date(), pl = calPlanned(d, k, cl || ymd(n) !== T ? 24 * 60 : n.getHours() * 60 + n.getMinutes()); /* after midnight the day isn't over yet in the planner: the whole day has passed */ if (!pl) continue; o[k].pl += pl; o[k].dn += loggedOn(d, k); o[k].days++; } } return o; }
+function followWeek(ws) { const o = {}; for (const k of ['S1', 'S2', 'S3']) { o[k] = { pl: 0, dn: 0, days: 0 }; for (let i = 0; i < 7; i++) { const d = addDays(ws, i); if (!dayClosed(d)) continue; /* a day counts once it's over or you've tapped Plan tomorrow */ const pl = calPlanned(d, k); if (!pl) continue; o[k].pl += pl; o[k].dn += loggedOn(d, k); o[k].days++; } } return o; }
 const pctCls = p => p >= 90 ? 'good-t' : p >= 70 ? '' : 'over';
 function followBox(ws, label) {
   const F = followWeek(ws), ks = ['S1', 'S2', 'S3'].filter(k => F[k].pl);
