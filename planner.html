@@ -716,6 +716,13 @@ function touch(...keys) {
 function commit(...keys) { touch(...keys); render(); }
 /* each step remembers when it was ticked, so a type's "Done" can count steps ticked this week */
 function stampSteps() { const now = Date.now(); for (const t of S.tasks.list) for (const x of nodesOf(t.subs)) { if (x.done && !x.doneAt) x.doneAt = now; else if (!x.done && x.doneAt) delete x.doneAt; } }
+/* one-off: task stopwatch sessions logged before tasks kept a time log get linked back (by their label), so they count towards the task's type */
+function wlogOnce() { const st = S.core && S.core.settings; if (!st || st.wlog1 || !S.tasks) return; st.wlog1 = 1; touch('core'); let n = 0;
+  for (const k of Object.keys(S.months || {})) for (const [d, x] of Object.entries((S.months[k] || {}).days || {})) for (const f of (x.focus || [])) { if (f.tid || !f.label) continue;
+    const t = S.tasks.list.find(t => t.title && (f.label === t.title || f.label.endsWith(' · ' + t.title))); if (!t) continue;
+    const pre = f.label === t.title ? '' : f.label.slice(0, -(' · ' + t.title).length), stp = pre ? nodesOf(t.subs).find(n => n.t === pre) : null;
+    f.tid = t.id; const sec = secOf(t); if (/^S[123]$/.test(sec)) f.ty = wtypeOf(t, sec) || f.ty || ''; touch('m:' + k);
+    if (!(t.wlog || []).some(e => e.d === d && e.m === f.min)) { (t.wlog = t.wlog || []).push({ d, m: +f.min || 0, s: stp ? stp.id : '' }); touch('tasks'); n++; } } }
 function topTodayOnce() { const st = S.core && S.core.settings; if (!st || st.top1 || !S.tasks) return; st.top1 = 1; const T = today(); let n = 0; for (const t of S.tasks.list) if (t.top && !t.done && !t.skipped && t.date !== T) { t.date = T; n++; } touch('core', 'tasks'); if (n) { render(); toast(`${n} starred task${n > 1 ? 's' : ''} moved into today's priorities`); } }
 function khanUndoOnce() { const st = S.core && S.core.settings; if (!st || st.khanUndo1 || !S.tasks) return; st.khanUndo1 = 1; touch('core');
   const t = S.tasks.list.find(x => x.td && x.td.id === '6j9wP56XvHpMHwhq'); if (!t || !t.done || !(t.doneAt >= 1797582480000 && t.doneAt <= 1797582660000)) return;
@@ -973,7 +980,7 @@ function toggleHabit(hid, date) {
 
 /* focus / study minutes */
 function focusIn(from, to, filter = () => true) { let m = 0; for (let d = from; d <= to; d = addDays(d, 1)) for (const f of (day(d).focus || [])) if (filter(f)) m += f.min; return m; }
-function logFocus(date, min, sec, label) { const d = day(date, true); (d.focus = d.focus || []).push({ id: uid(), min, sec: sec || '', label: label || '', at: Date.now() }); touch(dayKey(date)); }
+function logFocus(date, min, sec, label, extra) { const d = day(date, true); (d.focus = d.focus || []).push(Object.assign({ id: uid(), min, sec: sec || '', label: label || '', at: Date.now() }, extra || {})); touch(dayKey(date)); }
 
 /* ============================== quick-add parser ============================== */
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -2292,7 +2299,7 @@ function dayAims(D) {
       <div class="aline"><span class="alab"><i class="ai">${ICON.plan}</i>This week · planned / goal</span><span class="anum">${fmtMin(wcal)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wcal, wgl)}
       <div class="aline"><span class="alab"><i class="ai">${AICON.week}</i>This week · done / goal</span><span class="anum">${fmtMin(wdn)}<small> / ${wgl ? fmtMin(wgl) : '–'}</small></span></div>${bar(wdn, wgl)}
       ${wpc != null ? `<div class="aline"><span class="alab"><i class="ai">${CUTE.heart}</i>Week's list · done${wn !== wt.length ? ' <small class="muted">(steps count)</small>' : ''}</span><span class="anum" title="A task with steps counts each step">${wd}<small> / ${wn}</small> <b class="${pctCls(wpc)}">${wpc}%</b></span></div>${bar(wd, wn)}` : ''}
-      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl"><li class="ath"><span></span><span>Goal</span><span>Planned</span><span title="to do, minus what's already blocked from now on">To plan</span><span>Done</span><span title="goal minus done">To do</span></li>${types}</ul>` : ''}</div>`;
+      ${types ? `<span class="alab" style="margin-top:6px"><i class="ai">${AICON.types}</i>Task types this week</span><ul class="atypes tbl" data-sec="${k}"><li class="ath"><span></span><span>Goal</span><span>Planned</span><span title="to do, minus what's already blocked from now on">To plan</span><span>Done</span><span title="goal minus done">To do</span></li>${types}</ul>${(() => { let m = 0; for (let j = 0; j < 7; j++) for (const f of (day(addDays(ws, j)).focus || [])) if (f.sec === k && !f.tid && !f.ty) m += +f.min || 0; return m ? `<span class="anote">${fmtMin(m)} of ${k} time this week has no type, so it's not in Done. <button class="link" data-act="sessions">Pick types</button></span>` : ''; })()}` : ''}</div>`;
   };
   return `<div class="card flat aims"><div class="row" style="justify-content:space-between"><h3 class="aimh"><i class="ai big">${AICON.aim}</i>Study aims</h3><button class="link small" data-act="meOpen" data-ws="${ws}">Edit targets</button></div>${aimTotal()}${nudge}
     <div class="agrid">${secs.map(tileFor).join('')}</div>
@@ -2332,6 +2339,8 @@ function mixTally(ws, mix) {
   /* unfinished tasks still count what got done this week: steps ticked this week, and stopwatch time this week */
   for (const t of S.tasks.list) { if (t.done || t.skipped || t.mtype === '-' || !isGamsat(t) || isShell(t)) continue; const r = mixRowOf(t, mix.rows); if (!r) continue;
     const pm = weekProgress(t, ws); if (pm) { const o = out.get(r); o.done += pm; o.prog = (o.prog || 0) + pm; } }
+  /* stopwatch / logged time with a type picked (not from a task, that's counted above) */
+  for (let i = 0; i < 7; i++) for (const f of (day(addDays(ws, i)).focus || [])) { if (f.tid || !f.ty || !/^S[123]$/.test(f.sec)) continue; const r = wtypeRow(f.sec, f.ty, mix.rows); if (r) { const o = out.get(r); o.done += +f.min || 0; o.logged = (o.logged || 0) + (+f.min || 0); } }
   return { out, other, miss };
 }
 /* daily S1/S2/S3 goals (from Task mix's "Each day"), shown in Hours goals */
@@ -4171,8 +4180,10 @@ function topicSheet(id) {
     <div class="field"><span class="lab">Notes, mistakes, formulas</span><textarea class="in" id="tp-no" rows="3">${esc(tp.notes || '')}</textarea></div>
     <div class="row" style="justify-content:space-between"><button class="btn danger" data-act="topicDel" data-id="${id}">Delete</button><button class="btn pri" data-act="topicSave" data-id="${id}">Save</button></div>`);
 }
+/* a 'Task type' dropdown for logged study time, so section stopwatch time counts towards that type's Done in Study aims */
+const tySel = (sec, cur, attrs) => `<select class="in" ${attrs}><option value="">No type</option>${(WTYPES[sec] || []).map(ty => `<option ${ty === cur ? 'selected' : ''}>${esc(ty)}</option>`).join('')}</select>`;
 function logStudySheet() {
-  openSheet(sheetHead('Log study time') + `<div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" id="ls-d" value="${today()}"></div><div class="field"><span class="lab">Section</span><select class="in" id="ls-s"><option>S1</option><option>S2</option><option selected>S3</option></select></div><div class="field"><span class="lab">Minutes</span><input type="number" min="5" step="5" class="in" id="ls-m" value="45" autofocus></div><div class="field"><span class="lab">What did you do?</span><input class="in" id="ls-l" placeholder="e.g. Organic chem set"></div></div>
+  openSheet(sheetHead('Log study time') + `<div class="grid2"><div class="field"><span class="lab">Date</span><input type="date" class="in" id="ls-d" value="${today()}"></div><div class="field"><span class="lab">Section</span><select class="in" id="ls-s" data-ch="lsSec"><option>S1</option><option>S2</option><option selected>S3</option></select></div><div class="field"><span class="lab">Minutes</span><input type="number" min="5" step="5" class="in" id="ls-m" value="45" autofocus></div><div class="field"><span class="lab">What did you do?</span><input class="in" id="ls-l" placeholder="e.g. Organic chem set"></div><div class="field" id="ls-tyw"><span class="lab">Task type</span>${tySel('S3', '', 'id="ls-ty"')}</div></div>
     <div class="row" style="justify-content:flex-end"><button class="btn pri" data-act="logStudySave">Log it</button></div>`);
 }
 function sessionsSheet() {
@@ -4180,9 +4191,9 @@ function sessionsSheet() {
   for (let i = 0; i < 14; i++) {
     const d = addDays(T, -i), fs = (day(d).focus || []).slice().sort((x, y) => (y.at || 0) - (x.at || 0)); if (!fs.length) continue;
     const tot = fs.reduce((a, f) => a + (+f.min || 0), 0); n += fs.length;
-    html += `<div class="field" style="gap:6px"><div class="row" style="justify-content:space-between"><span class="lab">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtShort(d)}</span><span class="small muted">${fmtMin(tot)}</span></div>${fs.map(f => `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small muted" style="min-width:44px;font-variant-numeric:tabular-nums">${f.at ? new Date(f.at).toTimeString().slice(0, 5) : ''}</span>${f.sec ? secPill(f.sec) : '<span class="small muted">—</span>'}<span class="small" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.label || '')}</span><input type="number" min="1" class="in" style="width:70px;padding:4px 6px" value="${+f.min || 0}" data-ch="sessMin" data-d="${d}" data-id="${f.id || ''}" aria-label="Minutes"><span class="small muted">min</span><button class="icon-btn" data-act="sessDel" data-d="${d}" data-id="${f.id || ''}" aria-label="Delete session">×</button></div>`).join('')}</div>`;
+    html += `<div class="field" style="gap:6px"><div class="row" style="justify-content:space-between"><span class="lab">${i === 0 ? 'Today' : i === 1 ? 'Yesterday' : fmtShort(d)}</span><span class="small muted">${fmtMin(tot)}</span></div>${fs.map(f => `<div class="row" style="gap:8px;flex-wrap:nowrap"><span class="small muted" style="min-width:44px;font-variant-numeric:tabular-nums">${f.at ? new Date(f.at).toTimeString().slice(0, 5) : ''}</span>${f.sec ? secPill(f.sec) : '<span class="small muted">—</span>'}<span class="small" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.label || '')}</span>${WTYPES[f.sec] ? f.tid ? `<span class="small muted" title="From a task's stopwatch: counts as that task's type">${esc(f.ty || '')}</span>` : tySel(f.sec, f.ty, `style="width:150px;padding:4px 6px" data-ch="sessTy" data-d="${d}" data-id="${f.id || ''}" aria-label="Task type"`) : ''}<input type="number" min="1" class="in" style="width:70px;padding:4px 6px" value="${+f.min || 0}" data-ch="sessMin" data-d="${d}" data-id="${f.id || ''}" aria-label="Minutes"><span class="small muted">min</span><button class="icon-btn" data-act="sessDel" data-d="${d}" data-id="${f.id || ''}" aria-label="Delete session">×</button></div>`).join('')}</div>`;
   }
-  openSheet(sheetHead('Logged sessions') + `<p class="small muted">Every timer, stopwatch and manual log from the last 2 weeks, newest first. Fix the minutes or delete a wrong one.</p>${html || '<p class="small muted">Nothing logged in the last 2 weeks.</p>'}<div class="row" style="justify-content:flex-end"><button class="link" data-act="logStudy">+ Log time manually</button></div>`);
+  openSheet(sheetHead('Logged sessions') + `<p class="small muted">Every timer, stopwatch and manual log from the last 2 weeks, newest first. Fix the minutes, pick a task type (so it counts towards that type's Done in Study aims), or delete a wrong one.</p>${html || '<p class="small muted">Nothing logged in the last 2 weeks.</p>'}<div class="row" style="justify-content:flex-end"><button class="link" data-act="logStudy">+ Log time manually</button></div>`);
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
@@ -4226,7 +4237,7 @@ function qaGo() {
 }
 
 /* ---- focus timer ---- */
-let F = { mode: 'watch', dur: 25, left: 25 * 60, running: false, endAt: 0, el: 0, startAt: 0, nagAt: 180, sec: 'S3', label: '', tick: null };
+let F = { mode: 'watch', dur: 25, left: 25 * 60, running: false, endAt: 0, el: 0, startAt: 0, nagAt: 180, sec: 'S3', label: '', ty: '', tick: null };
 const fEl = () => Math.max(0, Math.floor(F.el + (F.running && F.mode === 'watch' ? (Date.now() - F.startAt) / 1000 : 0)));
 const fShown = () => F.mode === 'watch' ? fEl() : F.left;
 const fIdle = () => !F.running && (F.mode === 'watch' ? F.el < 1 : F.left === F.dur * 60);
@@ -4240,7 +4251,7 @@ function focusSheet() {
     ${W ? '' : `<div class="chip-row">${[15, 25, 45, 60, 90].map(m => `<button class="fchip ${F.dur === m ? 'on' : ''}" data-act="fDur" data-m="${m}" ${F.running ? 'disabled' : ''}>${m}m</button>`).join('')}</div>`}
     <div class="ring fring" style="--fc:${fc}"><i class="fdeco a">${CUTE.sparkle}</i><i class="fdeco b">${CUTE.heart}</i><i class="fdeco c">${CUTE.star}</i><svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="96" fill="color-mix(in oklch, ${fc} 6%, transparent)" stroke="color-mix(in oklch, ${fc} 18%, transparent)" stroke-width="12"/><circle id="f-arc" cx="110" cy="110" r="96" fill="none" stroke="${fc}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg><div class="t"><div><i class="fmug">${F.running ? CUTE.mug : CUTE.flower}</i><b id="f-time">${hClock(fShown())}</b><div class="lab">${F.running ? (W ? 'studying' : 'focus') : idle ? 'ready' : 'paused'}</div></div></div></div>
     <div class="grid2"><div class="field"><span class="lab">Counts towards</span><select class="in" id="f-sec" data-ch="fSec"><option value="S1" ${F.sec === 'S1' ? 'selected' : ''}>GAMSAT S1</option><option value="S2" ${F.sec === 'S2' ? 'selected' : ''}>GAMSAT S2</option><option value="S3" ${F.sec === 'S3' ? 'selected' : ''}>GAMSAT S3</option><option value="" ${!F.sec ? 'selected' : ''}>Other (not counted)</option></select></div>
-    <div class="field"><span class="lab">Working on</span><input class="in" id="f-label" value="${esc(F.label)}" placeholder="e.g. Kinematics problems" data-ch="fLabel"></div></div>
+    <div class="field"><span class="lab">Working on</span><input class="in" id="f-label" value="${esc(F.label)}" placeholder="e.g. Kinematics problems" data-ch="fLabel"></div>${WTYPES[F.sec] ? `<div class="field"><span class="lab">Task type</span>${tySel(F.sec, F.ty, 'id="f-ty" data-ch="fTy"')}</div>` : ''}</div>
     <div class="row" style="justify-content:center"><button class="btn" data-act="fReset">Reset</button><button class="btn pri" data-act="fToggle" style="min-width:120px;background:${fc};border-color:${fc}">${F.running ? 'Pause' : idle ? 'Start' : 'Resume'}</button>${idle ? '' : `<button class="btn" data-act="fFinish">${W ? 'Stop & log' : 'Finish & log'}</button>`}</div>`);
 }
 const toClock = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
@@ -4277,18 +4288,18 @@ function fFixSheet(v, running) {
 }
 function fLogWatch(min) {
   F.running = false; clearInterval(F.tick); F.el = 0; F.startAt = 0; F.nagAt = 180; fSave();
-  if (min >= 1) { logFocus(today(), Math.round(min), F.sec, F.label); toast(`${fmtMin(Math.round(min))} logged${F.sec ? ' to ' + F.sec : ''}. Nice work.`); chime(); }
+  if (min >= 1) { logFocus(today(), Math.round(min), F.sec, F.label, F.ty ? { ty: F.ty } : null); toast(`${fmtMin(Math.round(min))} logged${F.sec ? ' to ' + F.sec : ''}. Nice work.`); chime(); }
   else toast('Under a minute, nothing logged');
   closeSheet(); render();
 }
 /* the timer is saved in this browser so a reload or app switch can't lose a session */
 const LSF = 'bloom-planner-focus';
-function fSave() { try { localStorage.setItem(LSF, JSON.stringify({ mode: F.mode, dur: F.dur, left: F.left, running: F.running, endAt: F.endAt, el: F.el, startAt: F.startAt, nagAt: F.nagAt, sec: F.sec, label: F.label })); } catch (e) {} }
+function fSave() { try { localStorage.setItem(LSF, JSON.stringify({ mode: F.mode, dur: F.dur, left: F.left, running: F.running, endAt: F.endAt, el: F.el, startAt: F.startAt, nagAt: F.nagAt, sec: F.sec, label: F.label, ty: F.ty || '' })); } catch (e) {} }
 function fRestore() {
   let j = null; try { j = JSON.parse(localStorage.getItem(LSF) || 'null'); } catch (e) {}
   if (!j || !j.dur) return;
   const mode = j.mode || (j.running || j.left !== j.dur * 60 ? 'timer' : 'watch');
-  Object.assign(F, { mode, dur: j.dur, left: j.left, running: !!j.running, endAt: j.endAt || 0, el: j.el || 0, startAt: j.startAt || 0, nagAt: j.nagAt || 180, sec: j.sec ?? 'S3', label: j.label || '' });
+  Object.assign(F, { mode, dur: j.dur, left: j.left, running: !!j.running, endAt: j.endAt || 0, el: j.el || 0, startAt: j.startAt || 0, nagAt: j.nagAt || 180, sec: j.sec ?? 'S3', label: j.label || '', ty: j.ty || '' });
   if (F.running) {
     if (F.mode === 'timer' && F.endAt <= Date.now()) { F.left = 0; fComplete(F.dur, dayOfTs(F.endAt), 'late'); return; }
     clearInterval(F.tick); F.tick = setInterval(fTick, 500); fTick();
@@ -4297,7 +4308,7 @@ function fRestore() {
 }
 function fComplete(min, date, how) {
   F.running = false; clearInterval(F.tick);
-  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label); if (!how) { toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); chime(); } }
+  if (min >= 1) { logFocus(date || today(), Math.round(min), F.sec, F.label, F.ty ? { ty: F.ty } : null); if (!how) { toast(`${fmtMin(min)} logged${F.sec ? ' to ' + F.sec : ''}. Take a short break.`); chime(); } }
   F.left = F.dur * 60; fSave();
   if (how && min >= 1) { render(); fAlert(min, how === 'late'); return; }
   if ($('#sheet').innerHTML && $('#f-time')) focusSheet(); else render();
@@ -4326,7 +4337,7 @@ function doPause() { if (!DO.id) return; if (DO.running) { DO.acc = doEl(); DO.r
 function doStop(finish, quiet) {
   const t = doTask(), st = doStep(), nm = doName(), min = Math.round(doEl() / 60); clearInterval(DO.tick); Object.assign(DO, { id: null, s: null, startAt: 0, acc: 0, running: false }); doSave();
   if (!t) { render(); return; }
-  if (min >= 1) { t.spent = (t.spent || 0) + min; if (st) st.spent = (st.spent || 0) + min; (t.wlog = t.wlog || []).push({ d: today(), m: min, s: st ? st.id : '' }); const sec = /^S[123]$/.test(secOf(t)) ? secOf(t) : ''; if (!(F.running && F.mode === 'watch')) logFocus(today(), min, sec, nm); }
+  if (min >= 1) { t.spent = (t.spent || 0) + min; if (st) st.spent = (st.spent || 0) + min; (t.wlog = t.wlog || []).push({ d: today(), m: min, s: st ? st.id : '' }); const sec = /^S[123]$/.test(secOf(t)) ? secOf(t) : ''; if (!(F.running && F.mode === 'watch')) logFocus(today(), min, sec, nm, { tid: t.id, ty: sec ? wtypeOf(t, sec) : '' }); }
   if (finish && st) { if (!st.done) { allDone(st); syncTaskFrom(t, st); } commit('tasks'); }
   else if (finish) { if (t.spent) t.actual = t.spent; if (!t.done) toggleTask(t.id); else commit('tasks'); }
   else commit('tasks');
@@ -4743,7 +4754,7 @@ const ACT = {
   evDel: el => withUndo('All-day note removed', [dayKey(el.dataset.date)], () => { const dd = day(el.dataset.date, true); dd.events = (dd.events || []).filter(e => e.id !== el.dataset.id); commit(dayKey(el.dataset.date)); }),
   sessions: () => sessionsSheet(),
   sessDel: el => { const d = el.dataset.d, id = el.dataset.id, x = day(d); if (!x.focus) return; const old = x.focus.slice(); x.focus = x.focus.filter(f => f.id !== id); commit(dayKey(d)); sessionsSheet(); toast('Session deleted', () => { day(d, true).focus = old; commit(dayKey(d)); if ($('#sheet') && $('#sheet').innerText.includes('Logged sessions')) sessionsSheet(); }); },
-  logStudySave: () => { const m = +val('ls-m'); if (!m) return; logFocus(val('ls-d') || today(), m, val('ls-s'), val('ls-l')); closeSheet(); toast(`${fmtMin(m)} logged`); },
+  logStudySave: () => { const m = +val('ls-m'); if (!m) return; logFocus(val('ls-d') || today(), m, val('ls-s'), val('ls-l'), val('ls-ty') ? { ty: val('ls-ty') } : null); closeSheet(); toast(`${fmtMin(m)} logged`); },
   focus: () => focusSheet(),
   focusSec: el => { F.sec = el.dataset.sec; focusSheet(); },
   fDur: el => { F.dur = +el.dataset.m; F.left = F.dur * 60; fSave(); focusSheet(); },
@@ -4869,7 +4880,10 @@ const CH = {
   bdStart: el => { BD.start = el.value || today(); breakdownSheet(BD.pid); },
   bdBuf: el => { BD.buffer = clamp(+el.value || 0, 0, 14); breakdownSheet(BD.pid); },
   bdStep: el => { const s = BD.steps[+el.dataset.i]; if (el.dataset.f === 'est') { s.est = +el.value || 30; breakdownSheet(BD.pid); } else s.t = el.value; },
-  fSec: el => { F.sec = el.value; fSave(); renderPill(); focusSheet(); },
+  fSec: el => { F.sec = el.value; if (!(WTYPES[F.sec] || []).includes(F.ty)) F.ty = ''; fSave(); renderPill(); focusSheet(); },
+  fTy: el => { F.ty = el.value; fSave(); },
+  lsSec: el => { const w = $('#ls-tyw'); if (w) w.innerHTML = `<span class="lab">Task type</span>${tySel(el.value, '', 'id="ls-ty"')}`; },
+  sessTy: el => { const f = sessFind(el.dataset.d, el.dataset.id); if (!f) return; if (el.value) f.ty = el.value; else delete f.ty; commit(dayKey(el.dataset.d)); toast(el.value ? `Counts as ${el.value}` : 'No type'); },
   fLabel: el => { F.label = el.value; fSave(); },
   import: el => {
     const f = el.files && el.files[0]; if (!f) return;
@@ -5086,10 +5100,10 @@ async function boot() {
   try { const raw = localStorage.getItem(LS); if (raw) { const j = JSON.parse(raw); if (j && j.core) S = { core: j.core, tasks: j.tasks, res: j.res || null, months: j.months || {}, archive: j.archive || {} }; } } catch (e) {}
   try { const u = JSON.parse(localStorage.getItem(LSUI) || '{}'); Object.assign(UI, { view: u.view || 'today', taskFilter: u.taskFilter || 'today', planMode: u.planMode || 'week', gTab: u.gTab || 'week', trayHide: !!u.trayHide, schedMode: u.schedMode || 'cal', wlFold: !!u.wlFold, wkTray: !!u.wkTray, dayTray: !!u.dayTray }); } catch (e) {}
   UI.lastSeen = today();
-  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(khanUndoOnce); once(stepAtOnce); once(topTodayOnce); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
+  if (S.core) { normalise(); maybeArchive(); linkBlocks(); const dd = dedupeResources(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(khanUndoOnce); once(stepAtOnce); once(topTodayOnce); once(wlogOnce); setTimeout(sylBoot, 4000); if (dd) toast(`Merged ${dd} duplicate resource${dd > 1 ? 's' : ''}`); initRemote(); setTimeout(tdPull, 2500); return; }
   applyLook();
   await initRemote();
-  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(khanUndoOnce); once(stepAtOnce); once(topTodayOnce); } else welcome();
+  if (S.core) { normalise(); maybeArchive(); booted = true; render(); fRestore(); doRestore(); clearTaskTimesOnce(); diagTypeOnce(); wtyFreezeOnce(); splitTypeOnce(); parForgetOnce(); once(khanFixOnce); once(nestOnce); once(khanLessonsOnce); once(() => nestOnce('nest2')); once(khanUndoOnce); once(stepAtOnce); once(topTodayOnce); once(wlogOnce); } else welcome();
 }
 boot();
 </script>
