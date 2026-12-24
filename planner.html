@@ -2527,7 +2527,7 @@ function mistakeSheet(id) {
       ${nx ? `<span class="small muted">${nx.kind === 'closed' ? 'Closed: you got it right on a retry.' : nx.kind === 'retry' ? `Next: retry ${nx.k + 1}, due ${fmtShort(nx.due)}.` : nx.kind === 'extra' ? 'Next: an extra drill session now, then retry a week after it.' : nx.kind === 'wait' ? 'Next: finish drill session 4. Retry 1 is due a week after it.' : 'Next: analyse it, then add it to a skill drill.'}</span>` : '<span class="small muted">Tick Analysed once you have worked out why you got it wrong. A skill drill schedules its drill sessions and retries for you.</span>'}</div>
     <div class="row" style="justify-content:space-between">${id ? `<button class="btn danger" data-act="mistakeDel" data-id="${id}">Delete</button>` : '<span></span>'}<button class="btn pri" data-act="mistakeSave" data-id="${id || ''}">Save</button></div>`);
 }
-function drillSheet(id) {
+function practiceSheet(id) {
   const d = id ? S.core.drills.find(x => x.id === id) : { date: today(), sec: 'S3', type: '', n: '', correct: '', min: '', note: '', tm: 't', bk: {} };
   const types = [...new Set([...S.core.drills.map(x => x.type), ...DRILL_TYPES])];
   openSheet(sheetHead(id ? 'Practice set' : 'Log a practice set') + `
@@ -3347,6 +3347,9 @@ function drillSheet(sec) {
     ${st === 'err' ? `<p class="small over">${esc(DL.err[sec])}</p>` : ''}
     ${!rows.length ? `<p class="small muted">${st === 'loading' || !st ? 'Getting your ' + sec + ' drills from Notion…' : 'No drills found in your ' + sec + ' drills table.'}</p>` : !hit.length ? '<p class="small muted">No drill matches that.</p>'
       : Object.keys(groups).sort().map(k => `<div class="field" style="gap:2px"><span class="lab">${esc(k)}</span><ul class="tasks">${groups[k].map(row).join('')}</ul></div>`).join('')}
+    <details class="field" ${DL.own ? 'open' : ''}><summary class="small"><b>+ Your own drill</b> (not in your Notion table)</summary>
+      <input class="in" id="dl-on" placeholder="Drill name (e.g. Rewrite 3 intros with a sharper thesis)" style="margin-top:6px">
+      <div class="addrow"><input class="in" id="dl-oa" placeholder="How to do it (optional)" data-enter="drillOwn"><button class="btn sm" data-act="drillOwn">Add</button></div></details>
     <p class="small muted">Adding one starts it as a skill drill: 4 sessions spaced out (2, 3, 7 and 14 days apart; closer together in the last 6 weeks). Session 1 shows in <b>Retries &amp; drills</b> on Daily view straight away. Tap Done there each time, and the next one comes up on its day.</p>`);
   const qi = $('#dl-q'); if (qi && document.activeElement !== qi && DL.q) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
   if (!st || (st === 'ok' && DL.at[sec] !== today())) drillLoad(sec);
@@ -4949,6 +4952,8 @@ const ACT = {
   fbCopyAll: () => { if (FB.out) fbCopyText([...(FB.out.sel || []).map(x => x.field + ': ' + x.value), '', ...FB.out.fields.map(x => x.field + (x.rating ? '  [' + x.r + ': ' + x.rating + ']' : '') + '\n' + x.notion + '\n')].join('\n').trim(), null); },
   drillInfo: el => drillInfoSheet(el.dataset.url, el.dataset.n, el.dataset.back === '1'),
   drillPick2: () => drillSheet(),
+  drillOwn: () => { const n = val('dl-on').trim(), a = val('dl-oa').trim(); if (!n) { toast('Give the drill a name'); const el = $('#dl-on'); if (el) el.focus(); return; }
+    S.core.sdrills.push({ id: uid(), sec: DL.sec, skill: n, act: a, start: today(), sess: [null, null, null, null] }); DL.own = false; commit('core'); drillSheet(); toast(`Added: ${n}. Session 1 is in Retries & drills on Daily view`); },
   drillTxtRefresh: el => drillTxtLoad(el.dataset.url, true),
   drillAdd: el => { const r = (DL.rows[el.dataset.sec] || []).find(x => x.url === el.dataset.url); if (!r || sdLive(r.url)) return; S.core.sdrills.push({ id: uid(), sec: el.dataset.sec, skill: r.n, act: '', start: today(), sess: [null, null, null, null], nurl: r.url }); commit('core'); drillSheet(); toast(`Added: ${r.n}. Session 1 is in Retries & drills on Daily view`); },
   sdSave: el => { const skill = val('sd-k').trim(); if (!skill) { $('#sd-k').focus(); return; }
@@ -4969,7 +4974,7 @@ const ACT = {
   errView: el => { UI.errView = el.dataset.v; saveUI(); render(); },
   goErrors: () => { UI.view = 'gamsat'; UI.gTab = 'practice'; UI.errView = 'due'; UI.errSec = ''; saveUI(); render(); window.scrollTo(0, 0); },
   mistakeDel: el => { closeSheet(); withUndo('Wrong answer deleted', ['core'], () => { const m = S.core.mistakes.find(x => x.id === el.dataset.id); if (m && mReasons(m).includes('gap')) { const tp = S.core.topics.find(x => x.id === m.topicId); if (tp) tp.misses = Math.max(0, (tp.misses || 0) - 1); } S.core.mistakes = S.core.mistakes.filter(x => x.id !== el.dataset.id); commit('core'); }); },
-  drillNew: () => drillSheet(), drillEdit: el => drillSheet(el.dataset.id),
+  drillNew: () => practiceSheet(), drillEdit: el => practiceSheet(el.dataset.id),
   drillSave: el => { const type = val('dr-t').trim(); const n = +val('dr-n'), c = +val('dr-c'); if (!type) { $('#dr-t').focus(); return; } if (!n || c > n) { toast(c > n ? 'Correct can\'t be more than questions' : 'Enter how many questions'); return; }
     const d = { date: val('dr-d') || today(), sec: val('dr-s'), type, n, correct: c, min: +val('dr-m') || 0, note: val('dr-no').trim(), tm: ($('#dr-tm .on') || {}).dataset?.v || '', bk: {} }; const id = el.dataset.id;
     for (const inp of document.querySelectorAll(`#sheet [data-bk="${d.sec}"][data-k="n"]`)) { const bn = +inp.value || 0; if (!bn) continue; const bc = +(document.querySelector(`#sheet [data-bk="${d.sec}"][data-k="c"][data-stem="${CSS.escape(inp.dataset.stem)}"]`) || {}).value || 0; if (bc > bn) { toast(`${inp.dataset.stem}: correct can't be more than Qs`); return; } d.bk[inp.dataset.stem] = { n: bn, c: bc }; }
