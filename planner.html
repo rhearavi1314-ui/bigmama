@@ -1106,7 +1106,7 @@ function normalise() {
   const ids = new Set(c.settings.cards.map(x => x.id));
   for (const id of Object.keys(CARDS)) if (!ids.has(id)) c.settings.cards.push({ id, on: true });
   c.settings.cards = c.settings.cards.filter(x => CARDS[x.id]);
-  for (const k of ['cats', 'habits', 'projects', 'recBlocks', 'scores', 'essays', 'topics', 'mistakes', 'drills', 'sdrills', 'ideas', 'schools', 'mmi', 's2redo', 'notes']) if (!Array.isArray(c[k])) c[k] = [];
+  for (const k of ['cats', 'habits', 'projects', 'recBlocks', 'scores', 'essays', 'topics', 'mistakes', 'drills', 'sdrills', 'ideas', 'schools', 'mmi', 's2redo', 'notes', 'shaky']) if (!Array.isArray(c[k])) c[k] = [];
   if (!c.gpa) c.gpa = { scale: 7, years: [{ label: 'Final year', gpa: '', w: 3 }, { label: 'Penultimate year', gpa: '', w: 2 }, { label: 'Antepenultimate year', gpa: '', w: 1 }] };
   if (!S.tasks) S.tasks = { _u: 0, list: [] };
   if (!S.res || !Array.isArray(S.res.list)) S.res = { _u: 0, list: [] };
@@ -3979,7 +3979,20 @@ function vSection(sec) {
   const s2 = sec === 'S2' ? `<section class="card flat"><div class="chead"><h3>Feedback</h3></div><p class="small muted" style="margin:0">Paste a plan or essay, or add photos of your handwriting. You get feedback laid out like your Notion analysis tables.</p><button class="btn soft" data-act="fbOpen">Get feedback on a plan / essay</button></section>
     <section class="card flat">${s2rHtml()}</section>` : '';
   return header(SECS[sec], sec + ' page') +
-    `<div class="sec-grid"><div class="gcol">${hours}${notesCard(sec)}${drills}</div><div class="gcol">${s2}${sec === 'S2' ? ideasCard() : ''}${howCard}</div>${tbl}</div>`;
+    `<div class="sec-grid"><div class="gcol">${hours}${notesCard(sec)}${shakyCard(sec)}${drills}</div><div class="gcol">${s2}${sec === 'S2' ? ideasCard() : ''}${howCard}</div>${tbl}</div>`;
+}
+/* framework phases / steps you weren't confident in after a session (even when the answers were right) */
+const shakyKey = x => String(x || '').trim().toUpperCase().replace(/\s+/g, '');
+function shakyCard(sec) {
+  const T = today(), L = S.core.shaky.filter(x => x.sec === sec).sort((a, b) => b.at - a.at), from = addDays(T, -29);
+  const tally = {}; for (const x of L) { if (x.d < from) continue; const k = shakyKey(x.step); if (!k) continue; (tally[k] = tally[k] || { n: 0, last: x.d, label: x.step.trim() }).n++; }
+  const top = Object.entries(tally).sort((a, b) => b[1].n - a[1].n || (a[1].last < b[1].last ? 1 : -1));
+  const past = [...new Set(L.map(x => x.step.trim()).filter(Boolean))].slice(0, 30);
+  return `<section class="card flat" id="sec-shaky"><div class="chead"><h3>Shaky steps</h3><span class="lab">after each session</span></div>
+    <p class="small muted" style="margin:0">Framework phases or steps you weren't confident in, even if you got the question right.</p>
+    <div class="field" style="gap:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><input class="in" id="sk-st" list="sk-past" placeholder="${sec === 'S2' ? 'e.g. Planning: thesis' : 'e.g. P6S1'}" style="width:130px" data-enter="shakyAdd"><datalist id="sk-past">${past.map(p => `<option value="${esc(p)}">`).join('')}</datalist><input class="in" id="sk-n" placeholder="What felt shaky (optional)" style="flex:1" data-enter="shakyAdd"><button class="btn sm pri" data-act="shakyAdd" data-s="${sec}">Log</button></div></div>
+    ${top.length ? `<div class="field" style="gap:4px"><span class="lab">Last 30 days, most often first</span>${top.slice(0, 6).map(([k, v]) => `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap"><span><b>${esc(v.label)}</b></span><span class="muted" style="white-space:nowrap">${v.n}× · last ${fmtShort(v.last)}</span></div>`).join('')}${top.some(([, v]) => v.n >= 3) ? '<p class="small muted" style="margin:0">3 or more times: worth a drill (Drill table below) or a reminder.</p>' : ''}</div>` : ''}
+    ${L.length ? `<details class="small"><summary>All logged (${L.length})</summary><ul style="list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px">${L.slice(0, 60).map(x => `<li class="row" style="gap:8px;flex-wrap:nowrap;justify-content:space-between"><span style="min-width:0"><span class="muted">${fmtShort(x.d)}</span> <b>${esc(x.step)}</b>${x.note ? ' · ' + esc(x.note) : ''}</span><button class="link small" data-act="shakyDel" data-id="${x.id}" aria-label="Delete">×</button></li>`).join('')}</ul></details>` : ''}</section>`;
 }
 function secDrillList(sec) { const D = drillSheet(sec, 'page') || {}, rows = D.rows || [], st = D.st;
   return `${st === 'err' ? `<p class="small over">${esc(DL.err[sec])}</p>` : ''}${!rows.length ? `<p class="small muted">${st === 'loading' || !st ? 'Getting your ' + sec + ' drills from Notion…' : 'No drills found in your ' + sec + ' drills table.'}</p>` : !D.hit.length ? '<p class="small muted">No drill matches that.</p>'
@@ -4955,6 +4968,9 @@ const ACT = {
   mockNew: () => mockSheet(),
   mockCreate: () => mockCreate(),
   ideaF: el => { UI.ideaTheme = el.dataset.v; render(); },
+  shakyAdd: el => { const b = el.tagName === 'BUTTON' ? el : $('[data-act="shakyAdd"]'), st = val('sk-st').trim(), n = val('sk-n').trim(); if (!st) { toast('Type the phase or step, e.g. P6S1'); $('#sk-st') && $('#sk-st').focus(); return; }
+    S.core.shaky.push({ id: uid(), sec: b.dataset.s, step: st, note: n, d: today(), at: Date.now() }); commit('core'); setTimeout(() => $('#sk-st') && $('#sk-st').focus(), 30); toast(syncState === 'local' ? 'Logged on this device only' : 'Logged'); },
+  shakyDel: el => { const i = S.core.shaky.findIndex(x => x.id === el.dataset.id); if (i < 0) return; const [x] = S.core.shaky.splice(i, 1); commit('core'); toast('Deleted', () => { S.core.shaky.splice(i, 0, x); commit('core'); }); },
   noteAddT: () => { UI.noteAdd = !UI.noteAdd; render(); if (UI.noteAdd) setTimeout(() => $('#nt-t') && $('#nt-t').focus(), 30); },
   noteSec: el => { UI.noteSec = el.dataset.s; render(); },
   noteSave: () => { const t = val('nt-t').trim(), sc = val('nt-s'); if (!t) { toast('Type the reminder first'); $('#nt-t') && $('#nt-t').focus(); return; } S.core.notes.push({ id: uid(), sec: sc, t, at: Date.now() }); UI.noteLast = sc; commit('core'); setTimeout(() => $('#nt-t') && $('#nt-t').focus(), 30); toast(syncState === 'local' ? 'Reminder saved on this device only' : 'Reminder saved'); },
