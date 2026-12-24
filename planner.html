@@ -2694,9 +2694,9 @@ function ideasCard() {
   const shown = ideas.filter(i => !f || i.theme === f).sort((a, b) => a.theme < b.theme ? -1 : 1);
   return `<section class="card flat"><div class="chead"><h3>S2 ideas bank</h3><span class="lab">${ideas.length} ideas</span></div>
     ${themes.length ? `<div class="chip-row"><button class="fchip ${!f ? 'on' : ''}" data-act="ideaF" data-v="">All</button>${themes.map(t => `<button class="fchip ${f === t ? 'on' : ''}" data-act="ideaF" data-v="${esc(t)}">${esc(t)}<span class="n">${ideas.filter(i => i.theme === t).length}·${essaysOn(t)}✎</span></button>`).join('')}</div>` : ''}
-    <ul class="tasks">${shown.map(i => `<li class="task"><div class="tmain"><span class="ttitle"><b>${esc(i.theme)}</b> · ${esc(i.idea)}</span>${i.example ? `<span class="small muted">e.g. ${esc(i.example)}</span>` : ''}</div><button class="star" data-act="ideaDel" data-id="${i.id}" aria-label="Delete">×</button></li>`).join('') || '<li class="empty">No ideas yet. Add one after each essay.</li>'}</ul>
+    <ul class="tasks">${shown.map(i => `<li class="task"><div class="tmain"><span class="ttitle"><b>${esc(i.theme)}</b> · ${esc(i.idea)}</span>${i.example ? `<span class="small muted">Paragraph ideas: ${esc(i.example)}</span>` : ''}</div><button class="star" data-act="ideaDel" data-id="${i.id}" aria-label="Delete">×</button></li>`).join('') || '<li class="empty">No ideas yet. Add one after each essay.</li>'}</ul>
     <div class="field" style="gap:6px"><div class="addrow"><input class="in" id="id-th" list="id-ths" placeholder="Theme (e.g. Justice)" style="flex:1" value="${esc(f)}"><datalist id="id-ths">${themes.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
-      <input class="in" id="id-idea" placeholder="Angle / argument (e.g. Justice delayed erodes institutional trust)"><div class="addrow"><input class="in" id="id-ex" placeholder="Example / evidence (optional)" data-enter="ideaAdd"><button class="btn sm" data-act="ideaAdd">Add</button></div></div>
+      <input class="in" id="id-idea" placeholder="Thesis (e.g. Justice delayed erodes institutional trust)" aria-label="Thesis"><div class="addrow"><input class="in" id="id-ex" placeholder="Paragraph ideas (optional)" aria-label="Paragraph ideas" data-enter="ideaAdd"><button class="btn sm" data-act="ideaAdd">Add</button></div></div>
     <p class="small muted">✎ = essays you've logged on that theme.</p></section>`;
 }
 /* ---- med school ---- */
@@ -4673,7 +4673,7 @@ const ACT = {
   mockNew: () => mockSheet(),
   mockCreate: () => mockCreate(),
   ideaF: el => { UI.ideaTheme = el.dataset.v; render(); },
-  ideaAdd: () => { const th = val('id-th').trim(), idea = val('id-idea').trim(); if (!th || !idea) { toast('Add a theme and an idea'); return; } S.core.ideas.push({ id: uid(), theme: th[0].toUpperCase() + th.slice(1), idea, example: val('id-ex').trim(), created: Date.now() }); UI.ideaTheme = th[0].toUpperCase() + th.slice(1); commit('core'); },
+  ideaAdd: () => { const th = val('id-th').trim(), idea = val('id-idea').trim(); if (!th || !idea) { toast('Add a theme and a thesis'); return; } S.core.ideas.push({ id: uid(), theme: th[0].toUpperCase() + th.slice(1), idea, example: val('id-ex').trim(), created: Date.now() }); UI.ideaTheme = th[0].toUpperCase() + th.slice(1); commit('core'); },
   ideaDel: el => withUndo('Idea deleted', ['core'], () => { S.core.ideas = S.core.ideas.filter(i => i.id !== el.dataset.id); commit('core'); }),
   gpaAdd: () => { S.core.gpa.years.push({ label: 'Year', gpa: '', w: 0 }); commit('core'); },
   gpaDel: el => { S.core.gpa.years.splice(+el.dataset.i, 1); commit('core'); },
