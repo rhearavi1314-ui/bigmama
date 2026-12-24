@@ -4415,7 +4415,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<div class="navg">${[['routine', 'My routine'], ['plan', 'Month & week planning'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<p class="small muted" style="margin:0">Your data: <b>${esc(syncLabel())}</b></p><div class="navg">${[['routine', 'My routine'], ['plan', 'Month & week planning'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
