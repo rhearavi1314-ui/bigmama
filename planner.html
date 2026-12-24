@@ -639,6 +639,9 @@ const ICON = {
   routine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 11 8.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/><path d="M19 2.5v3M17.5 4h3"/></svg>',
   med: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 3h4v6h6v4h-6v8h-4v-8H4V9h6z"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>',
+  sec1: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="var(--s1)"/></svg>',
+  sec2: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="var(--s2)"/></svg>',
+  sec3: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="var(--s3)"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
   search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
@@ -1156,6 +1159,7 @@ function applyLook() {
 /* ============================== shell ============================== */
 const NAV = [
   ['Plan', [['routine', 'My routine'], ['today', 'Daily view'], ['tasks', 'All tasks']]],
+  ['Sections', [['sec1', 'S1'], ['sec2', 'S2'], ['sec3', 'S3']]],
   ['Study', [['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['gamsat', 'Scaffold']]],
   ['More', [['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']]],
 ];
@@ -3241,13 +3245,13 @@ function s2rSheet(id, pre) {
 }
 /* Reminders: short notes to self from errors (e.g. S1: P6S1 robustly weigh up), shown on Daily view and while doing a task in that section */
 const notesFor = sec => S.core.notes.filter(n => !sec || n.sec === sec).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at);
-function noteLi(n, small) { return `<li class="row" style="gap:8px;flex-wrap:nowrap;align-items:flex-start"><span class="secpill ${n.sec}">${n.sec}</span><span style="flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere">${n.pin ? '<b>' : ''}${esc(n.t)}${n.pin ? '</b>' : ''}</span>${small ? '' : `<span class="row" style="gap:8px;flex-wrap:nowrap"><button class="link small" data-act="noteEdit" data-id="${n.id}">Edit</button></span>`}</li>`; }
-function notesCard() {
-  const sec = UI.noteSec || '', L = notesFor(sec), open = !!UI.noteAdd;
-  return `<section class="card" id="card-notes"><div class="chead"><h3>Reminders</h3><button class="link small" data-act="noteAddT">${open ? 'Close' : '+ Reminder'}</button></div>
-    <div class="chip-row">${['', 'S1', 'S2', 'S3'].map(k => `<button class="fchip ${sec === k ? 'on' : ''}" data-act="noteSec" data-s="${k}">${k || 'All'}${k ? `<span class="n">${S.core.notes.filter(n => n.sec === k).length || ''}</span>` : ''}</button>`).join('')}</div>
-    ${open ? `<div class="field" style="gap:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><select class="in" id="nt-s" style="width:auto">${['S1', 'S2', 'S3'].map(k => `<option ${(sec || UI.noteLast || 'S1') === k ? 'selected' : ''}>${k}</option>`).join('')}</select><textarea class="in" id="nt-t" rows="2" data-auto placeholder="e.g. P6S1: robustly weigh up both sides" style="flex:1"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn sm pri" data-act="noteSave">Add</button></div></div>` : ''}
-    ${L.length ? `<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px" class="small">${L.map(n => noteLi(n)).join('')}</ul>` : `<p class="small muted" style="margin:0">${S.core.notes.length ? 'None for ' + sec + ' yet.' : 'Notes to self from your errors, e.g. “S2: do the road test”. They also show while you\'re doing a task in that section.'}</p>`}</section>`;
+function noteLi(n, small, noPill) { return `<li class="row" style="gap:8px;flex-wrap:nowrap;align-items:flex-start">${noPill ? '' : `<span class="secpill ${n.sec}">${n.sec}</span>`}<span style="flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere">${n.pin ? '<b>' : ''}${esc(n.t)}${n.pin ? '</b>' : ''}</span>${small ? '' : `<span class="row" style="gap:8px;flex-wrap:nowrap"><button class="link small" data-act="noteEdit" data-id="${n.id}">Edit</button></span>`}</li>`; }
+function notesCard(fix) {
+  const sec = fix || UI.noteSec || '', L = notesFor(sec), open = !!UI.noteAdd || (fix && !L.length);
+  return `<section class="card${fix ? ' flat' : ''}" id="card-notes"><div class="chead"><h3>${fix ? fix + ' reminders' : 'Reminders'}</h3>${fix && !L.length ? '' : `<button class="link small" data-act="noteAddT">${open ? 'Close' : '+ Reminder'}</button>`}</div>
+    ${fix ? '' : `<div class="chip-row">${['', 'S1', 'S2', 'S3'].map(k => `<button class="fchip ${sec === k ? 'on' : ''}" data-act="noteSec" data-s="${k}">${k || 'All'}${k ? `<span class="n">${S.core.notes.filter(n => n.sec === k).length || ''}</span>` : ''}</button>`).join('')}</div>`}
+    ${open ? `<div class="field" style="gap:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><select class="in" id="nt-s" style="width:auto" ${fix ? 'hidden' : ''}>${['S1', 'S2', 'S3'].map(k => `<option ${(sec || UI.noteLast || 'S1') === k ? 'selected' : ''}>${k}</option>`).join('')}</select><textarea class="in" id="nt-t" rows="2" data-auto placeholder="e.g. P6S1: robustly weigh up both sides" style="flex:1"></textarea></div><div class="row" style="justify-content:flex-end"><button class="btn sm pri" data-act="noteSave">Add</button></div></div>` : ''}
+    ${L.length ? `<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px" class="small">${L.map(n => noteLi(n, 0, fix)).join('')}</ul>` : `<p class="small muted" style="margin:0">${fix ? 'Patterns from your errors to keep in mind, e.g. “' + ({ S1: 'P6S1: robustly weigh up both sides', S2: 'Do the road test', S3: 'Write units at every step' })[fix] + '”.' : S.core.notes.length ? 'None for ' + sec + ' yet.' : 'Notes to self from your errors, e.g. “S2: do the road test”. They also show while you\'re doing a task in that section.'}</p>`}</section>`;
 }
 function noteSheet(id) { const n = S.core.notes.find(x => x.id === id); if (!n) return;
   openSheet(sheetHead('Reminder') + `<div class="field"><span class="lab">Section</span><select class="in" id="ne-s">${['S1', 'S2', 'S3'].map(k => `<option ${n.sec === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
@@ -3327,7 +3331,7 @@ async function drillLoad(sec, force) {
   } catch (e) { DL.st[sec] = 'err'; DL.err[sec] = notionErr(e); }
   drillSheetRe();
 }
-const drillSheetRe = () => { if ($('#dl-sheet')) drillSheet(); };
+const drillSheetRe = () => { if ($('#dl-sheet')) drillSheet(); else if (/^sec[123]$/.test(UI.view)) { const L = $('#sd-list'); if (L) L.innerHTML = secDrillList('S' + UI.view.slice(-1)); render(); } };
 /* a drill's instructions, read live from its Notion page when you open it (kept in this browser only, never in the page itself) */
 const LSDI = 'bloom-drilltxt1';
 let DI = {}; try { DI = JSON.parse(localStorage.getItem(LSDI) || '{}') || {}; } catch (e) {}
@@ -3365,6 +3369,7 @@ function drillSheet(sec) {
   const row = r => { const sd = sdLive(r.url), nx = sd && sdNext(sd);
     return `<li class="task"><div class="tmain"><span class="ttitle">${esc(r.n)}</span>${r.c && r.c !== 'No' ? `<span class="tmeta"><span>Done in Notion: ${esc(r.c)}</span></span>` : ''}</div><button class="link small" data-act="drillInfo" data-url="${esc(r.url)}" data-n="${esc(r.n)}" data-back="1">Instructions</button>${sd ? `<span class="small muted" style="white-space:nowrap">Added · session ${nx.i + 1} of 4</span>` : `<button class="btn sm" data-act="drillAdd" data-sec="${sec}" data-url="${esc(r.url)}">+ Add</button>`}</li>`; };
   const st = DL.st[sec];
+  if (UI.view === 'sec' + sec[1] && !$('#dl-sheet') && arguments[1] === 'page') { if (!st || (st === 'ok' && DL.at[sec] !== today())) setTimeout(() => drillLoad(sec), 0); return { rows, hit, groups, row, st }; }
   openSheet(`<div id="dl-sheet"></div>` + sheetHead('Add a drill') + `
     <div class="chip-row">${['S1', 'S2', 'S3'].map(k => `<button class="fchip ${k === sec ? 'on' : ''}" data-act="drillSec" data-s="${k}">${k}</button>`).join('')}<span style="flex:1"></span><button class="link small" data-act="drillRefresh">${st === 'loading' ? 'Loading…' : 'Refresh from Notion'}</button></div>
     <input class="in" id="dl-q" placeholder="Search drills" value="${esc(DL.q)}" data-inp="drillQ" autocomplete="off">
@@ -3946,6 +3951,41 @@ function vRoutine() {
     `<div class="routine"><span class="lab">Every day, in order</span>${ROUTINE.filter(r => r[3] === 'day').map(card).join('')}<span class="lab" style="margin-top:10px">Only sometimes</span>${ROUTINE.filter(r => r[3] === 'some').map(card).join('')}</div>`;
 }
 
+/* ============================== section pages (S1 / S2 / S3): everything for one section except tasks ============================== */
+function vSection(sec) {
+  const T = today(), ws = weekStartOf(T), wk = mondayOf(T), m = focusIn(ws, T, f => f.sec === sec), sg = +secGoalsFor(wk)[sec] || 0;
+  const mix = mixFor(wk), TL = mix ? mixTally(wk, mix) : null;
+  const typeRows = TL ? [...TL.out].filter(([r]) => r.sec === sec && (r.min || TL.out.get(r).done)).map(([r, o]) => `<div class="row small" style="justify-content:space-between;flex-wrap:nowrap"><span>${esc(r.name)}</span><span class="muted" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtMin(o.done)}${r.min ? ' / ' + fmtMin(r.min) : ''}</span></div>`).join('') : '';
+  const hours = longSessBanner(sec) + `<section class="card flat"><div class="chead"><h3>Hours this week</h3><span class="lab">${fmtMin(m)}${sg ? ' / ' + fmtMin(Math.round(sg * 60)) + ' goal' : ''}</span></div>
+    <div class="bar"><i style="width:${sg ? Math.min(100, m / (sg * 60) * 100) : 0}%;background:var(--${sec.toLowerCase()})"></i></div>${typeRows ? `<div class="field" style="gap:4px"><span class="lab">By type</span>${typeRows}</div>` : ''}
+    <div class="row" style="gap:14px"><button class="link small" data-act="logStudy">+ Log time studied</button><button class="link small" data-act="sessions">See logged sessions</button></div></section>`;
+  const due = errDue(addDays(T, 7)).filter(it => (it.x.sec || '') === sec), now = due.filter(x => x.due <= T), soon = due.filter(x => x.due > T);
+  const live = S.core.sdrills.filter(sd => sd.sec === sec && sdNext(sd)).length, doneN = S.core.sdrills.filter(sd => sd.sec === sec && !sdNext(sd)).length;
+  const drills = `<section class="card flat"><div class="chead"><h3>Retries &amp; drills</h3><span class="lab">${live} on the go${doneN ? ` · ${doneN} finished` : ''}</span></div>
+    ${now.length ? `<span class="lab">Due now</span><ul class="tasks">${now.map(errItem).join('')}</ul>` : '<p class="small muted" style="margin:0">Nothing due today.</p>'}
+    ${soon.length ? `<span class="lab">Next 7 days</span><ul class="tasks">${soon.map(errItem).join('')}</ul>` : ''}</section>`;
+  const how = { S2: ROUTINE.find(r => r[0] === 's2') }[sec];
+  const howCard = how ? `<details class="card flat rt" style="--rc:var(--s2)" ${UI.secHow ? 'open' : ''} id="sec-how"><summary><span class="rt-t"><b>How to: ${how[1]}</b><span class="rt-sub">${how[2]}</span></span><span class="rt-c" aria-hidden="true">▾</span></summary>
+      <ol class="rt-steps">${how[4].map(([txt, lbl, act, v], si) => `<li><span>${txt}</span>${lbl && act !== 'go' && act !== 'goTab' ? `<button class="rt-go" data-act="${act}" data-v="${v}">${lbl} →</button>` : ''}</li>`).join('')}</ol></details>`
+    : `<details class="card flat rt" style="--rc:var(--${sec.toLowerCase()})" ${UI.secHow ? 'open' : ''} id="sec-how"><summary><span class="rt-t"><b>How to: ${sec} drills &amp; reminders</b><span class="rt-sub">after analysing your errors in Notion</span></span><span class="rt-c" aria-hidden="true">▾</span></summary>
+      <ol class="rt-steps"><li><span><b>Notion:</b> analyse each wrong answer in your ${sec} Analysis database as usual.</span></li><li><span>Spot a weakness that keeps coming up? Find a drill for it in <b>Drill table</b> below. Tap <b>Instructions</b> to check it fits, then <b>+ Add</b>. Its 4 spaced sessions show in <b>Retries &amp; drills</b> here and on Daily view.</span></li><li><span>Not in your table? Use <b>+ Your own drill</b> under the table.</span></li><li><span>Add the lesson to <b>${sec} reminders</b> in a few words, so it's in front of you next time (they also show under “Doing now” while you work on an ${sec} task).</span></li><li><span><b>Once a month:</b> check the Error Analysis dashboard in Notion, pick your top 1–2 error types and add a drill for each.</span></li></ol></details>`;
+  /* drill table from Notion, inline */
+  const D = drillSheet(sec, 'page') || {}, rows = D.rows || [], st = D.st;
+  const tbl = `<section class="card flat" style="grid-column:1/-1" id="sec-drills"><div class="chead"><h3>Drill table</h3><span class="row" style="gap:10px"><span class="lab">${rows.length ? rows.length + ' from Notion' : ''}</span><button class="link small" data-act="drillRefresh">${st === 'loading' ? 'Loading…' : 'Refresh'}</button></span></div>
+    <input class="in" id="sd-q" placeholder="Search ${sec} drills" value="${esc(DL.q)}" data-inp="secDrillQ" autocomplete="off">
+    <div id="sd-list" style="display:flex;flex-direction:column;gap:inherit">${secDrillList(sec)}</div>
+    <details class="field"><summary class="small"><b>+ Your own drill</b> (not in your Notion table)</summary>
+      <input class="in" id="dl-on" placeholder="Drill name" style="margin-top:6px"><div class="addrow"><input class="in" id="dl-oa" placeholder="How to do it (optional)" data-enter="drillOwn"><button class="btn sm" data-act="drillOwn">Add</button></div></details></section>`;
+  const s2 = sec === 'S2' ? `<section class="card flat"><div class="chead"><h3>Feedback</h3></div><p class="small muted" style="margin:0">Paste a plan or essay, or add photos of your handwriting. You get feedback laid out like your Notion analysis tables.</p><button class="btn soft" data-act="fbOpen">Get feedback on a plan / essay</button></section>
+    <section class="card flat">${s2rHtml()}</section>` : '';
+  return header(SECS[sec], sec + ' page') +
+    `<div class="sec-grid"><div class="gcol">${hours}${notesCard(sec)}${drills}</div><div class="gcol">${s2}${sec === 'S2' ? ideasCard() : ''}${howCard}</div>${tbl}</div>`;
+}
+function secDrillList(sec) { const D = drillSheet(sec, 'page') || {}, rows = D.rows || [], st = D.st;
+  return `${st === 'err' ? `<p class="small over">${esc(DL.err[sec])}</p>` : ''}${!rows.length ? `<p class="small muted">${st === 'loading' || !st ? 'Getting your ' + sec + ' drills from Notion…' : 'No drills found in your ' + sec + ' drills table.'}</p>` : !D.hit.length ? '<p class="small muted">No drill matches that.</p>'
+      : Object.keys(D.groups).sort().map(k => `<div class="field" style="gap:2px"><span class="lab">${esc(k)}</span><ul class="tasks">${D.groups[k].map(D.row).join('')}</ul></div>`).join('')}`; }
+document.addEventListener('toggle', e => { if (e.target && e.target.id === 'sec-how') UI.secHow = e.target.open; }, true);
+
 /* ============================== weekly Game Plan import ============================== */
 const GD = 'Google Drive';
 const goalFor = ws => { const g = S.core.settings.gamsat; const ss = secGoalSum(ws); if (ss > 0) return ss; return g.weekGoals && g.weekGoals[ws] != null ? g.weekGoals[ws] : g.weekTarget; };
@@ -4277,7 +4317,7 @@ function impCreate() {
   toast(`Added ${nT} tasks and ${nB} time blocks for the week of ${fmtShort(ws)}`);
 }
 
-const VIEWS = { gcontent: vGamsat, gpractice: vGamsat, routine: vRoutine, med: vMed, today: vToday, tasks: vTasks, plan: vPlan, projects: vProjects, gamsat: vGamsat, habits: vHabits, reflect: vReflect, wellness: vWellness, settings: vSettings };
+const VIEWS = { sec1: () => vSection('S1'), sec2: () => vSection('S2'), sec3: () => vSection('S3'), gcontent: vGamsat, gpractice: vGamsat, routine: vRoutine, med: vMed, today: vToday, tasks: vTasks, plan: vPlan, projects: vProjects, gamsat: vGamsat, habits: vHabits, reflect: vReflect, wellness: vWellness, settings: vSettings };
 
 /* ============================== sheets ============================== */
 let sheetClose = null;
@@ -4439,7 +4479,7 @@ function sessionsSheet() {
 }
 function sessFind(d, id) { const fs = day(d).focus || []; return fs.find(f => f.id === id); }
 function moreSheet() {
-  openSheet(sheetHead('More') + `<p class="small muted" style="margin:0">Your data: <b>${esc(syncLabel())}</b></p><div class="navg">${[['routine', 'My routine'], ['plan', 'Month & week planning'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
+  openSheet(sheetHead('More') + `<p class="small muted" style="margin:0">Your data: <b>${esc(syncLabel())}</b></p><div class="navg">${[['routine', 'My routine'], ['sec1', 'S1 page'], ['sec2', 'S2 page'], ['sec3', 'S3 page'], ['plan', 'Month & week planning'], ['gpractice', 'Results tracker'], ['gcontent', 'Content tracker'], ['med', 'Med school'], ['habits', 'Habits'], ['reflect', 'Reflect'], ['wellness', 'Wellness'], ['settings', 'Customise']].map(([v, l]) => `<button class="nav ${UI.view === v ? 'on' : ''}" data-act="go" data-v="${v}">${ICON[v]}${l}</button>`).join('')}<button class="nav" data-act="focus">${ICON.timer}Focus timer</button></div><div class="sync ${syncState}"><i></i><span>${syncLabel()}</span></div>`);
 }
 
 /* ---- quick add + search ---- */
@@ -4595,7 +4635,7 @@ function doLongSheet(finish, quiet, m) {
 }
 /* sessions over 12 hours are almost always a stopwatch left running: offer to fix them (the task's time too) */
 function longSess() { const out = []; for (const [mk, mo] of Object.entries(S.months || {})) for (const [d, x] of Object.entries((mo && mo.days) || {})) for (const f of (x.focus || [])) if ((+f.min || 0) > 720 && !f.okLong) out.push({ d, f }); return out.sort((a, b) => a.d < b.d ? 1 : -1); }
-function longSessBanner() { const L = longSess(); if (!L.length) return ''; const { d, f } = L[0];
+function longSessBanner(sec) { const L = longSess().filter(x => !sec || x.f.sec === sec); if (!L.length) return ''; const { d, f } = L[0];
   return `<div class="card flat" style="border:1.5px solid var(--bad);padding:10px 12px;display:flex;flex-direction:column;gap:6px"><span class="small"><b>${fmtShort(d)}: ${esc(f.label || f.sec || 'a session')} is logged as ${fmtMin(+f.min)}.</b> That's probably a stopwatch left running, and it's inflating your hours${f.tid ? ' and that task\'s time' : ''}.</span>
     <div class="row" style="flex-wrap:wrap;gap:8px"><input class="in" id="ls-fix" style="width:110px" placeholder="real time, e.g. 2h" data-enter="longFix"><button class="btn sm pri" data-act="longFix" data-d="${d}" data-id="${f.id}">Fix</button><button class="link small" data-act="longOk" data-d="${d}" data-id="${f.id}">It's right</button>${L.length > 1 ? `<span class="small muted">${L.length - 1} more after this</span>` : ''}</div></div>`; }
 function longFixApply(d, id, nm) { const f = sessFind(d, id); if (!f) return; const old = +f.min || 0, diff = old - nm; f.min = nm; touch(dayKey(d));
@@ -4644,7 +4684,7 @@ function addTaskFrom(inputId, base, extra = {}) {
   const again = document.getElementById(inputId); if (again) again.focus();
 }
 const ACT = {
-  go: el => { UI.view = el.dataset.v; UI.fromScaf = false; if (UI.view === 'gamsat') UI.gTab = 'week'; if (UI.view !== 'projects') UI.project = null; if (UI.view === 'today' || UI.view === 'reflect') { /* keep date */ } saveUI(); if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
+  go: el => { UI.view = el.dataset.v; if (/^sec[123]$/.test(UI.view)) DL.q = ''; UI.fromScaf = false; if (UI.view === 'gamsat') UI.gTab = 'week'; if (UI.view !== 'projects') UI.project = null; if (UI.view === 'today' || UI.view === 'reflect') { /* keep date */ } saveUI(); if ($('#sheet').innerHTML) closeSheet(); else render(); window.scrollTo(0, 0); },
   more: () => moreSheet(),
   quick: () => quickSheet(),
   qaType: el => { QA.type = el.dataset.t; const v = val('qa'); quickSheet(); $('#qa').value = v; qaPreview(); },
@@ -5004,9 +5044,9 @@ const ACT = {
   drillInfo: el => drillInfoSheet(el.dataset.url, el.dataset.n, el.dataset.back === '1'),
   drillPick2: () => drillSheet(),
   drillOwn: () => { const n = val('dl-on').trim(), a = val('dl-oa').trim(); if (!n) { toast('Give the drill a name'); const el = $('#dl-on'); if (el) el.focus(); return; }
-    S.core.sdrills.push({ id: uid(), sec: DL.sec, skill: n, act: a, start: today(), sess: [null, null, null, null] }); DL.own = false; commit('core'); drillSheet(); toast(`Added: ${n}. Session 1 is in Retries & drills on Daily view`); },
+    S.core.sdrills.push({ id: uid(), sec: DL.sec, skill: n, act: a, start: today(), sess: [null, null, null, null] }); DL.own = false; commit('core'); if ($('#dl-sheet') || !/^sec[123]$/.test(UI.view)) drillSheet(); toast(`Added: ${n}. Session 1 is in Retries & drills on Daily view`); },
   drillTxtRefresh: el => drillTxtLoad(el.dataset.url, true),
-  drillAdd: el => { const r = (DL.rows[el.dataset.sec] || []).find(x => x.url === el.dataset.url); if (!r || sdLive(r.url)) return; S.core.sdrills.push({ id: uid(), sec: el.dataset.sec, skill: r.n, act: '', start: today(), sess: [null, null, null, null], nurl: r.url }); commit('core'); drillSheet(); toast(`Added: ${r.n}. Session 1 is in Retries & drills on Daily view`); },
+  drillAdd: el => { const r = (DL.rows[el.dataset.sec] || []).find(x => x.url === el.dataset.url); if (!r || sdLive(r.url)) return; S.core.sdrills.push({ id: uid(), sec: el.dataset.sec, skill: r.n, act: '', start: today(), sess: [null, null, null, null], nurl: r.url }); commit('core'); if ($('#dl-sheet')) drillSheet(); toast(`Added: ${r.n}. Session 1 is in Retries & drills on Daily view`); },
   sdSave: el => { const skill = val('sd-k').trim(); if (!skill) { $('#sd-k').focus(); return; }
     const sess = [0, 1, 2, 3].map(i => val('sd-' + i) || null); for (let i = 1; i < 4; i++) if (sess[i] && !sess[i - 1]) { toast(`Fill in session ${i} before session ${i + 1}`); return; }
     const d = { skill, act: val('sd-a').trim(), sec: val('sd-s'), start: val('sd-st') || today(), sess }; const id = el.dataset.id;
@@ -5205,6 +5245,7 @@ const INP = {
   projNotes: el => { const p = S.core.projects.find(x => x.id === el.dataset.id); if (p) { p.notes = el.value; touch('core'); } },
   mixPrev: el => { const r = parseMix(el.value); const m = $('#mix-msg'); if (!m) return; m.className = 'small';
     m.innerHTML = el.value.trim() ? (r.rows.length ? `<b>It found:</b><ul style="margin:4px 0;padding-left:18px">${r.rows.map(x => `<li>${x.sec} ${esc(x.name)} · ${fmtMin(x.min)}</li>`).join('')}</ul>${Object.keys(r.days).length ? `<span class="muted">Days: ${Object.keys(r.days).join(', ')}</span>` : ''}<p class="muted">Anything missing or wrong? Save it anyway and tell Claude; it keeps a copy of what you pasted to fix the reader.</p>` : '<span class="over">Nothing found yet.</span>') : ''; },
+  secDrillQ: el => { DL.q = el.value; clearTimeout(INP._dq); INP._dq = setTimeout(() => { const L = $('#sd-list'), sec = 'S' + String(UI.view).slice(-1); if (L) L.innerHTML = secDrillList(sec); }, 200); },
   drillQ: el => { DL.q = el.value; clearTimeout(INP._dq); INP._dq = setTimeout(() => { const pos = el.selectionStart; drillSheet(); const n = $('#dl-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
   taskQ: el => { UI.taskQ = el.value; clearTimeout(INP._q); INP._q = setTimeout(() => { const pos = el.selectionStart; render(); const n = $('#task-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
 };
