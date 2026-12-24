@@ -418,6 +418,7 @@ button.tst{border:0;font-family:inherit;cursor:pointer}button.tst:hover,button.t
 .due-chip{font-family:var(--f-mono);font-size:11px;padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
 .due-chip.soon{background:var(--bad-soft);color:var(--bad)}
 .steps{display:flex;flex-direction:column;gap:6px}
+.fbf{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.fbn{white-space:pre-wrap;font-size:14px;line-height:1.5;background:color-mix(in oklch,var(--accent) 6%,transparent);border-radius:8px;padding:8px 10px;margin-top:4px}
 .step{display:grid;grid-template-columns:minmax(0,1fr) 82px 150px 30px;gap:6px;align-items:center}
 @media (max-width:560px){ .step{grid-template-columns:minmax(0,1fr) 76px;} .step .sd{grid-column:1/2} }
 
@@ -2687,12 +2688,80 @@ function mockCreate() {
   closeSheet(); UI.view = 'today'; UI.date = d; render(); toast('Mock day added');
 }
 /* ---- S2 ideas bank ---- */
+/* ---- S2 feedback: paste (or photograph) a plan or essay, get feedback laid out as your Notion analysis fields. Nothing is saved. ---- */
+const FB_PLAN = [
+  ['POV', 'What POV did you choose? Did you brainstorm any others?'],
+  ['Analyser', 'What analyser did you choose? Did you brainstorm any others?'],
+  ['How well did you generate a complex, clear, nuanced thesis?', 'What was your thesis? How effective was it at meeting the criteria established in the S2 Strategy Course? Is it original and generative? Does it offer a nuanced appreciation of the topic?'],
+  ['Purpose of essay', 'What was the purpose of your essay? How well did you execute this purpose in your writing?'],
+  ['Planned paragraph structure of essay', 'What format and structure did you plan and why? Was this effective when considering your purpose and your thesis?'],
+  ['Paragraph framework', 'What framework did you use to choose your paragraph topics? How well did this work for your thesis and essay?'],
+  ['Paragraph ideas', 'What paragraph ideas did you choose? Did you brainstorm any others?'],
+  ['Replan essay', 'Focusing on key areas for improvement'],
+];
+const FB_BP = 'Did this body paragraph examine HOW and WHY the paragraph idea is true, or did it mostly describe and state that it is true? Did you follow the structure and components from the course faithfully? Did you limit your examples/evidence appropriately? Were you clear, specific, and nuanced? Do you extend your ideas to their most fundamental level? Is your thesis the centrepoint of the paragraph?';
+const FB_ESSAY = [...FB_PLAN,
+  ['2 min audit review', 'How efficient was your 2-minute audit review at the end of your essay? Were you able to rapidly ID any weak areas and make the smallest viable change to improve them? Did you avoid getting caught up in re-iterating specific details?'],
+  ['How was your introduction', 'Does your opening sentence jolt the reader into attention? Is your thesis crystal clear and signposted? Would a marker scanning my intro know exactly what the essay will argue? Are your paragraph ideas explicitly introduced as separate, distinct ideas?'],
+  ['How was your BP1', FB_BP], ['How was your BP2', FB_BP], ['How was your BP3', FB_BP],
+  ['How was your conclusion', 'Did you restate the full thesis- both POV and analyser- in your conclusion? Did your final sentence land with impact? Did you introduce any new ideas?'],
+  ['How effective was your writing style', 'Is your expression fluid and fluent? Do you use complex vocab appropriately? Does the tone/voice of the piece support the perspective you’re presenting? Have you engaged the reader? Is your spelling and grammar accurate?'],
+  ['Action plan/drills', 'Be specific.'],
+];
+let FB = { kind: 'essay', task: '', prompt: '', text: '', files: [], st: '', out: null, err: '', raw: '', ctl: null, imgOk: null, sofar: 0 };
+async function fbImgCheck() { if (FB.imgOk !== null) return; try { const sm = window.claude && window.claude.use ? await window.claude.use('sample') : null; const L = sm && sm.limits ? await sm.limits().catch(() => null) : null; FB.imgOk = L && L.images ? L.images : false; } catch (e) { FB.imgOk = false; } if ($('#fb-sheet')) fbSheet(); }
+function fbErr(e) { const c = e && e.code;
+  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) return 'Feedback needs Claude, and this page isn\'t allowed to use it here. Open the planner on claude.ai and choose Allow when it asks.';
+  return { rate_limited: 'You\'ve hit your Claude usage limit for now. Try again later.', session_expired: 'Sign in to claude.ai again, then try again.', refused: 'Claude wouldn\'t give feedback on this one. Try again or paste less.', invalid_json: 'Claude\'s reply came back garbled. Tap Get feedback again.', empty_completion: 'Claude didn\'t write anything. Try again.', images_unavailable: 'Photos can\'t be sent from this view. Paste the text instead.', image_rejected: 'That photo couldn\'t be read (wrong type or too big). Try a JPG or PNG.', prompt_too_large: 'That\'s too long to send at once. Paste one essay at a time.' }[c] || 'Something went wrong reaching Claude. Try again.'; }
+function fbSheet() {
+  const F = FB.kind === 'plan' ? FB_PLAN : FB_ESSAY, busy = FB.st === 'busy', o = FB.out;
+  const fld = (x, i) => `<div class="fbf"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(x.field)}</b><button class="link small" data-act="fbCopy" data-i="${i}">Copy</button></div>
+    <div class="fbn" id="fb-n${i}">${esc(x.notion || '')}</div>${x.feedback ? `<p class="small" style="margin:6px 0 0"><span class="lab">Feedback</span><br>${esc(x.feedback)}</p>` : ''}</div>`;
+  openSheet(`<div id="fb-sheet"></div>` + sheetHead('S2 feedback') + `
+    <p class="small muted" style="margin:0">Paste a plan or essay (or add photos of handwriting). You get honest feedback and what to write in each field of your Notion analysis. Nothing is saved: it clears when you close this or start a new one.</p>
+    <div class="chip-row">${[['essay', 'Essay'], ['plan', 'Plan']].map(([k, l]) => `<button class="fchip ${FB.kind === k ? 'on' : ''}" data-act="fbKind" data-k="${k}" ${busy ? 'disabled' : ''}>${l}</button>`).join('')}<span style="flex:1"></span>${['A', 'B'].map(k => `<button class="fchip ${FB.task === k ? 'on' : ''}" data-act="fbTask" data-k="${k}" ${busy ? 'disabled' : ''}>Task ${k}</button>`).join('')}</div>
+    <div class="field"><span class="lab">The quotes / prompt (optional, helps a lot)</span><textarea class="in" id="fb-p" rows="2" placeholder="Paste the quotes you wrote on" ${busy ? 'disabled' : ''}>${esc(FB.prompt)}</textarea></div>
+    <div class="field"><span class="lab">Your ${FB.kind}</span><textarea class="in" id="fb-t" rows="8" placeholder="Paste it here" ${busy ? 'disabled' : ''}>${esc(FB.text)}</textarea></div>
+    ${FB.imgOk ? `<div class="field"><span class="lab">Or photos of handwriting (up to ${FB.imgOk.maxCount})</span><input type="file" class="in" id="fb-img" multiple accept="${esc((FB.imgOk.mediaTypes || []).join(','))}" data-ch="fbImg" ${busy ? 'disabled' : ''}>${FB.files.length ? `<span class="small muted">${FB.files.length} photo${FB.files.length > 1 ? 's' : ''} added · <button class="link" data-act="fbImgClear">remove</button></span>` : ''}</div>` : FB.imgOk === false ? '<p class="small muted" style="margin:0">Photos can\'t be sent from this view, so paste the text.</p>' : ''}
+    <div class="row" style="justify-content:flex-end;gap:8px">${o || FB.text || FB.files.length ? `<button class="btn" data-act="fbNew" ${busy ? 'disabled' : ''}>Start again</button>` : ''}${busy ? '<button class="btn" data-act="fbStop">Stop</button>' : ''}<button class="btn pri" data-act="fbGo" ${busy ? 'disabled' : ''}>${busy ? (FB.sofar ? 'Writing…' : 'Thinking…') : 'Get feedback'}</button></div>
+    ${busy ? `<p class="small muted">${FB.sofar ? 'Writing the feedback…' : 'Reading it carefully. This can take a minute or two.'}</p>` : ''}
+    ${FB.err ? `<p class="small over">${esc(FB.err)}</p>` : ''}
+    ${o ? `${o.transcript ? `<details class="small"><summary>What it read from your photos (check it)</summary><div style="white-space:pre-wrap">${esc(o.transcript)}</div></details>` : ''}
+      ${o.overall ? `<div class="fbf"><b>Overall</b><p class="small" style="margin:4px 0 0">${esc(o.overall)}</p></div>` : ''}
+      ${(o.fields || []).map(fld).join('')}
+      <div class="row" style="justify-content:flex-end"><button class="link small" data-act="fbCopyAll">Copy all for Notion</button></div>` : ''}`, { onClose: () => { if (FB.ctl) FB.ctl.abort(); Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); } });
+  fbImgCheck();
+}
+async function fbGo() {
+  FB.prompt = (($('#fb-p') || {}).value || '').trim(); FB.text = (($('#fb-t') || {}).value || '').trim();
+  if (!FB.text && !FB.files.length) { toast(`Paste your ${FB.kind} first${FB.imgOk ? ' or add a photo' : ''}`); return; }
+  const sm = window.claude && window.claude.use ? await window.claude.use('sample') : null;
+  if (!sm) { FB.err = fbErr({ code: 'not_granted' }); fbSheet(); return; }
+  const F = FB.kind === 'plan' ? FB_PLAN : FB_ESSAY, drills = (DL.rows.S2 || []).map(r => r.n).slice(0, 120);
+  const prompt = `You are a tough, expert GAMSAT Section 2 (Written Communication) marker and coach. A student wants honest, specific, unsoftened feedback on their ${FB.kind === 'plan' ? 'essay PLAN' : 'ESSAY'}${FB.task ? ' for Task ' + FB.task + (FB.task === 'A' ? ' (argumentative, socio-cultural)' : ' (personal, reflective)') : ''}, so they can fill in their Notion analysis.
+${FB.prompt ? `The quotes/prompt they responded to:\n<quotes>\n${FB.prompt.slice(0, 4000)}\n</quotes>\n` : 'They did not give the quotes/prompt; infer the theme from the writing and say so where it matters.\n'}
+${FB.files.length ? `The attached image(s) are photos of their handwritten ${FB.kind}. First transcribe them faithfully (mark unreadable words as [?]), then analyse the transcription.${FB.text ? ' They also pasted text, which comes first:' : ''}\n` : ''}${FB.text ? `Their ${FB.kind}:\n<writing>\n${FB.text.slice(0, 60000)}\n</writing>\n` : ''}
+Fill in each of these Notion fields. For each, "notion" is what they should write in that field, written in first person as the student ("I chose…", "My thesis was…"), concise (1-5 sentences), answering the field's questions directly and honestly from the evidence in the writing. "feedback" is your blunt coaching on that field: what's weak, why it costs marks, and exactly how to fix it, quoting their words where useful. Where a question can only be answered by the student (e.g. what else they brainstormed, or how their 2-minute audit went), write what the text suggests and then "(Fill in: …)" telling them what to add. Don't invent things that aren't in the writing. If something is missing (e.g. no conclusion, only two body paragraphs), say so plainly.${FB.kind === 'essay' ? ' For "Action plan/drills", give 2-4 specific drills tied to the weaknesses you found' + (drills.length ? ', choosing from their drill list by exact name where one fits: ' + drills.join('; ') : '') + '.' : ''}
+Fields (name: the questions it answers):
+${F.map(([n, q]) => `- ${n}: ${q}`).join('\n')}
+Reply with JSON only: {${FB.files.length ? '"transcript":"the full transcription",' : ''}"overall":"2-3 blunt sentences: the biggest strength, the biggest weakness, and the one fix that would lift the score most","fields":[{"field":"exact field name from the list","notion":"...","feedback":"..."}]} with one entry per field, in the order listed. Plain text inside the strings (no markdown).`;
+  FB.ctl = new AbortController(); Object.assign(FB, { st: 'busy', err: '', out: null, sofar: 0 }); fbSheet();
+  try {
+    const j = await sm.json(prompt, Object.assign({ signal: FB.ctl.signal, modelTier: 'complex', cache: false, onText: ({ text }) => { const was = FB.sofar; FB.sofar = text.length; if (!was && $('#fb-sheet')) fbSheet(); } }, FB.files.length ? { images: FB.files } : {}));
+    const fields = (j && Array.isArray(j.fields) ? j.fields : []).filter(x => x && x.field).map(x => ({ field: String(x.field), notion: String(x.notion || ''), feedback: String(x.feedback || '') }));
+    if (!fields.length) throw { code: 'invalid_json' };
+    FB.out = { overall: String((j && j.overall) || ''), transcript: String((j && j.transcript) || ''), fields }; FB.st = 'done';
+  } catch (e) { FB.st = ''; if (e && e.code !== 'cancelled') FB.err = fbErr(e); }
+  FB.ctl = null; if ($('#fb-sheet')) fbSheet();
+}
+const fbCopyText = (t, el) => { const sel = () => { if (!el) return; const r = document.createRange(); r.selectNodeContents(el); const s_ = getSelection(); s_.removeAllRanges(); s_.addRange(r); toast('Selected. Press Ctrl/⌘ C to copy.'); };
+  try { navigator.clipboard.writeText(t).then(() => toast('Copied'), sel); } catch (e) { sel(); } };
 function ideasCard() {
   const f = UI.ideaTheme || ''; const ideas = S.core.ideas;
   const themes = [...new Set([...ideas.map(i => i.theme), ...S.core.essays.map(e => e.theme).filter(Boolean)])].sort();
   const essaysOn = th => S.core.essays.filter(e => (e.theme || '').toLowerCase() === th.toLowerCase()).length;
   const shown = ideas.filter(i => !f || i.theme === f).sort((a, b) => a.theme < b.theme ? -1 : 1);
-  return `<section class="card flat"><div class="chead"><h3>S2 ideas bank</h3><span class="lab">${ideas.length} ideas</span></div>
+  return `<section class="card flat"><div class="chead"><h3>S2 ideas bank</h3><span class="row" style="gap:10px"><span class="lab">${ideas.length} ideas</span><button class="btn sm soft" data-act="fbOpen">Get feedback on a plan / essay</button></span></div>
     ${themes.length ? `<div class="chip-row"><button class="fchip ${!f ? 'on' : ''}" data-act="ideaF" data-v="">All</button>${themes.map(t => `<button class="fchip ${f === t ? 'on' : ''}" data-act="ideaF" data-v="${esc(t)}">${esc(t)}<span class="n">${ideas.filter(i => i.theme === t).length}·${essaysOn(t)}✎</span></button>`).join('')}</div>` : ''}
     <ul class="tasks">${shown.map(i => `<li class="task"><div class="tmain"><span class="ttitle"><b>${esc(i.theme)}</b> · ${esc(i.idea)}</span>${i.example ? `<span class="small muted">Paragraph ideas: ${esc(i.example)}</span>` : ''}</div><button class="star" data-act="ideaDel" data-id="${i.id}" aria-label="Delete">×</button></li>`).join('') || '<li class="empty">No ideas yet. Add one after each essay.</li>'}</ul>
     <div class="field" style="gap:6px"><div class="addrow"><input class="in" id="id-th" list="id-ths" placeholder="Theme (e.g. Justice)" style="flex:1" value="${esc(f)}"><datalist id="id-ths">${themes.map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
@@ -4794,6 +4863,15 @@ const ACT = {
   drillPick: () => { DL.q = ''; drillSheet(); },
   drillSec: el => { DL.q = ''; drillSheet(el.dataset.s); },
   drillRefresh: () => drillLoad(DL.sec, true),
+  fbOpen: () => { Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); fbSheet(); },
+  fbKind: el => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.kind = el.dataset.k; FB.out = null; fbSheet(); },
+  fbTask: el => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.task = FB.task === el.dataset.k ? '' : el.dataset.k; fbSheet(); },
+  fbGo: () => fbGo(),
+  fbStop: () => { if (FB.ctl) FB.ctl.abort(); },
+  fbNew: () => { Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); fbSheet(); },
+  fbImgClear: () => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.files = []; fbSheet(); },
+  fbCopy: el => { const x = FB.out && FB.out.fields[+el.dataset.i]; if (x) fbCopyText(x.notion, $('#fb-n' + el.dataset.i)); },
+  fbCopyAll: () => { if (FB.out) fbCopyText(FB.out.fields.map(x => x.field + '\n' + x.notion).join('\n\n'), null); },
   drillInfo: el => drillInfoSheet(el.dataset.url, el.dataset.n, el.dataset.back === '1'),
   drillPick2: () => drillSheet(),
   drillTxtRefresh: el => drillTxtLoad(el.dataset.url, true),
@@ -4974,6 +5052,7 @@ const CH = {
   bdStep: el => { const s = BD.steps[+el.dataset.i]; if (el.dataset.f === 'est') { s.est = parseDur(el.value) || 30; breakdownSheet(BD.pid); } else s.t = el.value; },
   fSec: el => { F.sec = el.value; if (!(WTYPES[F.sec] || []).includes(F.ty)) F.ty = ''; fSave(); renderPill(); focusSheet(); },
   fTy: el => { F.ty = el.value; fSave(); },
+  fbImg: el => { const max = (FB.imgOk && FB.imgOk.maxCount) || 5; FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.files = [...FB.files, ...el.files].slice(0, max); FB.out = null; fbSheet(); },
   lsSec: el => { const w = $('#ls-tyw'); if (w) w.innerHTML = `<span class="lab">Task type</span>${tySel(el.value, '', 'id="ls-ty"')}`; },
   sessTy: el => { const f = sessFind(el.dataset.d, el.dataset.id); if (!f) return; if (el.value) f.ty = el.value; else delete f.ty; commit(dayKey(el.dataset.d)); toast(el.value ? `Counts as ${el.value}` : 'No type'); },
   fLabel: el => { F.label = el.value; fSave(); },
