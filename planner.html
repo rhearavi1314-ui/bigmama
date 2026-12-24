@@ -1310,7 +1310,7 @@ const CARD = {
   /* Today, right column: only shows when retries or drills are due */
   retries(D) {
     const ed = D === today() ? errDue(D) : [];
-    return `<section class="card" id="card-retries"><div class="chead"><h3>Retries &amp; drills</h3><span class="lab">${ed.length} due</span></div>${ed.length ? `<ul class="tasks">${ed.map(errItem).join('')}</ul>` : `<p class="small muted" style="margin:0">${D === today() ? 'None due today.' : 'Shows the retries and drills due on the day itself.'}</p>`}</section>`;
+    return `<section class="card" id="card-retries"><div class="chead"><h3>Retries &amp; drills</h3><span class="row" style="gap:10px"><span class="lab">${ed.length} due</span><button class="link small" data-act="drillPick">+ Drill</button></span></div>${ed.length ? `<ul class="tasks">${ed.map(errItem).join('')}</ul>` : `<p class="small muted" style="margin:0">${D === today() ? 'None due today.' : 'Shows the retries and drills due on the day itself.'}</p>`}</section>`;
   },
   /* bottom of Today: what you've finished */
   done(D) {
@@ -1323,7 +1323,7 @@ const CARD = {
     const lo = D === addDays(T, 1) ? bySec(S.tasks.list.filter(t => !t.done && !t.skipped && t.date && t.date <= T)) : [];
     const list = bySec(tasksOn(D).filter(t => !t.top)); /* by section: S1, S2, S3, then the rest */
     return `<section class="card" id="card-todo"><div class="chead"><h3>To-do</h3><span class="lab">${tasksOn(D).filter(did).length}/${tasksOn(D).filter(t => !t.skipped).length} done</span></div>
-      ${(() => { const ed = isT ? errDue(T) : []; return ed.length ? `<div class="field" style="gap:2px"><span class="lab">Retries &amp; drills due · ${ed.length}</span><ul class="tasks">${ed.map(errItem).join('')}</ul></div>` : ''; })()}
+      ${(() => { const ed = isT ? errDue(T) : []; return ed.length ? `<div class="field" style="gap:2px"><span class="row" style="justify-content:space-between"><span class="lab">Retries &amp; drills due · ${ed.length}</span><button class="link small" data-act="drillPick">+ Drill</button></span><ul class="tasks">${ed.map(errItem).join('')}</ul></div>` : ''; })()}
       ${lo.length ? `<div class="carry"><div class="chead"><span class="over">${lo.length} left from today</span><button class="link" data-act="moveTmr">Move all to tomorrow</button></div><ul class="tasks">${lo.map(t => taskRow(t)).join('')}</ul><p class="small muted" style="margin:4px 0 0">Move them here, then drag what you'll do onto tomorrow's timeline. Anything you don't move shows up tomorrow as carried over.</p></div>` : ''}
       ${od.length ? `<div class="carry"><div class="chead"><span class="over">${od.length} carried over</span><span class="row" style="gap:12px"><button class="link" data-act="moveAll">Move all to today</button><button class="link" data-act="undateAll">Remove dates</button></span></div><ul class="tasks">${od.map(t => taskRow(t)).join('')}</ul></div>` : ''}
       ${(() => { if (!list.length) return `<ul class="tasks">${od.length || (isT && errDue(T).length) ? '' : '<li class="empty">Nothing here yet.</li>'}</ul>`;
@@ -2913,7 +2913,7 @@ function mNext(m) {
 }
 function errDue(until) {
   const out = [];
-  for (const sd of S.core.sdrills) { const n = sdNext(sd); if (n && n.due && n.due <= until) out.push({ t: 'sess', due: n.due, x: sd, i: n.i }); }
+  for (const sd of S.core.sdrills) { const n = sdNext(sd); if (n && n.due && (n.due <= until || (n.i === 0 && sd.start <= until))) out.push({ t: 'sess', due: n.due, x: sd, i: n.i }); } /* session 1 shows from the day you start it, due by its date */
   for (const m of S.core.mistakes) { if (m.ex) continue; const n = mNext(m); if ((n.kind === 'retry' || n.kind === 'extra') && n.due <= until) out.push({ t: n.kind, due: n.due, x: m, k: n.k }); }
   return out.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
 }
@@ -2925,7 +2925,7 @@ function errItem(it) {
   const dueChip = d => `<span class="due-chip ${d < T ? 'soon' : ''}">${d < T ? `${diffDays(d, T)}d late` : d === T ? 'due today' : `due ${fmtShort(d)}`}</span>`;
   return (it => {
     if (it.t === 'sess') { const sd = it.x, n = S.core.mistakes.filter(m => m.drillId === sd.id).length;
-      return `<li class="task"><button class="tmain" data-act="sdEdit" data-id="${sd.id}"><span class="ttitle">${secPill(sd.sec)} Drill: ${esc(sd.skill)}</span><span class="tmeta"><span>Session ${it.i + 1} of 4</span>${sd.act ? `<span>${esc(sd.act)}</span>` : ''}${n ? `<span>from ${n} Q${n > 1 ? 's' : ''}</span>` : ''}${dueChip(it.due)}</span></button><button class="btn sm" data-act="sdDone" data-id="${sd.id}" data-i="${it.i}">Done</button></li>`; }
+      return `<li class="task"><button class="tmain" data-act="sdEdit" data-id="${sd.id}"><span class="ttitle">${secPill(sd.sec)} Drill: ${esc(sd.skill)}</span><span class="tmeta"><span>Session ${it.i + 1} of 4</span>${sd.act ? `<span>${esc(sd.act)}</span>` : ''}${n ? `<span>from ${n} Q${n > 1 ? 's' : ''}</span>` : ''}${dueChip(it.due)}</span></button>${sd.nurl && /^https:\/\//.test(sd.nurl) ? `<a class="link small" href="${esc(sd.nurl)}" target="_blank" rel="noopener" title="Open the drill's instructions in Notion">Notion ↗</a>` : ''}<button class="btn sm" data-act="sdDone" data-id="${sd.id}" data-i="${it.i}">Done</button></li>`; }
     const m = it.x, sd = sdOf(m);
     if (it.t === 'extra') return `<li class="task"><button class="tmain" data-act="mistakeEdit" data-id="${m.id}"><span class="ttitle">${secPill(m.sec)} Extra drill: ${esc(sd ? sd.skill : '')}</span><span class="tmeta"><span>${qLabel(m)} was wrong on retry ${it.k}</span>${sd && sd.act ? `<span>${esc(sd.act)}</span>` : ''}${dueChip(it.due)}</span></button><button class="btn sm" data-act="errExtra" data-id="${m.id}">Done</button></li>`;
     return `<li class="task"><button class="tmain" data-act="mistakeEdit" data-id="${m.id}"><span class="ttitle">${secPill(m.sec)} Retry ${it.k + 1}: ${qLabel(m)}</span><span class="tmeta">${mSubject(m) ? `<span>${esc(mSubject(m))}</span>` : ''}<span>${esc(mWrong(m).slice(0, 70))}</span>${dueChip(it.due)}</span></button><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sm" data-act="errRetry" data-id="${m.id}" data-ok="1" title="Got it right">✓ Right</button><button class="btn sm" data-act="errRetry" data-id="${m.id}" data-ok="0" title="Got it wrong">✗ Wrong</button></span></li>`;
@@ -2952,8 +2952,8 @@ function errorCard() {
     body = `<div class="table-wrap"><table class="tbl"><thead><tr><th>Skill to drill</th><th>Drill activity</th><th>From Q(s)</th><th>Session 1</th><th>Session 2</th><th>Session 3</th><th>Session 4</th><th>Retries set</th></tr></thead><tbody>${sds.map(sd => { const qs = S.core.mistakes.filter(m => m.drillId === sd.id);
       return `<tr data-act="sdEdit" data-id="${sd.id}" style="cursor:pointer"><td>${sec ? '' : secPill(sd.sec) + ' '}${esc(sd.skill)}</td><td>${esc(sd.act || '')}</td><td>${qs.map(qLabel).join(', ')}</td>${[0, 1, 2, 3].map(i => `<td style="white-space:nowrap">${cell(sd, i)}</td>`).join('')}<td>${sd.sess[3] ? '✓' : ''}</td></tr>`; }).join('') || '<tr><td colspan="8" class="muted">No skill drills yet. Add one when you analyse a wrong answer.</td></tr>'}</tbody></table></div>`;
   }
-  return `<section class="card flat" id="errors" style="grid-column:1/-1"><div class="chead"><h3>Error tracker</h3><span class="row" style="gap:12px"><button class="link" data-act="sdNew">+ Skill drill</button><button class="link" data-act="mistakeNew">+ Wrong answer</button></span></div>
-    <div class="row" style="justify-content:space-between"><div class="chip-row">${['S3', 'S1', ''].map(s => `<button class="fchip ${sec === s ? 'on' : ''}" data-act="errSec" data-s="${s}">${s || 'All'}</button>`).join('')}</div>
+  return `<section class="card flat" id="errors" style="grid-column:1/-1"><div class="chead"><h3>Error tracker</h3><span class="row" style="gap:12px"><button class="link" data-act="drillPick">+ Drill from Notion</button><button class="link" data-act="sdNew">+ Skill drill</button><button class="link" data-act="mistakeNew">+ Wrong answer</button></span></div>
+    <div class="row" style="justify-content:space-between"><div class="chip-row">${['S3', 'S1', 'S2', ''].map(s => `<button class="fchip ${sec === s ? 'on' : ''}" data-act="errSec" data-s="${s}">${s || 'All'}</button>`).join('')}</div>
     <div class="chip-row">${[['due', 'Due'], ['qs', 'Questions'], ['drills', 'Drills']].map(([k, l]) => `<button class="fchip ${v === k ? 'on' : ''}" data-act="errView" data-v="${k}">${l}${k === 'due' && now.length ? `<span class="n">${now.length}</span>` : ''}</button>`).join('')}</div></div>
     ${body}
     <details class="small muted"><summary>Your rules</summary><p>Drill sessions: 1 within 2 days of analysis, 2 three days later, 3 a week later, 4 two weeks later. Retry 1 is a week after drill session 4. If you get it wrong, do an extra drill session now, then retry again a week after that. In the last 6 weeks before your exam${S.core.settings.gamsat.date ? ` (from ${fmtShort(addDays(S.core.settings.gamsat.date, -42))})` : ''}, drills are 1 / 2 / 4 / 7 days apart and retries 4 days after the last drill. Every date counts from the day you actually did the step before.</p></details></section>`;
@@ -2962,7 +2962,7 @@ function sdSheet(id, presetSec) {
   const sd = id ? S.core.sdrills.find(x => x.id === id) : { sec: presetSec || UI.errSec || 'S3', skill: '', act: '', start: today(), sess: [null, null, null, null] };
   const qs = id ? S.core.mistakes.filter(m => m.drillId === id) : [];
   openSheet(sheetHead(id ? 'Skill drill' : 'New skill drill') + `
-    <div class="grid2"><div class="field" style="grid-column:1/-1"><span class="lab">Skill to drill</span><input class="in" id="sd-k" value="${esc(sd.skill)}" placeholder="e.g. Rearranging log equations" autofocus></div>
+    <div class="grid2"><div class="field" style="grid-column:1/-1"><span class="lab">Skill to drill${sd.nurl && /^https:\/\//.test(sd.nurl) ? ` · <a class="link" href="${esc(sd.nurl)}" target="_blank" rel="noopener">instructions in Notion ↗</a>` : ''}</span><input class="in" id="sd-k" value="${esc(sd.skill)}" placeholder="e.g. Rearranging log equations" autofocus></div>
     <div class="field" style="grid-column:1/-1"><span class="lab">Drill activity</span><input class="in" id="sd-a" value="${esc(sd.act || '')}" placeholder="e.g. 10 Qs from Des chp 3, untimed"></div>
     <div class="field"><span class="lab">Section</span><select class="in" id="sd-s">${['S1', 'S3', 'S2'].map(s => `<option ${sd.sec === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <div class="field"><span class="lab">Analysed on</span><input type="date" class="in" id="sd-st" value="${sd.start}"></div>
@@ -3167,6 +3167,45 @@ function reviewCard() {
     <p class="small muted">${due.length > show.length ? `${due.length - show.length} more due · <button class="link" data-act="rvMore">show all</button> · ` : ''}Next check from your quiz score (or your rating, for S1/S2): under 40% or Nil in 1 day, under 70% or Sub in 4, under 90% or At rec in 14, otherwise 30.</p></section>`;
 }
 /* finds each S3 topic's Notion row by Topic # (once, then remembered). Ratings already in Notion are copied into topics not yet rated here. */
+/* ---- drills from your Notion drill tables: pick one and it becomes a spaced skill drill (4 sessions) in Retries & drills ---- */
+const DRILL_DS = { S1: 'collection://9b27f52c-c4ad-83e6-943a-076462542650', S2: 'collection://7a37f52c-c4ad-8259-a364-87dca496ed4b', S3: 'collection://9937f52c-c4ad-835f-b801-07ae5336f9a4' };
+const LSDL = 'bloom-drills1';
+let DL = { rows: {}, at: {}, st: {}, err: {}, sec: 'S2', q: '' };
+try { const j = JSON.parse(localStorage.getItem(LSDL) || 'null'); if (j && j.rows) Object.assign(DL, { rows: j.rows, at: j.at || {} }); } catch (e) {}
+const subList = v => { if (Array.isArray(v)) return v.map(x => plainTxt(x)).filter(Boolean); const t = plainTxt(v); if (!t) return []; try { const j = JSON.parse(t); if (Array.isArray(j)) return j.map(String).filter(Boolean); } catch (e) {} return [t]; };
+async function drillLoad(sec, force) {
+  if (DL.st[sec] === 'loading' || (!force && DL.rows[sec] && DL.at[sec] === today())) return;
+  DL.st[sec] = 'loading'; DL.err[sec] = ''; drillSheetRe();
+  try { const out = []; let cur;
+    for (let i = 0; i < 5; i++) {
+      const p = await notionCall('notion-query-data-sources', { data: Object.assign({ mode: 'rows', data_source_url: DRILL_DS[sec], filter_properties: ['Drill', 'Drill Type', 'Sub-Type', 'Completed?'], limit: 100 }, cur ? { start_cursor: cur } : {}) });
+      for (const r of (p && Array.isArray(p.results) ? p.results : [])) { const n = plainTxt(r.Drill); if (!n || typeof r.url !== 'string' || !r.url.startsWith('https://')) continue; out.push({ n, ty: plainTxt(r['Drill Type']) || 'Other', sub: subList(r['Sub-Type']), c: plainTxt(r['Completed?']), url: r.url }); }
+      if (!(p && p.has_more && p.next_cursor)) break; cur = p.next_cursor;
+    }
+    DL.rows[sec] = out; DL.at[sec] = today(); DL.st[sec] = 'ok';
+    try { localStorage.setItem(LSDL, JSON.stringify({ rows: DL.rows, at: DL.at })); } catch (e) {}
+  } catch (e) { DL.st[sec] = 'err'; DL.err[sec] = notionErr(e); }
+  drillSheetRe();
+}
+const drillSheetRe = () => { if ($('#dl-sheet')) drillSheet(); };
+const sdLive = url => S.core.sdrills.find(sd => sd.nurl === url && sdNext(sd));
+function drillSheet(sec) {
+  if (sec) DL.sec = sec; sec = DL.sec; const rows = DL.rows[sec] || [], q = DL.q.trim().toLowerCase();
+  const hit = rows.filter(r => !q || (r.n + ' ' + r.ty + ' ' + r.sub.join(' ')).toLowerCase().includes(q));
+  const groups = {}; for (const r of hit) { const k = r.ty + (r.sub.length ? ' · ' + r.sub.join(', ') : ''); (groups[k] = groups[k] || []).push(r); }
+  const row = r => { const sd = sdLive(r.url), nx = sd && sdNext(sd);
+    return `<li class="task"><div class="tmain"><span class="ttitle">${esc(r.n)}</span>${r.c && r.c !== 'No' ? `<span class="tmeta"><span>Done in Notion: ${esc(r.c)}</span></span>` : ''}</div><a class="link small" href="${esc(r.url)}" target="_blank" rel="noopener" title="Open the drill's instructions in Notion">Notion ↗</a>${sd ? `<span class="small muted" style="white-space:nowrap">Added · session ${nx.i + 1} of 4</span>` : `<button class="btn sm" data-act="drillAdd" data-sec="${sec}" data-url="${esc(r.url)}">+ Add</button>`}</li>`; };
+  const st = DL.st[sec];
+  openSheet(`<div id="dl-sheet"></div>` + sheetHead('Add a drill') + `
+    <div class="chip-row">${['S1', 'S2', 'S3'].map(k => `<button class="fchip ${k === sec ? 'on' : ''}" data-act="drillSec" data-s="${k}">${k}</button>`).join('')}<span style="flex:1"></span><button class="link small" data-act="drillRefresh">${st === 'loading' ? 'Loading…' : 'Refresh from Notion'}</button></div>
+    <input class="in" id="dl-q" placeholder="Search drills" value="${esc(DL.q)}" data-inp="drillQ" autocomplete="off">
+    ${st === 'err' ? `<p class="small over">${esc(DL.err[sec])}</p>` : ''}
+    ${!rows.length ? `<p class="small muted">${st === 'loading' || !st ? 'Getting your ' + sec + ' drills from Notion…' : 'No drills found in your ' + sec + ' drills table.'}</p>` : !hit.length ? '<p class="small muted">No drill matches that.</p>'
+      : Object.keys(groups).sort().map(k => `<div class="field" style="gap:2px"><span class="lab">${esc(k)}</span><ul class="tasks">${groups[k].map(row).join('')}</ul></div>`).join('')}
+    <p class="small muted">Adding one starts it as a skill drill: 4 sessions spaced out (2, 3, 7 and 14 days apart; closer together in the last 6 weeks). Session 1 shows in <b>Retries &amp; drills</b> on Daily view straight away. Tap Done there each time, and the next one comes up on its day.</p>`);
+  const qi = $('#dl-q'); if (qi && document.activeElement !== qi && DL.q) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); }
+  if (!st || (st === 'ok' && DL.at[sec] !== today())) drillLoad(sec);
+}
 async function sylLoad() {
   const g = S.core.settings.gamsat, map = {}, rated = {}, studied = {}; let cur; const yes = v => /yes|true/i.test(String(plainTxt(v) || v || ''));
   for (let i = 0; i < 5; i++) {
@@ -4723,6 +4762,10 @@ const ACT = {
     touch('core'); closeSheet(); toast(reason === 'gap' ? `${tp.name} added to your review queue` : 'Logged. Not a content gap, so it stays out of the review queue.');
   },
   sdNew: () => sdSheet(), sdEdit: el => sdSheet(el.dataset.id),
+  drillPick: () => { DL.q = ''; drillSheet(); },
+  drillSec: el => { DL.q = ''; drillSheet(el.dataset.s); },
+  drillRefresh: () => drillLoad(DL.sec, true),
+  drillAdd: el => { const r = (DL.rows[el.dataset.sec] || []).find(x => x.url === el.dataset.url); if (!r || sdLive(r.url)) return; S.core.sdrills.push({ id: uid(), sec: el.dataset.sec, skill: r.n, act: '', start: today(), sess: [null, null, null, null], nurl: r.url }); commit('core'); drillSheet(); toast(`Added: ${r.n}. Session 1 is in Retries & drills on Daily view`); },
   sdSave: el => { const skill = val('sd-k').trim(); if (!skill) { $('#sd-k').focus(); return; }
     const sess = [0, 1, 2, 3].map(i => val('sd-' + i) || null); for (let i = 1; i < 4; i++) if (sess[i] && !sess[i - 1]) { toast(`Fill in session ${i} before session ${i + 1}`); return; }
     const d = { skill, act: val('sd-a').trim(), sec: val('sd-s'), start: val('sd-st') || today(), sess }; const id = el.dataset.id;
@@ -4919,13 +4962,14 @@ const INP = {
   projNotes: el => { const p = S.core.projects.find(x => x.id === el.dataset.id); if (p) { p.notes = el.value; touch('core'); } },
   mixPrev: el => { const r = parseMix(el.value); const m = $('#mix-msg'); if (!m) return; m.className = 'small';
     m.innerHTML = el.value.trim() ? (r.rows.length ? `<b>It found:</b><ul style="margin:4px 0;padding-left:18px">${r.rows.map(x => `<li>${x.sec} ${esc(x.name)} · ${fmtMin(x.min)}</li>`).join('')}</ul>${Object.keys(r.days).length ? `<span class="muted">Days: ${Object.keys(r.days).join(', ')}</span>` : ''}<p class="muted">Anything missing or wrong? Save it anyway and tell Claude; it keeps a copy of what you pasted to fix the reader.</p>` : '<span class="over">Nothing found yet.</span>') : ''; },
+  drillQ: el => { DL.q = el.value; clearTimeout(INP._dq); INP._dq = setTimeout(() => { const pos = el.selectionStart; drillSheet(); const n = $('#dl-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
   taskQ: el => { UI.taskQ = el.value; clearTimeout(INP._q); INP._q = setTimeout(() => { const pos = el.selectionStart; render(); const n = $('#task-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 200); },
 };
 let inpTimers = new WeakMap();
 document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('.rt-go'); if (g && g.dataset.rk) UI.rtFrom = { k: g.dataset.rk, i: +g.dataset.ri }; else if (e.target.closest && e.target.closest('#side, #bnav')) UI.rtFrom = null; }, true);
 document.addEventListener('click', e => { if (suppressClick) { e.preventDefault(); e.stopPropagation(); return; } const a = e.target.closest('[data-act]'); if (!a) return; if (a.tagName === 'INPUT') return; const fn = ACT[a.dataset.act]; if (fn) { if (a.dataset.act !== 'scrim') e.preventDefault(); fn(a, e); } });
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el && CH[el.dataset.ch]) CH[el.dataset.ch](el, e); });
-document.addEventListener('input', e => { const el = e.target; if (el.id === 'qa') { qaPreview(); return; } if (el.dataset && el.dataset.inp && INP[el.dataset.inp]) { if (el.dataset.inp === 'taskQ') return INP.taskQ(el); if (el.dataset.inp === 'resQ') return INP.resQ(el); if (el.dataset.auto) autosize(el); clearTimeout(inpTimers.get(el)); inpTimers.set(el, setTimeout(() => INP[el.dataset.inp](el), 400)); } });
+document.addEventListener('input', e => { const el = e.target; if (el.id === 'qa') { qaPreview(); return; } if (el.dataset && el.dataset.inp && INP[el.dataset.inp]) { if (el.dataset.inp === 'taskQ') return INP.taskQ(el); if (el.dataset.inp === 'drillQ') return INP.drillQ(el); if (el.dataset.inp === 'resQ') return INP.resQ(el); if (el.dataset.auto) autosize(el); clearTimeout(inpTimers.get(el)); inpTimers.set(el, setTimeout(() => INP[el.dataset.inp](el), 400)); } });
 document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S.core) quickSheet(); return; }
   if (e.key === 'Escape' && $('#sheet').innerHTML) { closeSheet(); return; }
