@@ -3853,10 +3853,7 @@ const ROUTINE = [
   ['after', 'After every GAMSAT session', '10–20 min', 'day', [
     ['<b>Notion, S1 / S3:</b> log every question in that section\'s Analysis Database, one column at a time.', '', '', ''],
     ['Right <i>and</i> you know why? Fill only up to “Correct or incorrect?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
-    ['<b>S2, every essay or plan</b> (timed or untimed): open <b>S2 feedback</b>, pick Essay or Plan, paste it or add photos of your handwriting, and tap Get feedback. Write your own reflection first if you can, then compare.', 'S2 feedback', 'fbOpen', ''],
-    ['Copy each field into a new row of the <b>Plan</b> or <b>Essay Analysis Database</b> in Notion, and set the ratings from “Ratings and tags” and each field. Don\'t paste blindly: change anything you disagree with, and fill in Timing and every “(Fill in)” yourself.', '', '', ''],
-    ['From the action plan: tap <b>+ Drill</b> to add each drill (it comes back 4 times, spaced out), and add the replan or paragraph rewrite to <b>Redo today</b> (“Add a replan to Redo today” in the feedback, or + S2 redo).', '+ Drill', 'drillPick', ''],
-    ['Add one reusable idea to your S2 ideas bank.', 'Ideas bank', 'goTab', 'practice'],
+    ['<b>S2:</b> after every essay or plan, timed or untimed, go through <b>S2 analysis</b> (its own section below): feedback, Notion, drills and the redo.', 'S2 analysis', 'rtJump', 's2'],
     ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow.', '', '', ''],
     ['For the redo list to find a wrong question, set <b>Correct or incorrect?</b> to Incorrect (guesses too) and fill in <b>Date Completed</b>. A week later it shows up in Redo today by itself.', '', '', ''],
     ['Studied a new content topic? Tick it in the Content tracker. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
@@ -3884,6 +3881,18 @@ const ROUTINE = [
     ['<b>Notion, straight after:</b> do the evaluation reflection prompts (stamina, focus and so on).', '', '', ''],
     ['<b>Notion, over the next days, not on the day:</b> mark and log every question in the Analysis databases. Spreading it out stops tired, lazy reflection. The review tasks the planner added are for this.', '', '', ''],
   ]],
+  ['s2', 'S2 analysis', 'after every essay or plan · 15–25 min', 'some', [
+    ['<b>Your take first, 2–3 min.</b> In Notion, open a new row in the <b>Plan</b> or <b>Essay Analysis Database</b> and jot a few words for each field and rating. This is what trains your own marking eye, so don\'t skip it.', '', '', ''],
+    ['<b>Get feedback.</b> Open S2 feedback (Results tracker → S2 ideas bank → “Get feedback on a plan / essay”).', 'S2 feedback', 'fbOpen', ''],
+    ['Pick <b>Essay</b> or <b>Plan</b> and <b>Task A</b> or <b>B</b>, and paste the quotes. Then paste your writing, or tap <b>Choose Files</b> and add photos of your handwriting (flat page, good light, one page per photo, up to 5). Tap <b>Get feedback</b>. It takes 1–2 min.', '', '', ''],
+    ['Photos: open <b>“What it read from your photos”</b> first. If it misread something that matters, paste the corrected text into the box and tap Get feedback again.', '', '', ''],
+    ['Read <b>Overall</b>, then each field against what you jotted. Where it disagrees with you, work out why before you change anything. You know what you meant; a marker only sees what you wrote.', '', '', ''],
+    ['<b>Fill in Notion.</b> Tap <b>Copy</b> on a field (or Copy all for Notion) and paste it into that field. Set each rating from the field\'s rating and from “Ratings and tags”. Fill in Timing and every “(Fill in)” yourself.', '', '', ''],
+    ['<b>Add the drills.</b> Tap <b>+ Drill</b> (also on the Retries &amp; drills card under the calendar). Tap the <b>S2</b> chip, then search or scroll (grouped by drill type and sub-type). Tap <b>Instructions</b> to check it fits the weakness, then <b>+ Add</b>. Add 1–3 at most, for your biggest weaknesses.', '+ Drill', 'drillPick', ''],
+    ['Each drill then comes up in <b>Retries &amp; drills</b> on Daily view: session 1 within 2 days, then 3, 7 and 14 days after each one you tap <b>Done</b>. Nothing goes to your task list.', 'Daily view', 'go', 'today'],
+    ['<b>Add the redo.</b> In the feedback tap <b>“Add a replan to Redo today”</b> (or <b>+ S2 redo</b> on the Redo today card). Pick replan or which paragraph to rewrite, check the focus, and pick when (default in a week). It shows in Redo today on that day.', '', '', ''],
+    ['Add one reusable idea to your <b>S2 ideas bank</b>.', 'Ideas bank', 'goTab', 'practice'],
+  ]],
   ['month', 'Once a month', '15 min', 'some', [
     ['<b>Notion:</b> check each section\'s Accuracy dashboard (over time, by phase, stem type, timed vs untimed, subject).', '', '', ''],
     ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and tap <b>+ Drill</b> to add a drill for each from your Notion drill tables. They come up in Retries &amp; drills.', '+ Drill', 'drillPick', ''],
@@ -3903,7 +3912,7 @@ function vRoutine() {
   const focus = dow === 0 && now < 19 ? 'sunday' : now < 11 ? 'morning' : now >= 19 ? 'night' : 'during';
   const open = UI.rtOpen || (UI.rtOpen = { [focus]: true });
   let n = 0;
-  const RT_LOOK = { morning: ['sun', 'var(--s3)'], review: ['leaf', 'var(--good)'], redo: ['heart', 'var(--s2)'], during: ['mug', 'var(--s1)'], after: ['sparkle', 'var(--s3)'], night: ['moon', 'var(--s1)'], sunday: ['bow', 'var(--s2)'], mock: ['star', 'var(--accent)'], month: ['flower', 'var(--good)'] };
+  const RT_LOOK = { morning: ['sun', 'var(--s3)'], review: ['leaf', 'var(--good)'], redo: ['heart', 'var(--s2)'], during: ['mug', 'var(--s1)'], after: ['sparkle', 'var(--s3)'], night: ['moon', 'var(--s1)'], sunday: ['bow', 'var(--s2)'], mock: ['star', 'var(--accent)'], s2: ['bow', 'var(--s2)'], month: ['flower', 'var(--good)'] };
   const card = ([k, t, sub, g, steps]) => { const num = g === 'day' ? ++n : 0; const [ic, col] = RT_LOOK[k] || ['heart', 'var(--accent)']; return `<details class="card flat rt ${k === focus ? 'now' : ''}" id="rt-${k}" ${open[k] ? 'open' : ''} data-k="${k}" style="--rc:${col}"><summary><span class="rt-ic">${CUTE[ic]}${num ? `<em>${num}</em>` : ''}</span><span class="rt-t"><b>${t}</b><span class="rt-sub">${sub}${k === focus ? ' <span class="rt-now">now</span>' : ''}</span></span><span class="rt-c" aria-hidden="true">▾</span></summary>
       <ol class="rt-steps">${steps.map(([txt, lbl, act, v], si) => `<li id="rt-${k}-${si}"><span>${txt}</span>${lbl ? `<button class="rt-go" data-act="${act}" data-v="${v}" data-t="${v}" data-m="${v}" data-rk="${k}" data-ri="${si}">${lbl} →</button>` : ''}</li>`).join('')}</ol></details>`; };
   return header('', 'My routine', '', `<button class="btn soft sm" data-act="tdThisWeek">${ICON.plus}From Todoist</button>`) +
@@ -5012,6 +5021,7 @@ const ACT = {
     if (F.running) F.left = Math.max(0, Math.round((F.endAt - Date.now()) / 1000)); const done = (F.dur * 60 - F.left) / 60; F.running = false; clearInterval(F.tick); fComplete(done); renderPill(); },
   set: el => { const k = el.dataset.k; let v = el.dataset.v; if (k === 'accent' || k === 'paper') v = +v; S.core.settings[k] = v; commit('core'); },
   cardToggle: el => { const c = S.core.settings.cards[+el.dataset.i]; c.on = !c.on; commit('core'); },
+  rtJump: el => { UI.rtFrom = null; UI.view = 'routine'; UI.rtOpen = UI.rtOpen || {}; UI.rtOpen[el.dataset.v] = true; render(); const t = document.getElementById('rt-' + el.dataset.v); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); },
   rtBack: () => { const f = UI.rtFrom; UI.view = 'routine'; if (f) { UI.rtOpen = UI.rtOpen || {}; UI.rtOpen[f.k] = true; } render(); const el = f && document.getElementById(`rt-${f.k}-${Math.min(f.i + 1, 99)}`) || (f && document.getElementById('rt-' + f.k)); if (el) el.scrollIntoView({ block: 'center' }); else window.scrollTo(0, 0); },
   rtClose: () => { UI.rtFrom = null; render(); },
   rtNext: () => { const f = UI.rtFrom; if (!f) return; const r = ROUTINE.find(x => x[0] === f.k), nx = r && r[4][f.i + 1]; if (!nx) return; if (!nx[1]) { UI.rtFrom = { k: f.k, i: f.i + 1 }; ACT.rtBack(); return; } const fn = ACT[nx[2]]; UI.rtFrom = { k: f.k, i: f.i + 1 }; if (fn) fn({ dataset: { v: nx[3], t: nx[3], m: nx[3] } }); if (!UI.rtFrom || UI.view === 'routine') UI.rtFrom = { k: f.k, i: f.i + 1 }; render(); window.scrollTo(0, 0); },
