@@ -696,7 +696,7 @@ function defaultSettings() {
 function blankCore() {
   return { _u: Date.now(), settings: defaultSettings(),
     cats: [{ id: 'gamsat', name: 'General', h: 30 }, ...GLISTS.map(([id, name, h]) => ({ id, name, h }))], lists2: true, gOnly: true,
-    habits: [], projects: [], recBlocks: [], scores: [], essays: [], topics: [], mistakes: [], drills: [], sdrills: [], ideas: [], schools: [], mmi: [] };
+    habits: [], projects: [], recBlocks: [], scores: [], essays: [], topics: [], mistakes: [], drills: [], sdrills: [], ideas: [], schools: [], mmi: [], s2redo: [] };
 }
 const EMPTY = Object.freeze({});
 function day(date, create) {
@@ -1103,7 +1103,7 @@ function normalise() {
   const ids = new Set(c.settings.cards.map(x => x.id));
   for (const id of Object.keys(CARDS)) if (!ids.has(id)) c.settings.cards.push({ id, on: true });
   c.settings.cards = c.settings.cards.filter(x => CARDS[x.id]);
-  for (const k of ['cats', 'habits', 'projects', 'recBlocks', 'scores', 'essays', 'topics', 'mistakes', 'drills', 'sdrills', 'ideas', 'schools', 'mmi']) if (!Array.isArray(c[k])) c[k] = [];
+  for (const k of ['cats', 'habits', 'projects', 'recBlocks', 'scores', 'essays', 'topics', 'mistakes', 'drills', 'sdrills', 'ideas', 'schools', 'mmi', 's2redo']) if (!Array.isArray(c[k])) c[k] = [];
   if (!c.gpa) c.gpa = { scale: 7, years: [{ label: 'Final year', gpa: '', w: 3 }, { label: 'Penultimate year', gpa: '', w: 2 }, { label: 'Antepenultimate year', gpa: '', w: 1 }] };
   if (!S.tasks) S.tasks = { _u: 0, list: [] };
   if (!S.res || !Array.isArray(S.res.list)) S.res = { _u: 0, list: [] };
@@ -2729,7 +2729,7 @@ function fbSheet() {
     ${o ? `${o.transcript ? `<details class="small"><summary>What it read from your photos (check it)</summary><div style="white-space:pre-wrap">${esc(o.transcript)}</div></details>` : ''}
       ${o.overall ? `<div class="fbf"><b>Overall</b><p class="small" style="margin:4px 0 0">${esc(o.overall)}</p></div>` : ''}
       ${(o.fields || []).map(fld).join('')}
-      <div class="row" style="justify-content:flex-end"><button class="link small" data-act="fbCopyAll">Copy all for Notion</button></div>` : ''}`, { onClose: () => { if (FB.ctl) FB.ctl.abort(); Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); } });
+      <div class="row" style="justify-content:flex-end;gap:12px"><button class="link small" data-act="fbRedo">Add a replan to Redo today</button><button class="link small" data-act="fbCopyAll">Copy all for Notion</button></div>` : ''}`, { onClose: () => { if (FB.ctl) FB.ctl.abort(); Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); } });
   fbImgCheck();
 }
 async function fbGo() {
@@ -3183,12 +3183,37 @@ async function rdMark(url, ok) {
   } catch (e) { toast(notionErr(e)); }
   delete RD.busy[url]; safeRender();
 }
+/* ---- S2 redos: replan an essay or rewrite a paragraph. Planner-only, shown in Redo today (never a normal task) ---- */
+const S2R_KIND = { plan: 'Replan', intro: 'Rewrite intro', bp: 'Rewrite body paragraph', concl: 'Rewrite conclusion', essay: 'Rewrite essay' };
+const s2rDue = T => S.core.s2redo.filter(r => !r.done && r.due <= T).sort((a, b) => a.due < b.due ? -1 : 1);
+function s2rHtml() {
+  const T = today(), due = s2rDue(T), later = S.core.s2redo.filter(r => !r.done && r.due > T).sort((a, b) => a.due < b.due ? -1 : 1);
+  const chip = d => `<span class="due-chip ${d < T ? 'soon' : ''}">${d < T ? `${diffDays(d, T)}d late` : d === T ? 'due today' : `due ${fmtShort(d)}`}</span>`;
+  const row = r => `<div class="rdq"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><button style="all:unset;cursor:pointer;min-width:0;line-height:1.5" title="Edit" data-act="s2rEdit" data-id="${r.id}">${secPill('S2')} <b>${esc(S2R_KIND[r.kind] || 'Redo')}${r.what ? ': ' + esc(r.what) : ''}</b> ${chip(r.due)}</button>
+      <span class="row" style="gap:6px;flex-wrap:nowrap">${r.nurl && /^https:\/\//.test(r.nurl) ? `<a class="link small" href="${esc(r.nurl)}" target="_blank" rel="noopener" style="white-space:nowrap">Notion ↗</a>` : ''}<button class="btn sm" data-act="s2rDone" data-id="${r.id}" title="Done, and better">✓</button><button class="btn sm" data-act="s2rAgain" data-id="${r.id}" title="Still weak: again in a week">↻</button></span></div>
+    ${r.focus ? `<span class="small rdwhy">${esc(r.focus)}</span>` : ''}</div>`;
+  return `<div class="row" style="justify-content:space-between;margin-top:4px"><span class="lab">S2 redos</span><button class="link small" data-act="s2rNew">+ S2 redo</button></div>
+    ${due.length ? due.map(row).join('') : `<p class="small muted" style="margin:0">${S.core.s2redo.length ? 'No S2 redos due today.' : 'Replan an essay or rewrite a paragraph: add it here and it comes back on the day you pick.'}</p>`}
+    ${later.length ? `<details class="small"><summary>${later.length} later</summary>${later.map(row).join('')}</details>` : ''}`;
+}
+function s2rSheet(id, pre) {
+  const r = id ? S.core.s2redo.find(x => x.id === id) : Object.assign({ kind: 'plan', what: '', focus: '', due: addDays(today(), 7), nurl: '' }, pre || {});
+  if (!r) return; const T = today();
+  const back = !id && pre && pre.fb;
+  openSheet(sheetHead(id ? 'S2 redo' : 'Add an S2 redo') + `${back ? '<button class="link small" data-act="fbBack">‹ Back to feedback</button>' : ''}
+    <div class="field"><span class="lab">What to redo</span><select class="in" id="s2r-k">${Object.entries(S2R_KIND).map(([k, l]) => `<option value="${k}" ${r.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="field"><span class="lab">Which essay / theme</span><input class="in" id="s2r-w" value="${esc(r.what)}" placeholder="e.g. Task A, freedom quotes, BP2"></div>
+    <div class="field"><span class="lab">Focus on</span><textarea class="in" id="s2r-f" rows="3" placeholder="e.g. thesis too broad; explain how and why, not just what">${esc(r.focus)}</textarea></div>
+    <div class="field"><span class="lab">Notion page (optional)</span><input class="in" id="s2r-u" value="${esc(r.nurl || '')}" placeholder="Paste the link to its analysis page"></div>
+    <div class="field"><span class="lab">When</span><div class="chip-row">${[[1, 'Tomorrow'], [3, 'In 3 days'], [7, 'In a week']].map(([n, l]) => `<button class="fchip ${r.due === addDays(T, n) ? 'on' : ''}" data-act="s2rWhen" data-n="${n}">${l}</button>`).join('')}<input type="date" class="in" id="s2r-d" value="${esc(r.due)}" style="width:auto"></div></div>
+    <div class="row" style="justify-content:space-between">${id ? `<button class="link small over" data-act="s2rDel" data-id="${id}">Delete</button>` : '<span></span>'}<button class="btn pri" data-act="s2rSave" data-id="${id || ''}" data-back="${back ? 1 : 0}">${id ? 'Save' : 'Add to Redo today'}</button></div>`);
+}
 function redoCard() {
   const T = today();
   if (RD.status === 'idle' || (RD.status === 'ok' && RD.day !== T)) setTimeout(rdLoad, 0);
   const head = `<div class="chead"><h3>Redo today</h3><span class="row" style="gap:10px"><span class="lab">from Notion</span>${RD.status === 'ok' || RD.status === 'err' ? `<button class="link small" data-act="rdLoad">Refresh</button>` : ''}</span></div>`;
   const allowB = ['not_granted', 'consent_required'].includes(RD.errCode) ? ` <button class="btn sm soft" data-act="rdAllow">Allow Notion</button>` : ` <button class="link" data-act="rdLoad">Try again</button>`;
-  if (RD.status !== 'ok') return `<section class="card" id="card-redo">${head}<p class="small muted">${RD.status === 'err' ? esc(RD.err) + allowB : 'Checking your Analysis Databases…'}</p></section>`;
+  if (RD.status !== 'ok') return `<section class="card" id="card-redo">${head}<p class="small muted">${RD.status === 'err' ? esc(RD.err) + allowB : 'Checking your Analysis Databases…'}</p>${s2rHtml()}</section>`;
   const cut = addDays(T, -7), due = RD.items.filter(x => !x.from || x.from <= cut), later = RD.items.length - due.length, bd = redoBudget(T), left = UI.rdMore ? due.length : Math.max(0, bd.n - RD.cleared), show = due.slice(0, left);
   const row = x => `<div class="rdq"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${secPill(x.sec)} ${x.url.startsWith('https://') ? `<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.q)}</b></a>` : `<b>${esc(x.q)}</b>`}${x.again ? ' <span class="due-chip" style="color:var(--bad)">wrong last time</span>' : ''}</span>
       <span class="row" style="gap:6px;flex-wrap:nowrap">${RD.busy[x.url] ? '<span class="small muted">saving…</span>' : `<button class="btn sm" data-act="rdOk" data-u="${esc(x.url)}" title="Got it right this time">✓</button><button class="btn sm" data-act="rdNo" data-u="${esc(x.url)}" title="Wrong again">✗</button>`}</span></div>
@@ -3196,7 +3221,7 @@ function redoCard() {
   return `<section class="card" id="card-redo">${head}
     ${RD.stale ? `<p class="small rdstale">Showing your last list from Notion. ${esc(RD.stale)}${allowB}</p>` : ''}
     ${show.length ? show.map(row).join('') : `<p class="small muted">${RD.cleared ? `✓ Done for today (${RD.cleared} redone).` : '✓ Nothing to redo today.'} Wrong questions show up here 7 days after you log them in Notion.</p>`}
-    <p class="small muted">${bd.n} a day (about ${fmtMin(bd.min)}${bd.from ? ' from your plan’s ' + esc(bd.from) : ', until your plan has error-revisiting time'})${due.length > show.length ? ` · ${due.length - show.length} more waiting <button class="link" data-act="rdMore">do more</button>` : ''}${later ? ` · ${later} not due yet` : ''}</p></section>`;
+    <p class="small muted">${bd.n} a day (about ${fmtMin(bd.min)}${bd.from ? ' from your plan’s ' + esc(bd.from) : ', until your plan has error-revisiting time'})${due.length > show.length ? ` · ${due.length - show.length} more waiting <button class="link" data-act="rdMore">do more</button>` : ''}${later ? ` · ${later} not due yet` : ''}</p>${s2rHtml()}</section>`;
 }
 
 /* ============================== Review today + quiz (dot points from the Notion syllabus, questions by Claude) ============================== */
@@ -4863,6 +4888,19 @@ const ACT = {
   drillPick: () => { DL.q = ''; drillSheet(); },
   drillSec: el => { DL.q = ''; drillSheet(el.dataset.s); },
   drillRefresh: () => drillLoad(DL.sec, true),
+  s2rNew: () => s2rSheet(),
+  s2rEdit: el => s2rSheet(el.dataset.id),
+  s2rWhen: el => { const d = $('#s2r-d'); if (d) d.value = addDays(today(), +el.dataset.n); document.querySelectorAll('[data-act="s2rWhen"]').forEach(b => b.classList.toggle('on', b === el)); },
+  s2rSave: el => { const id = el.dataset.id, u = $('#s2r-u').value.trim(), d = $('#s2r-d').value || addDays(today(), 7);
+    const v = { kind: $('#s2r-k').value, what: $('#s2r-w').value.trim(), focus: $('#s2r-f').value.trim(), due: d, nurl: /^https:\/\//.test(u) ? u : '' };
+    if (u && !v.nurl) { toast('That link needs to start with https://'); return; }
+    if (id) Object.assign(S.core.s2redo.find(x => x.id === id) || {}, v); else S.core.s2redo.push(Object.assign({ id: uid(), done: false, n: 0 }, v));
+    touch('core'); if (el.dataset.back === '1') fbSheet(); else closeSheet(); toast(id ? 'Saved' : (d <= today() ? 'Added to Redo today' : 'Added. It shows in Redo today on ' + fmtShort(d))); },
+  s2rDone: el => { const r = S.core.s2redo.find(x => x.id === el.dataset.id); if (!r) return; r.done = true; r.doneAt = today(); touch('core'); render(); toast('Redo done'); },
+  s2rAgain: el => { const r = S.core.s2redo.find(x => x.id === el.dataset.id); if (!r) return; r.n = (r.n || 0) + 1; r.due = addDays(today(), 7); touch('core'); render(); toast('Comes back in a week'); },
+  s2rDel: el => { S.core.s2redo = S.core.s2redo.filter(x => x.id !== el.dataset.id); touch('core'); closeSheet(); },
+  fbBack: () => fbSheet(),
+  fbRedo: () => { const o = FB.out; if (!o) return; const rp = (o.fields || []).find(x => /^Replan/i.test(x.field)); s2rSheet(null, { fb: 1, kind: 'plan', focus: ((rp && (rp.feedback || rp.notion)) || o.overall || '').slice(0, 600) }); },
   fbOpen: () => { Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); fbSheet(); },
   fbKind: el => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.kind = el.dataset.k; FB.out = null; fbSheet(); },
   fbTask: el => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.task = FB.task === el.dataset.k ? '' : el.dataset.k; fbSheet(); },
