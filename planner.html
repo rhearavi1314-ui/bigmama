@@ -2689,25 +2689,40 @@ function mockCreate() {
 }
 /* ---- S2 ideas bank ---- */
 /* ---- S2 feedback: paste (or photograph) a plan or essay, get feedback laid out as your Notion analysis fields. Nothing is saved. ---- */
-const FB_PLAN = [
-  ['POV', 'What POV did you choose? Did you brainstorm any others?'],
-  ['Analyser', 'What analyser did you choose? Did you brainstorm any others?'],
-  ['How well did you generate a complex, clear, nuanced thesis?', 'What was your thesis? How effective was it at meeting the criteria established in the S2 Strategy Course? Is it original and generative? Does it offer a nuanced appreciation of the topic?'],
-  ['Purpose of essay', 'What was the purpose of your essay? How well did you execute this purpose in your writing?'],
-  ['Planned paragraph structure of essay', 'What format and structure did you plan and why? Was this effective when considering your purpose and your thesis?'],
-  ['Paragraph framework', 'What framework did you use to choose your paragraph topics? How well did this work for your thesis and essay?'],
-  ['Paragraph ideas', 'What paragraph ideas did you choose? Did you brainstorm any others?'],
-  ['Replan essay', 'Focusing on key areas for improvement'],
-];
+/* field names, questions and rating columns as in the Plan / Essay Analysis Databases (section 2 workbook, read 24 Dec 2026) */
+const SDW = ['Strong', 'Developing', 'Weak'];
+const FB_FT = ['Multidisciplinary', 'Historical', 'Cause consequence solution', 'Social justice'];
 const FB_BP = 'Did this body paragraph examine HOW and WHY the paragraph idea is true, or did it mostly describe and state that it is true? Did you follow the structure and components from the course faithfully? Did you limit your examples/evidence appropriately? Were you clear, specific, and nuanced? Do you extend your ideas to their most fundamental level? Is your thesis the centrepoint of the paragraph?';
-const FB_ESSAY = [...FB_PLAN,
-  ['2 min audit review', 'How efficient was your 2-minute audit review at the end of your essay? Were you able to rapidly ID any weak areas and make the smallest viable change to improve them? Did you avoid getting caught up in re-iterating specific details?'],
-  ['How was your introduction', 'Does your opening sentence jolt the reader into attention? Is your thesis crystal clear and signposted? Would a marker scanning my intro know exactly what the essay will argue? Are your paragraph ideas explicitly introduced as separate, distinct ideas?'],
-  ['How was your BP1', FB_BP], ['How was your BP2', FB_BP], ['How was your BP3', FB_BP],
-  ['How was your conclusion', 'Did you restate the full thesis- both POV and analyser- in your conclusion? Did your final sentence land with impact? Did you introduce any new ideas?'],
-  ['How effective was your writing style', 'Is your expression fluid and fluent? Do you use complex vocab appropriately? Does the tone/voice of the piece support the perspective you’re presenting? Have you engaged the reader? Is your spelling and grammar accurate?'],
-  ['Action plan/drills', 'Be specific.'],
+const FB_PLAN = [
+  { n: 'POV', q: 'What POV did you choose? Did you brainstorm any others?', r: 'POV quality' },
+  { n: 'Analyser', q: 'What analyser did you choose? Did you brainstorm any others?', r: 'Analyser quality' },
+  { n: 'How well did you generate a complex, clear, nuanced thesis?', q: 'What was your thesis? How effective was it at meeting the criteria established in the S2 Strategy Course? Is it original and generative? Does it offer a nuanced appreciation of the topic?' },
+  { n: 'Purpose of essay', q: 'What was the purpose of your essay? How well did you execute this purpose in your writing?' },
+  { n: 'Planned paragraph structure of essay', q: 'What format and structure did you plan and why? Was this effective when considering your purpose and your thesis?' },
+  { n: 'Paragraph framework', q: 'What framework did you use to choose your paragraph topics? How well did this work for your thesis and essay?', r: 'Paragraph framework type', ro: FB_FT },
+  { n: 'Paragraph ideas', q: 'What paragraph ideas did you choose? Did you brainstorm any others?', r: 'Paragraph idea quality' },
+  { n: 'Core improvements to make for next time?', q: 'The most important changes for the next plan.' },
+  { n: 'Action plan and drills to achieve this for next time?', q: 'Specific drills and actions.' },
+  { n: 'Replan your essay for the same theme using your reflections!', q: 'Focusing on key areas for improvement. Write the improved plan.' },
 ];
+const FB_PLAN_SEL = [{ n: 'Theme identification', o: SDW }, { n: 'Form', o: ['Discursive', 'Argumentative', 'Academic', 'Narrative'] }, { n: 'Prompt Theme', o: null, ex: ['Wealth'] }, { n: 'Overall Plan Quality', o: SDW }, { n: 'Timing?', fill: 1 }];
+const FB_ESSAY = [
+  { n: 'POV', q: 'What POV did you choose? Did you brainstorm any others? Why did you choose the one you did?', r: 'POV quality' },
+  { n: 'Analyser', q: 'What analyser did you choose? Did you brainstorm any others? Why did you choose the one you did?', r: 'Analyser quality' },
+  FB_PLAN[2], FB_PLAN[3],
+  { n: 'Planned form and paragraph structure of essay', q: 'What format and structure did you plan and why? Did you stick to this? How well did this format and structure help your essay?' },
+  FB_PLAN[5], FB_PLAN[6],
+  { n: '2-min audit review', q: 'How efficient was your 2-minute audit review at the end of your essay? Were you able to rapidly ID any weak areas and make the smallest viable change to improve them? Did you avoid getting caught up in re-iterating specific details?' },
+  { n: 'How was your introduction?', q: 'Does your opening sentence jolt the reader into attention? Is your thesis crystal clear and signposted? Would a marker scanning my intro know exactly what the essay will argue? Are your paragraph ideas explicitly introduced as separate, distinct ideas?', r: 'Introduction quality' },
+  { n: 'How was your BP1?', q: FB_BP, r: 'BP1 quality' }, { n: 'How was your BP2?', q: FB_BP, r: 'BP2 quality' }, { n: 'How was your BP3?', q: FB_BP, r: 'BP3 quality', ro: ["Didn't do", ...SDW] },
+  { n: 'How was your conclusion?', q: 'Did you restate the full thesis- both POV and analyser- in your conclusion? Did your final sentence land with impact? Did you introduce any new ideas?', r: 'Conclusion quality' },
+  { n: 'How effective was your writing style?', q: 'Is your expression fluid and fluent? Do you use complex vocab appropriately? Does the tone/voice of the piece support the perspective you’re presenting? Have you engaged the reader? Is your spelling and grammar accurate?', r: 'Style efficacy' },
+  { n: 'Improvements across the board to make for next time?', q: 'The most important changes across the whole essay.' },
+  { n: 'Action plan and drills to achieve this for next time?', q: 'Be specific! Drills and actions to put into the study plan.' },
+  { n: 'Replan your essay for the same theme using your reflections!', q: 'Focusing on key areas for improvement. Write the improved plan.' },
+  { n: 'Choose a paragraph from your essay and rewrite it using your reflections!', q: 'Pick the weakest paragraph and rewrite it in full.' },
+];
+const FB_ESSAY_SEL = [{ n: 'Theme identification', o: SDW }, { n: 'Form', o: FB_PLAN_SEL[1].o }, { n: 'Prompt Theme', o: null, ex: ['Democracy', 'Peace', 'Love', 'Government', 'Pets', 'Wealth'] }, { n: 'Overall plan quality', o: SDW }, { n: 'Overall Essay Quality', o: SDW }, { n: 'Timing?', fill: 1 }];
 let FB = { kind: 'essay', task: '', prompt: '', text: '', files: [], st: '', out: null, err: '', raw: '', ctl: null, imgOk: null, sofar: 0 };
 async function fbImgCheck() { if (FB.imgOk !== null) return; try { const sm = window.claude && window.claude.use ? await window.claude.use('sample') : null; const L = sm && sm.limits ? await sm.limits().catch(() => null) : null; FB.imgOk = L && L.images ? L.images : false; } catch (e) { FB.imgOk = false; } if ($('#fb-sheet')) fbSheet(); }
 function fbErr(e) { const c = e && e.code;
@@ -2715,7 +2730,8 @@ function fbErr(e) { const c = e && e.code;
   return { rate_limited: 'You\'ve hit your Claude usage limit for now. Try again later.', session_expired: 'Sign in to claude.ai again, then try again.', refused: 'Claude wouldn\'t give feedback on this one. Try again or paste less.', invalid_json: 'Claude\'s reply came back garbled. Tap Get feedback again.', empty_completion: 'Claude didn\'t write anything. Try again.', images_unavailable: 'Photos can\'t be sent from this view. Paste the text instead.', image_rejected: 'That photo couldn\'t be read (wrong type or too big). Try a JPG or PNG.', prompt_too_large: 'That\'s too long to send at once. Paste one essay at a time.' }[c] || 'Something went wrong reaching Claude. Try again.'; }
 function fbSheet() {
   const F = FB.kind === 'plan' ? FB_PLAN : FB_ESSAY, busy = FB.st === 'busy', o = FB.out;
-  const fld = (x, i) => `<div class="fbf"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(x.field)}</b><button class="link small" data-act="fbCopy" data-i="${i}">Copy</button></div>
+  const rt = (n, v) => `<span class="small"><span class="muted">${esc(n)}:</span> <b>${esc(v)}</b></span>`;
+  const fld = (x, i) => `<div class="fbf"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:8px"><b>${esc(x.field)}</b><button class="link small" data-act="fbCopy" data-i="${i}">Copy</button></div>${x.r && x.rating ? rt(x.r, x.rating) : ''}
     <div class="fbn" id="fb-n${i}">${esc(x.notion || '')}</div>${x.feedback ? `<p class="small" style="margin:6px 0 0"><span class="lab">Feedback</span><br>${esc(x.feedback)}</p>` : ''}</div>`;
   openSheet(`<div id="fb-sheet"></div>` + sheetHead('S2 feedback') + `
     <p class="small muted" style="margin:0">Paste a plan or essay (or add photos of handwriting). You get honest feedback and what to write in each field of your Notion analysis. Nothing is saved: it clears when you close this or start a new one.</p>
@@ -2728,6 +2744,7 @@ function fbSheet() {
     ${FB.err ? `<p class="small over">${esc(FB.err)}</p>` : ''}
     ${o ? `${o.transcript ? `<details class="small"><summary>What it read from your photos (check it)</summary><div style="white-space:pre-wrap">${esc(o.transcript)}</div></details>` : ''}
       ${o.overall ? `<div class="fbf"><b>Overall</b><p class="small" style="margin:4px 0 0">${esc(o.overall)}</p></div>` : ''}
+      ${(o.sel || []).length ? `<div class="fbf"><b>Ratings and tags</b>${o.sel.map(x => `<div>${rt(x.field, x.value)}${x.why ? `<span class="small muted"> · ${esc(x.why)}</span>` : ''}</div>`).join('')}<span class="small muted">Quality ratings for each field are on that field below.</span></div>` : ''}
       ${(o.fields || []).map(fld).join('')}
       <div class="row" style="justify-content:flex-end;gap:12px"><button class="link small" data-act="fbRedo">Add a replan to Redo today</button><button class="link small" data-act="fbCopyAll">Copy all for Notion</button></div>` : ''}`, { onClose: () => { if (FB.ctl) FB.ctl.abort(); Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); } });
   fbImgCheck();
@@ -2737,20 +2754,25 @@ async function fbGo() {
   if (!FB.text && !FB.files.length) { toast(`Paste your ${FB.kind} first${FB.imgOk ? ' or add a photo' : ''}`); return; }
   const sm = window.claude && window.claude.use ? await window.claude.use('sample') : null;
   if (!sm) { FB.err = fbErr({ code: 'not_granted' }); fbSheet(); return; }
-  const F = FB.kind === 'plan' ? FB_PLAN : FB_ESSAY, drills = (DL.rows.S2 || []).map(r => r.n).slice(0, 120);
+  const F = FB.kind === 'plan' ? FB_PLAN : FB_ESSAY, SEL = FB.kind === 'plan' ? FB_PLAN_SEL : FB_ESSAY_SEL, drills = (DL.rows.S2 || []).map(r => r.n).slice(0, 120);
   const prompt = `You are a tough, expert GAMSAT Section 2 (Written Communication) marker and coach. A student wants honest, specific, unsoftened feedback on their ${FB.kind === 'plan' ? 'essay PLAN' : 'ESSAY'}${FB.task ? ' for Task ' + FB.task + (FB.task === 'A' ? ' (argumentative, socio-cultural)' : ' (personal, reflective)') : ''}, so they can fill in their Notion analysis.
 ${FB.prompt ? `The quotes/prompt they responded to:\n<quotes>\n${FB.prompt.slice(0, 4000)}\n</quotes>\n` : 'They did not give the quotes/prompt; infer the theme from the writing and say so where it matters.\n'}
 ${FB.files.length ? `The attached image(s) are photos of their handwritten ${FB.kind}. First transcribe them faithfully (mark unreadable words as [?]), then analyse the transcription.${FB.text ? ' They also pasted text, which comes first:' : ''}\n` : ''}${FB.text ? `Their ${FB.kind}:\n<writing>\n${FB.text.slice(0, 60000)}\n</writing>\n` : ''}
-Fill in each of these Notion fields. For each, "notion" is what they should write in that field, written in first person as the student ("I chose…", "My thesis was…"), concise (1-5 sentences), answering the field's questions directly and honestly from the evidence in the writing. "feedback" is your blunt coaching on that field: what's weak, why it costs marks, and exactly how to fix it, quoting their words where useful. Where a question can only be answered by the student (e.g. what else they brainstormed, or how their 2-minute audit went), write what the text suggests and then "(Fill in: …)" telling them what to add. Don't invent things that aren't in the writing. If something is missing (e.g. no conclusion, only two body paragraphs), say so plainly.${FB.kind === 'essay' ? ' For "Action plan/drills", give 2-4 specific drills tied to the weaknesses you found' + (drills.length ? ', choosing from their drill list by exact name where one fits: ' + drills.join('; ') : '') + '.' : ''}
+Fill in each of these Notion fields. For each, "notion" is what they should write in that field, written in first person as the student ("I chose…", "My thesis was…"), concise (1-5 sentences), answering the field's questions directly and honestly from the evidence in the writing. "feedback" is your blunt coaching on that field: what's weak, why it costs marks, and exactly how to fix it, quoting their words where useful. Where a question can only be answered by the student (e.g. what else they brainstormed, or how their 2-minute audit went), write what the text suggests and then "(Fill in: …)" telling them what to add. Don't invent things that aren't in the writing. If something is missing (e.g. no conclusion, only two body paragraphs), say so plainly.${' For "Action plan and drills to achieve this for next time?", give 2-4 specific drills tied to the weaknesses you found' + (drills.length ? ', choosing from their drill list by exact name where one fits: ' + drills.join('; ') : '') + '.'}
+Fields with a rating column also need "rating": exactly one of the options shown, judged strictly (Strong only if a demanding GAMSAT marker would agree).
 Fields (name: the questions it answers):
-${F.map(([n, q]) => `- ${n}: ${q}`).join('\n')}
-Reply with JSON only: {${FB.files.length ? '"transcript":"the full transcription",' : ''}"overall":"2-3 blunt sentences: the biggest strength, the biggest weakness, and the one fix that would lift the score most","fields":[{"field":"exact field name from the list","notion":"...","feedback":"..."}]} with one entry per field, in the order listed. Plain text inside the strings (no markdown).`;
+${F.map(x => `- ${x.n}: ${x.q}${x.r ? ` [rating column "${x.r}": ${(x.ro || SDW).join(' / ')}]` : ''}`).join('\n')}
+Also fill these select columns in "selects" (one entry each, value exactly one of the options):
+${SEL.map(x => `- ${x.n}: ${x.fill ? 'only the student knows; value "(Fill in)"' : x.o ? x.o.join(' / ') : 'one short theme word; reuse one of ' + x.ex.join(', ') + ' if it fits, else suggest a new one'}`).join('\n')}
+Reply with JSON only: {${FB.files.length ? '"transcript":"the full transcription",' : ''}"overall":"2-3 blunt sentences: the biggest strength, the biggest weakness, and the one fix that would lift the score most","selects":[{"field":"exact column name","value":"...","why":"a few words"}],"fields":[{"field":"exact field name from the list","notion":"...","feedback":"...","rating":"only for fields with a rating column"}]} with one entry per field, in the order listed. Plain text inside the strings (no markdown).`;
   FB.ctl = new AbortController(); Object.assign(FB, { st: 'busy', err: '', out: null, sofar: 0 }); fbSheet();
   try {
     const j = await sm.json(prompt, Object.assign({ signal: FB.ctl.signal, modelTier: 'complex', cache: false, onText: ({ text }) => { const was = FB.sofar; FB.sofar = text.length; if (!was && $('#fb-sheet')) fbSheet(); } }, FB.files.length ? { images: FB.files } : {}));
-    const fields = (j && Array.isArray(j.fields) ? j.fields : []).filter(x => x && x.field).map(x => ({ field: String(x.field), notion: String(x.notion || ''), feedback: String(x.feedback || '') }));
+    const fields = (j && Array.isArray(j.fields) ? j.fields : []).filter(x => x && x.field).map(x => { const sp = F.find(y => y.n === String(x.field).trim()), r = sp && sp.r, ok = r && (sp.ro || SDW).includes(String(x.rating || '').trim());
+      return { field: String(x.field), notion: String(x.notion || ''), feedback: String(x.feedback || ''), r: ok ? r : '', rating: ok ? String(x.rating).trim() : '' }; });
+    const sel = (j && Array.isArray(j.selects) ? j.selects : []).filter(x => x && x.field && x.value).map(x => ({ field: String(x.field), value: String(x.value), why: String(x.why || '') })).filter(x => SEL.some(y => y.n === x.field.trim()));
     if (!fields.length) throw { code: 'invalid_json' };
-    FB.out = { overall: String((j && j.overall) || ''), transcript: String((j && j.transcript) || ''), fields }; FB.st = 'done';
+    FB.out = { overall: String((j && j.overall) || ''), transcript: String((j && j.transcript) || ''), fields, sel }; FB.st = 'done';
   } catch (e) { FB.st = ''; if (e && e.code !== 'cancelled') FB.err = fbErr(e); }
   FB.ctl = null; if ($('#fb-sheet')) fbSheet();
 }
@@ -4900,7 +4922,7 @@ const ACT = {
   s2rAgain: el => { const r = S.core.s2redo.find(x => x.id === el.dataset.id); if (!r) return; r.n = (r.n || 0) + 1; r.due = addDays(today(), 7); touch('core'); render(); toast('Comes back in a week'); },
   s2rDel: el => { S.core.s2redo = S.core.s2redo.filter(x => x.id !== el.dataset.id); touch('core'); closeSheet(); },
   fbBack: () => fbSheet(),
-  fbRedo: () => { const o = FB.out; if (!o) return; const rp = (o.fields || []).find(x => /^Replan/i.test(x.field)); s2rSheet(null, { fb: 1, kind: 'plan', focus: ((rp && (rp.feedback || rp.notion)) || o.overall || '').slice(0, 600) }); },
+  fbRedo: () => { const o = FB.out; if (!o) return; const rp = (o.fields || []).find(x => /^Replan/i.test(x.field)) || (o.fields || []).find(x => /^Core improvements|^Improvements across/i.test(x.field)); s2rSheet(null, { fb: 1, kind: 'plan', focus: ((rp && (rp.feedback || rp.notion)) || o.overall || '').slice(0, 600) }); },
   fbOpen: () => { Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); fbSheet(); },
   fbKind: el => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.kind = el.dataset.k; FB.out = null; fbSheet(); },
   fbTask: el => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.task = FB.task === el.dataset.k ? '' : el.dataset.k; fbSheet(); },
@@ -4909,7 +4931,7 @@ const ACT = {
   fbNew: () => { Object.assign(FB, { text: '', prompt: '', files: [], out: null, err: '', st: '', sofar: 0 }); fbSheet(); },
   fbImgClear: () => { FB.text = (($('#fb-t') || {}).value || ''); FB.prompt = (($('#fb-p') || {}).value || ''); FB.files = []; fbSheet(); },
   fbCopy: el => { const x = FB.out && FB.out.fields[+el.dataset.i]; if (x) fbCopyText(x.notion, $('#fb-n' + el.dataset.i)); },
-  fbCopyAll: () => { if (FB.out) fbCopyText(FB.out.fields.map(x => x.field + '\n' + x.notion).join('\n\n'), null); },
+  fbCopyAll: () => { if (FB.out) fbCopyText([...(FB.out.sel || []).map(x => x.field + ': ' + x.value), '', ...FB.out.fields.map(x => x.field + (x.rating ? '  [' + x.r + ': ' + x.rating + ']' : '') + '\n' + x.notion + '\n')].join('\n').trim(), null); },
   drillInfo: el => drillInfoSheet(el.dataset.url, el.dataset.n, el.dataset.back === '1'),
   drillPick2: () => drillSheet(),
   drillTxtRefresh: el => drillTxtLoad(el.dataset.url, true),
