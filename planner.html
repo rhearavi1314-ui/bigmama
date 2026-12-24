@@ -3834,12 +3834,14 @@ const ROUTINE = [
     ['Read the marks and the one-line fixes. If a mark looks wrong, check your notes before trusting it.', '', '', ''],
     ['You don’t rate yourself: your score sets it (under 40% Nil, under 70% Sub, under 90% At rec, 90%+ with the extras right Over) and the next quiz date, and saves it to Notion. Anything you got wrong: re-read that dot point in your notes now.', '', '', ''],
   ]],
-  ['redo', 'Then: redo wrong questions', 'S1 + S3 · about 15 min', 'day', [
+  ['redo', 'Then: redos and drills', 'S1, S2 + S3 · about 15–30 min', 'day', [
     ['You don\'t pick them. <b>Redo today</b> (on Daily view, under the calendar) lists them for you: questions you got wrong at least a week ago, oldest first, as many as fit your error-revisiting time.', 'Daily view', 'go', 'today'],
     ['Tap the Q# to open its Notion row. Don\'t read your notes yet. Find the question in the resource and redo it untimed, using your framework.', '', '', ''],
     ['Now read your notes in that row (why you got it wrong, the correct reasoning). Did you avoid the same mistake this time?', '', '', ''],
     ['Back in the planner: right and you know why → tap <b>✓</b>. Wrong or guessed → tap <b>✗</b>. It saves to Notion for you. A ✗ comes back in a week.', '', '', ''],
     ['Done the day\'s amount? The list says so and stops. “do more” is there if you want extra.', '', '', ''],
+    ['<b>S2 redos</b> (same card, under the wrong questions): replan the essay or rewrite the paragraph it names, using the focus written under it. Better now → <b>✓</b>. Still weak → <b>↻</b> and it comes back in a week.', 'Daily view', 'go', 'today'],
+    ['<b>Retries &amp; drills</b> (under the calendar): any drill session due today. Tap <b>Instructions</b> to read the drill, do it, then tap <b>Done</b>. The next session is set for you (4 in all).', 'Daily view', 'go', 'today'],
   ]],
   ['during', 'During a GAMSAT session', 'as you go', 'day', [
     ['Your study hours count from <b>Doing</b> (the ▶ on each task, next step). For study that isn\'t a task on your list, use the section stopwatch instead: <b>▶ Start</b> on that section\'s Study aims tile (or the Focus timer), then Stop &amp; log. If both are running, the time only counts once.', 'Focus timer', 'focus', ''],
@@ -3851,7 +3853,10 @@ const ROUTINE = [
   ['after', 'After every GAMSAT session', '10–20 min', 'day', [
     ['<b>Notion, S1 / S3:</b> log every question in that section\'s Analysis Database, one column at a time.', '', '', ''],
     ['Right <i>and</i> you know why? Fill only up to “Correct or incorrect?”. Wrong, or guessed the answer or any framework step? It counts as wrong: fill every column, including Advanced Analysis.', '', '', ''],
-    ['<b>Notion, S2:</b> reflect on every essay or plan, timed or untimed, in the S2 Analysis database. Then add one reusable idea to your ideas bank here.', 'Ideas bank', 'goTab', 'practice'],
+    ['<b>S2, every essay or plan</b> (timed or untimed): open <b>S2 feedback</b>, pick Essay or Plan, paste it or add photos of your handwriting, and tap Get feedback. Write your own reflection first if you can, then compare.', 'S2 feedback', 'fbOpen', ''],
+    ['Copy each field into a new row of the <b>Plan</b> or <b>Essay Analysis Database</b> in Notion, and set the ratings from “Ratings and tags” and each field. Don\'t paste blindly: change anything you disagree with, and fill in Timing and every “(Fill in)” yourself.', '', '', ''],
+    ['From the action plan: tap <b>+ Drill</b> to add each drill (it comes back 4 times, spaced out), and add the replan or paragraph rewrite to <b>Redo today</b> (“Add a replan to Redo today” in the feedback, or + S2 redo).', '+ Drill', 'drillPick', ''],
+    ['Add one reusable idea to your S2 ideas bank.', 'Ideas bank', 'goTab', 'practice'],
     ['Tick the task off here. For a practice set, the planner adds “Review errors” for tomorrow.', '', '', ''],
     ['For the redo list to find a wrong question, set <b>Correct or incorrect?</b> to Incorrect (guesses too) and fill in <b>Date Completed</b>. A week later it shows up in Redo today by itself.', '', '', ''],
     ['Studied a new content topic? Tick it in the Content tracker. No rating: it gets its first quiz tomorrow.', 'Syllabus', 'goTab', 'content'],
@@ -3881,7 +3886,7 @@ const ROUTINE = [
   ]],
   ['month', 'Once a month', '15 min', 'some', [
     ['<b>Notion:</b> check each section\'s Accuracy dashboard (over time, by phase, stem type, timed vs untimed, subject).', '', '', ''],
-    ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and Quick add a drill task for each (no date). They wait in Unscheduled until your next Scaffold.', 'All tasks', 'go', 'tasks'],
+    ['<b>Notion:</b> check the Error Analysis dashboard (framework step, thinking skill, mistake type, subject, topic). Pick your top 1–2 error types and tap <b>+ Drill</b> to add a drill for each from your Notion drill tables. They come up in Retries &amp; drills.', '+ Drill', 'drillPick', ''],
     ['Check your pace targets. Are you on track for timing?', 'Pace targets', 'goTab', 'practice'],
   ]],
 ];
