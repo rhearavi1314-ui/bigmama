@@ -2925,7 +2925,7 @@ function errItem(it) {
   const dueChip = d => `<span class="due-chip ${d < T ? 'soon' : ''}">${d < T ? `${diffDays(d, T)}d late` : d === T ? 'due today' : `due ${fmtShort(d)}`}</span>`;
   return (it => {
     if (it.t === 'sess') { const sd = it.x, n = S.core.mistakes.filter(m => m.drillId === sd.id).length;
-      return `<li class="task"><button class="tmain" data-act="sdEdit" data-id="${sd.id}"><span class="ttitle">${secPill(sd.sec)} Drill: ${esc(sd.skill)}</span><span class="tmeta"><span>Session ${it.i + 1} of 4</span>${sd.act ? `<span>${esc(sd.act)}</span>` : ''}${n ? `<span>from ${n} Q${n > 1 ? 's' : ''}</span>` : ''}${dueChip(it.due)}</span></button>${sd.nurl && /^https:\/\//.test(sd.nurl) ? `<a class="link small" href="${esc(sd.nurl)}" target="_blank" rel="noopener" title="Open the drill's instructions in Notion">Notion ↗</a>` : ''}<button class="btn sm" data-act="sdDone" data-id="${sd.id}" data-i="${it.i}">Done</button></li>`; }
+      return `<li class="task"><button class="tmain" data-act="sdEdit" data-id="${sd.id}"><span class="ttitle">${secPill(sd.sec)} Drill: ${esc(sd.skill)}</span><span class="tmeta"><span>Session ${it.i + 1} of 4</span>${sd.act ? `<span>${esc(sd.act)}</span>` : ''}${n ? `<span>from ${n} Q${n > 1 ? 's' : ''}</span>` : ''}${dueChip(it.due)}</span></button>${sd.nurl && /^https:\/\//.test(sd.nurl) ? `<button class="link small" data-act="drillInfo" data-url="${esc(sd.nurl)}" data-n="${esc(sd.skill)}">Instructions</button>` : ''}<button class="btn sm" data-act="sdDone" data-id="${sd.id}" data-i="${it.i}">Done</button></li>`; }
     const m = it.x, sd = sdOf(m);
     if (it.t === 'extra') return `<li class="task"><button class="tmain" data-act="mistakeEdit" data-id="${m.id}"><span class="ttitle">${secPill(m.sec)} Extra drill: ${esc(sd ? sd.skill : '')}</span><span class="tmeta"><span>${qLabel(m)} was wrong on retry ${it.k}</span>${sd && sd.act ? `<span>${esc(sd.act)}</span>` : ''}${dueChip(it.due)}</span></button><button class="btn sm" data-act="errExtra" data-id="${m.id}">Done</button></li>`;
     return `<li class="task"><button class="tmain" data-act="mistakeEdit" data-id="${m.id}"><span class="ttitle">${secPill(m.sec)} Retry ${it.k + 1}: ${qLabel(m)}</span><span class="tmeta">${mSubject(m) ? `<span>${esc(mSubject(m))}</span>` : ''}<span>${esc(mWrong(m).slice(0, 70))}</span>${dueChip(it.due)}</span></button><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="btn sm" data-act="errRetry" data-id="${m.id}" data-ok="1" title="Got it right">✓ Right</button><button class="btn sm" data-act="errRetry" data-id="${m.id}" data-ok="0" title="Got it wrong">✗ Wrong</button></span></li>`;
@@ -3188,13 +3188,42 @@ async function drillLoad(sec, force) {
   drillSheetRe();
 }
 const drillSheetRe = () => { if ($('#dl-sheet')) drillSheet(); };
+/* a drill's instructions, read live from its Notion page when you open it (kept in this browser only, never in the page itself) */
+const LSDI = 'bloom-drilltxt1';
+let DI = {}; try { DI = JSON.parse(localStorage.getItem(LSDI) || '{}') || {}; } catch (e) {}
+function notionBody(p) {
+  let t = p && typeof p === 'object' ? (p.text || p.content || '') : String(p || ''); t = String(t);
+  const m = t.match(/<content>([\s\S]*?)<\/content>/); if (m) t = m[1];
+  t = t.replace(/<(br|\/p|\/li|\/h[1-6]|\/toggle|\/callout|\/details|\/summary|\/blockquote)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  return t.replace(/\n{3,}/g, '\n\n').trim();
+}
+const drillTxtHtml = t => t.split('\n').map(l => { const h = l.match(/^\s*#{1,6}\s+(.*)$/); if (h) return `<b>${esc(h[1].replace(/\*\*/g, ''))}</b>`; return esc(l.replace(/\*\*(.+?)\*\*/g, '$1')); }).join('\n');
+async function drillTxtLoad(url, force) {
+  if (DI[url] && DI[url].st === 'loading') return;
+  if (!force && DI[url] && DI[url].t != null && DI[url].at === today()) return;
+  DI[url] = Object.assign(DI[url] || {}, { st: 'loading', err: '' }); drillInfoRe(url);
+  try { const p = await notionCall('notion-fetch', { id: url }); DI[url] = { t: notionBody(p), at: today(), st: 'ok' };
+    try { const keep = {}; for (const [k, v] of Object.entries(DI)) if (v && v.t != null) keep[k] = { t: v.t, at: v.at }; localStorage.setItem(LSDI, JSON.stringify(keep)); } catch (e) {} }
+  catch (e) { DI[url] = Object.assign(DI[url] || {}, { st: 'err', err: notionErr(e) }); }
+  drillInfoRe(url);
+}
+const drillInfoRe = url => { const el = $('#di-sheet'); if (el && el.dataset.url === url) drillInfoSheet(url, el.dataset.n, el.dataset.back === '1'); };
+function drillInfoSheet(url, name, back) {
+  if (!/^https:\/\//.test(url || '')) return; const x = DI[url] || {};
+  openSheet(`<div id="di-sheet" data-url="${esc(url)}" data-n="${esc(name || '')}" data-back="${back ? 1 : 0}"></div>` + sheetHead(esc(name || 'Drill')) + `
+    ${back ? '<button class="link small" data-act="drillPick2">‹ Back to drills</button>' : ''}
+    ${x.t != null ? (x.t ? `<div class="small" style="white-space:pre-wrap;line-height:1.55">${drillTxtHtml(x.t)}</div>` : '<p class="small muted">That Notion page has no instructions written in it.</p>') : x.st === 'err' ? '' : '<p class="small muted">Getting the instructions from Notion…</p>'}
+    ${x.st === 'err' ? `<p class="small over">${esc(x.err)}</p>` : ''}
+    <div class="row" style="justify-content:space-between"><a class="link small" href="${esc(url)}" target="_blank" rel="noopener">Open in Notion ↗</a><button class="link small" data-act="drillTxtRefresh" data-url="${esc(url)}">${x.st === 'loading' ? 'Loading…' : 'Refresh'}</button></div>`);
+  if (!x.st || (x.t != null && x.at !== today() && x.st !== 'loading')) drillTxtLoad(url);
+}
 const sdLive = url => S.core.sdrills.find(sd => sd.nurl === url && sdNext(sd));
 function drillSheet(sec) {
   if (sec) DL.sec = sec; sec = DL.sec; const rows = DL.rows[sec] || [], q = DL.q.trim().toLowerCase();
   const hit = rows.filter(r => !q || (r.n + ' ' + r.ty + ' ' + r.sub.join(' ')).toLowerCase().includes(q));
   const groups = {}; for (const r of hit) { const k = r.ty + (r.sub.length ? ' · ' + r.sub.join(', ') : ''); (groups[k] = groups[k] || []).push(r); }
   const row = r => { const sd = sdLive(r.url), nx = sd && sdNext(sd);
-    return `<li class="task"><div class="tmain"><span class="ttitle">${esc(r.n)}</span>${r.c && r.c !== 'No' ? `<span class="tmeta"><span>Done in Notion: ${esc(r.c)}</span></span>` : ''}</div><a class="link small" href="${esc(r.url)}" target="_blank" rel="noopener" title="Open the drill's instructions in Notion">Notion ↗</a>${sd ? `<span class="small muted" style="white-space:nowrap">Added · session ${nx.i + 1} of 4</span>` : `<button class="btn sm" data-act="drillAdd" data-sec="${sec}" data-url="${esc(r.url)}">+ Add</button>`}</li>`; };
+    return `<li class="task"><div class="tmain"><span class="ttitle">${esc(r.n)}</span>${r.c && r.c !== 'No' ? `<span class="tmeta"><span>Done in Notion: ${esc(r.c)}</span></span>` : ''}</div><button class="link small" data-act="drillInfo" data-url="${esc(r.url)}" data-n="${esc(r.n)}" data-back="1">Instructions</button>${sd ? `<span class="small muted" style="white-space:nowrap">Added · session ${nx.i + 1} of 4</span>` : `<button class="btn sm" data-act="drillAdd" data-sec="${sec}" data-url="${esc(r.url)}">+ Add</button>`}</li>`; };
   const st = DL.st[sec];
   openSheet(`<div id="dl-sheet"></div>` + sheetHead('Add a drill') + `
     <div class="chip-row">${['S1', 'S2', 'S3'].map(k => `<button class="fchip ${k === sec ? 'on' : ''}" data-act="drillSec" data-s="${k}">${k}</button>`).join('')}<span style="flex:1"></span><button class="link small" data-act="drillRefresh">${st === 'loading' ? 'Loading…' : 'Refresh from Notion'}</button></div>
@@ -4765,6 +4794,9 @@ const ACT = {
   drillPick: () => { DL.q = ''; drillSheet(); },
   drillSec: el => { DL.q = ''; drillSheet(el.dataset.s); },
   drillRefresh: () => drillLoad(DL.sec, true),
+  drillInfo: el => drillInfoSheet(el.dataset.url, el.dataset.n, el.dataset.back === '1'),
+  drillPick2: () => drillSheet(),
+  drillTxtRefresh: el => drillTxtLoad(el.dataset.url, true),
   drillAdd: el => { const r = (DL.rows[el.dataset.sec] || []).find(x => x.url === el.dataset.url); if (!r || sdLive(r.url)) return; S.core.sdrills.push({ id: uid(), sec: el.dataset.sec, skill: r.n, act: '', start: today(), sess: [null, null, null, null], nurl: r.url }); commit('core'); drillSheet(); toast(`Added: ${r.n}. Session 1 is in Retries & drills on Daily view`); },
   sdSave: el => { const skill = val('sd-k').trim(); if (!skill) { $('#sd-k').focus(); return; }
     const sess = [0, 1, 2, 3].map(i => val('sd-' + i) || null); for (let i = 1; i < 4; i++) if (sess[i] && !sess[i - 1]) { toast(`Fill in session ${i} before session ${i + 1}`); return; }
